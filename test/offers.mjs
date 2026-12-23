@@ -1,15 +1,15 @@
-import {World} from '../src/sim/world.js'; import {HEROES} from '../src/data/heroes.js'; import {AUG, AUGMENT_LEVELS, TEMPER_LEVEL} from '../src/data/augments.js'; import {choiceHtml, buildHtml} from '../src/ui/cards.js';
+import {World} from '../src/sim/world.js'; import {HEROES} from '../src/data/heroes.js'; import {AUG, FIGHT} from '../src/data/augments.js'; import {choiceHtml, buildHtml} from '../src/ui/cards.js';
 // Many whole runs of nothing but choices. No card may name a keyword he does not have, unless the card is the one that starts it.
 // It reads the finished card, words and all, exactly as the player sees it: level-ups, forks, chests, gifts, rerolls, banishes and the pause list.
 const FORMS = {crack: /\b(Crack(s|ed|ing)?|Shatter(s|ed|ing)?)\b/, charge: /\b(Charge[sd]?|Overload(s|ed)?)\b/, launch: /\b(Launch(es|ed)?|Crash(es)?)\b/, tremor: /\b(Tremors?|Quakes?)\b/, pile: /\bPile[sd]?\b/, force: /\b(Force|Bursts?|Guards?)\b/,
   knife: /\b(Knife|Knives)\b/, slash: /\bSlash(es|ed|ing)?\b/, shadow: /\bShadows?\b/, mark: /\bMark(s|ed)?\b/, detonate: /\bDetonat(es?|ed|ing|ions?)\b/};
 const who = process.argv[2] || 'talus', H = HEROES[who], KEYS = H.keys, ABILITIES = H.abilities, NAMES = [...ABILITIES.map(a => a.name), ...H.augments.map(a => a.name)].filter(n => KEYS.some(k => FORMS[k].test(n)));          // node test/offers.mjs [talus|nightveil]. A name may hold the word (Razor Knife, Shadow Step): that teaches nothing
 const words = h => bare(plain(h)), plain = h => h.replace(/<svg[^>]*?aria-label="([^"]*)"[\s\S]*?<\/svg>/g, ' $1 ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), bare = t => NAMES.reduce((s, n) => s.replaceAll(n, '').replaceAll(n.replaceAll("'", '&#39;'), ''), t);
-let forms = 0, could = 0, runs = 0, bad = 0, cards = 0, starts = 0, short = 0; const no = m => { if (bad++ < 12) console.log('  FAIL', m); }, seen = new Set(), took = new Set(), most = {};
+let masters = 0, forms = 0, could = 0, runs = 0, bad = 0, cards = 0, starts = 0, short = 0; const no = m => { if (bad++ < 12) console.log('  FAIL', m); }, seen = new Set(), took = new Set(), most = {};
 for (let seed = 1; seed <= 400; seed++) {
   const w = new World({seed, hero: who}), wild = seed % 4 === 0;
   for (let level = 2; level <= 40; level++) {
-    w.level = level; const screens = [{kind: 'level', level}]; if (level % 3 === 0) screens.push({kind: 'chest', odds: [3, 10]}); if (level === 25 || level === 36) screens.push({kind: 'augment', gift: true}); let guard = 0;
+    w.level = level; w.t = level * 24; const screens = [{kind: 'level', level}]; if (level % 3 === 0) screens.push({kind: 'chest', odds: [3, 10]}); if (level === 25 || level === 36) screens.push({kind: 'augment', gift: true}); let guard = 0;
     while (guard++ < 40) {
       if (!w.choice) { const q = w.pending.shift() || screens.shift(); if (!q) break; w.openChoice(q); if (!w.choice) continue; }
       if (w.choice.kind === 'chest') { const u = w.choice.got.filter(g => g.type === 'ult'); forms += u.length; if (u.length > 1) no('a chest Unleashed two'); if (u[0] && (u[0].ab.rank < 5 || u[0].ab.silent || !w.aug[u[0].ab.with])) no(u[0].id + ' was Unleashed too soon'); if (!u.length && w.ready().some(a => !w.choice.got.some(g => g.ab === a))) no('a chest passed over an ability that was ready'); const t = words(choiceHtml(w, w.choice, false)); for (const k of KEYS) if (!w.keys.has(k) && FORMS[k].test(t)) no('a chest at level ' + level + ' names ' + k); w.choose(0); continue; }
@@ -18,25 +18,27 @@ for (let seed = 1; seed <= 400; seed++) {
       if (html.length !== c.options.length) no('cards missing at level ' + level);
       c.options.forEach((o, i) => {
         cards++; const text = w.augs.reduce((t, id) => t.replaceAll(AUG[id].name, ''), words(html[i])), name = o.type + ' ' + o.id + ' at level ' + level + ' with ' + [...keys]; seen.add(o.type === 'augment' ? 'aug ' + o.id : o.id);
-        const own = o.type === 'new' && o.starts ? o.def.home : o.type === 'fork' ? o.starts : o.type === 'rank' ? KEYS.find(k => !keys.has(k) && text.includes('New keyword: ' + k[0].toUpperCase() + k.slice(1))) : null; if (own) { starts++; if (!/New keyword/.test(text)) no(name + ' starts a keyword and does not say so'); if (o.type === 'new' && keys.size >= H.keywords) no(name + ' is a fourth keyword'); }
+        const own = o.type === 'new' && o.starts ? o.def.home : o.type === 'fork' || o.type === 'augment' ? o.starts : o.type === 'rank' ? KEYS.find(k => !keys.has(k) && text.includes('New keyword: ' + k[0].toUpperCase() + k.slice(1))) : null; if (own) { starts++; if (!/New keyword/.test(text)) no(name + ' starts a keyword and does not say so'); if (o.type === 'new' && keys.size >= H.keywords || o.type === 'augment' && keys.size > H.keywords) no(name + ' is a fourth keyword'); }
         if (o.type === 'new' && o.starts) for (const k of o.def.makes) if (!keys.has(k) && k !== own && !text.slice(0, 60).toLowerCase().includes(k)) no(name + ' brings ' + k + ' and does not say so');
         for (const k of KEYS) if (!keys.has(k) && k !== own && !(own && o.type === 'new' && o.def.makes.includes(k)) && FORMS[k].test(text)) no(name + ' names ' + k + ': ' + text.match(FORMS[k])[0]);
         if (o.type === 'new' && w.abilities.length < 3 && !o.def.first) no(name + ' is not a first ability');
         if (o.type === 'body' && w.abilities.length < 3) no(name + ': a stat before three abilities');
         if ((o.type === 'new' || o.type === 'rank') && !/class="step/.test(html[i])) no(name + ' does not say how it is Unleashed'); if (/undefined|NaN|\{\w+\}/.test(html[i])) no(name + ' has a hole in its text');
       });
-      for (const o of c.options) if (o.type === 'augment' && o.aug.kind === 'link' && !w.works(o.aug) && !w.fits(o.id).length) no(o.id + ' was offered and does nothing');
+      for (const o of c.options) if (o.type === 'augment' && !w.works(o.aug) && !w.fits(o.id).length) no(o.id + ' was offered and does nothing');
+      for (const o of c.options) if (o.type === 'augment') { if (FIGHT[o.id] && w.aug[FIGHT[o.id]]) no(o.id + ' was offered beside ' + FIGHT[o.id]); if (o.aug.burst && w.aug.holditin) no(o.id + ' was offered and he never Bursts'); if ((o.aug.kind === 'master') !== (c.kind === 'master')) no(o.id + ' turned up on the wrong screen'); }
+      if (c.kind === 'master') { masters++; if (w.augs.some(id => AUG[id].kind === 'master')) no('a second Master was offered'); for (const o of c.options) if (w.augs.filter(id => AUG[id].keys[0] === o.aug.keys[0]).length < 4) no(o.id + ' was offered too soon'); }
       for (const a of w.abilities) if (w.path(a).state === 'shut' && w.abilities.length >= 6) no(a.id + ' waits for a keyword that cannot come');
       if (c.kind === 'augment' && c.options.length < 3) short++;
-      if (w.keys.size > H.keywords) no('too many keywords at level ' + level);
+      if (w.keys.size > H.keywords + (who === 'talus' ? 1 : 0)) no('too many keywords at level ' + level);
       let i = w.rnd.int(c.options.length); if (!wild) { const n = c.options.findIndex(o => o.type === 'new'); if (n >= 0) i = n; } const o = c.options[i]; if (o.type === 'new') took.add(o.id); w.choose(i);
     }
-    if (w.choice || screens.length) no('stuck at level ' + level); const list = words(buildHtml(w)); for (const k of KEYS) if (!w.keys.has(k) && !w.abilities.some(a => a.silent) && FORMS[k].test(list)) no('the pause list at level ' + level + ' names ' + k);
+    if (w.choice || screens.length) no('stuck at level ' + level); const list = words(buildHtml(w)); for (const k of KEYS) if (!w.keys.has(k) && !w.abilities.some(a => a.silent) && !w.augs.some(id => AUG[id].keys.includes(k)) && FORMS[k].test(list)) no('the pause list at level ' + level + ' names ' + k);
   }
-  runs++; could += w.abilities.filter(a => a.ult || !['never', 'shut'].includes(w.path(a).state)).length; const f = w.aug.temperonefist && w.abilities.filter(a => a.silent && a.ult && !w.abilities.every(b => b.silent || b.ult)); if (f?.length) no('One Fist silenced something Unleashed');
+  runs++; could += w.abilities.filter(a => a.ult || !['never', 'shut'].includes(w.path(a).state)).length; if (w.aug.onefist && (w.abilities.filter(a => a.twice).length !== 1 || w.abilities.filter(a => a.silent).length !== 2 || w.abilities.some(a => a.twice && a.silent))) no('One Fist did not double one and silence two');
   if (w.abilities.length < 5) no('seed ' + seed + ' ended with ' + w.abilities.length + ' abilities'); most[[...w.keys].length] = (most[[...w.keys].length] || 0) + 1;
 }
 for (const a of ABILITIES) if (a.id !== H.first && !took.has(a.id)) no(a.id + ' was never offered');
 if (short) no(short + ' augment screens with fewer than three cards');
-if (AUGMENT_LEVELS.includes(TEMPER_LEVEL)) no('an augment and the temper share a level');
-console.log(bad ? bad + ' failures' : `offers ok: ${who}, ${cards} cards read, none names a keyword the run lacks; ${starts} start one; picking at random, ${(could / runs).toFixed(1)} abilities a run could be Unleashed and ${(forms / runs).toFixed(1)} were; keywords at the end: ${Object.entries(most).map(([k, n]) => k + ' in ' + n + ' runs').join(', ')}`); if (bad) process.exitCode = 1;
+if (who === 'talus') { for (const a of H.augments) if (!seen.has('aug ' + a.id)) no(a.id + ' was never offered'); if (!masters) no('nobody ever got a Master'); }
+console.log(bad ? bad + ' failures' : `offers ok: ${who}, ${cards} cards read, none names a keyword the run lacks; ${starts} start one; picking at random, ${(could / runs).toFixed(1)} abilities a run could be Unleashed and ${(forms / runs).toFixed(1)} were;${masters ? ` a Master in ${masters} of ${runs} runs;` : ''} keywords at the end: ${Object.entries(most).map(([k, n]) => k + ' in ' + n + ' runs').join(', ')}`); if (bad) process.exitCode = 1;

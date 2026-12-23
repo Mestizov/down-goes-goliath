@@ -9,7 +9,7 @@ const run = (w, sec, move = 0) => { for (let t = 0; t < sec; t += 1 / 60) { whil
 const out = {};
 for (const a of ABILITIES) for (const fork of ['a', 'b']) for (const rank of [1, 3, 5]) {
   if (rank === 1 && fork === 'b') continue; const w = dummy(3); w.gain(a.id); const ab = w.abilities[0]; for (let i = 1; i < rank; i++) w.rankUp(ab, fork);
-  if (who === 'nightveil') for (const f of w.foes) w.addMark(f, 30, {src: a.id}); else for (const f of w.foes) { w.addCharge(f, 7, 20, {src: a.id}); w.addTremor(f, 20, {src: a.id}); } if (who === 'talus') w.pileAll(w.foes.slice(0, 8), {src: a.id}); run(w, 8, a.id === 'shadowstep' ? 1 : 0); if (w.shades) { check(w.shades.length <= 10, `${a.id} left ${w.shades.length} Shadows`); check(w.lures.every(s => w.shades.includes(s)), a.id + ' left a lure behind'); } sane(w, a.id + rank + fork);
+  if (who === 'nightveil') for (const f of w.foes) w.addMark(f, 30, {src: a.id}); else for (const f of w.foes) { w.addCharge(f, 7, 20, {src: a.id}); w.addTremor(f, 20, {src: a.id}); } if (who === 'talus') w.pileAdd(w.foes.slice(0, 8), {src: a.id}); run(w, 8, a.id === 'shadowstep' ? 1 : 0); if (w.shades) { check(w.shades.length <= 10, `${a.id} left ${w.shades.length} Shadows`); check(w.lures.every(s => w.shades.includes(s)), a.id + ' left a lure behind'); } sane(w, a.id + rank + fork);
   for (const [k, v] of Object.entries(ab.s)) check(typeof v !== 'number' || Number.isFinite(v), `${a.id} rank ${rank}${fork}: ${k} is ${v}`);
   for (const r of ['r2', 'r4', 'r5']) for (const k in a[r][1]) check(k in a.base, `${a.id} ${r} changes ${k}, which it does not have`);
   const d = w.bySrc[a.id] || 0; check(d > 0, `${a.id} rank ${rank}${fork} did no damage`); if (rank !== 3) out[a.id] = [...(out[a.id] || []), Math.round(d / 8)];

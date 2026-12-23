@@ -22,6 +22,7 @@ export function drawFloorFx(r, w, t) {
     else if (z.kind === 'pit') r.fx(K.ground, z.x, z.y, 0, z.r, z.r, 0, k, z.id, 0, 0, PAL.crack, .9, 0);
     else if (z.kind === 'grave') r.fx(K.ground, z.x + Math.cos(z.ang) * z.len / 2, z.y + Math.sin(z.ang) * z.len / 2, 0, z.len / 2, z.w * .62, z.ang, k, z.id, 1, 0, PAL.charge, .95, 0);
     else if (z.kind === 'epi') { const q = (z.t % z.every) / z.every; r.fx(K.cracks, z.x, z.y, 0, z.r * .96, z.r * .96, 0, Math.min(.7, q * .55), z.id, 9, 0, PAL.tremor, 1, 0); r.fx(K.ground, z.x, z.y, 0, z.r * .34, z.r * .34, 0, k > .9 ? k : 0, z.id, 0, 0, PAL.tremor, 1, 0); r.fx(K.seismic, z.x, z.y, 0, z.r, z.r, 0, .35 + q * .5, z.id, 1, 0, PAL.tremor, .55, 0); }
+    else if (z.kind === 'shaky') { const q = (z.t % z.every) / z.every; r.fx(K.ground, z.x, z.y, 0, z.r * .8, z.r * .8, 0, k, z.id, 0, 0, PAL.tremor, .7, 0); r.fx(K.seismic, z.x, z.y, 0, z.r, z.r, 0, .3 + q * .5, z.id, 1, 0, PAL.tremor, .5 * (1 - k * .6), 0); }
     else if (z.kind === 'front') { const q = (z.now || z.r) * 1.04; r.fx(K.slam, z.x, z.y, 0, q, q, 0, .5 + k * .3, z.id, 0, 0, PAL.force, 1, 0); }
   }
   if (w.hazards) for (const h of w.hazards) { if (h.kind === 'circle') r.fx(K.tellRound, h.x, h.y, 0, h.r, h.r, 0, 0, 0, h.t / h.dur, 0, PAL.danger, 1, 0); else if (h.kind === 'line') r.fx(K.tellLine, h.x + Math.cos(h.a) * h.len / 2, h.y + Math.sin(h.a) * h.len / 2, 0, h.len / 2, h.w / 2, h.a, 0, 0, h.t / h.dur, 0, PAL.danger, 1, 0); else { const q = h.t < .6 ? 235 : h.r + 16; r.fx(K.wave, h.x, h.y, 0, q, q, h.a, 0, 3, h.gaps, h.open, PAL.danger, h.t < .6 ? .3 + h.t * .6 : Math.min(1, (900 - h.r) / 60), 0); }          // before it sets off, its shape is drawn clear of Goliath so the gaps can be read
@@ -30,6 +31,7 @@ export function drawFloorFx(r, w, t) {
 }
 
 export function drawPickups(r, w, t) {
+  for (const c of w.litter) if (r.vis(c)) { const left = 3 - (w.t - c.t); if (left < .8 && Math.floor(t * 12) % 2) continue; r.fx(K.light, c.x, c.y, 0, 34, 34, 0, 0, 0, 0, 0, PAL.force, .55, 0); r.shadow(c.x, c.y + 3, 13, .6); r.spr('chunk', c.x, c.y, 11, 36, c.x, WHITE, 1, 1, 0, 1); }          // Waste Nothing: walk over it and he throws it
   for (const q of w.gems) if (r.vis(q)) { const bank = q === w.bank, n = bank ? 'gem2' : q.v < 2.4 ? 'gem0' : q.v < 10 ? 'gem1' : 'gem2'; r.spr(n, q.x, q.y, 6 + (q.pull ? 0 : Math.sin(t * 3 + q.x) * 1.6), (bank ? 34 : n === 'gem2' ? 22 : n === 'gem1' ? 16 : 13) * LENS.small, 0, WHITE, 1, 1, 0, 1); }
   for (const it of w.items) { const b = Math.abs(Math.sin(it.t * 3)) * 5, s = SIZE[it.kind] * LENS.small; r.shadow(it.x, it.y + 4, s * .45, .8); if (it.kind === 'chest' || it.kind === 'augment') r.fx(K.light, it.x, it.y, 0, 90, 90, 0, 0, 0, 0, 0, it.kind === 'augment' ? PAL.force : PAL.tremor, .45 + .15 * Math.sin(t * 5), 0); r.spr(it.kind, it.x, it.y, 14 + b, s, 0, WHITE, 1, 1, 0, 1); }
   // something is ready to be Unleashed: whoever carries a chest shows it over its head, in gold light
@@ -41,11 +43,11 @@ export function drawCharge(r, f, n) { const s = Math.min(1, .45 + f.charge * .05
 
 export function drawMarks(r, w, t) {
   if (w.night) nightMarks(r, w, t);
-  let n = 0; const at = w.crackAt();
+  let n = 0;
   for (const f of w.foes) {
     if (!(f.crack || f.tremorT > 0) || f.held || !r.vis(f) || ++n > 110) continue; const top = r.top ? r.top(f) : f.z + f.r * 2.5 + (f.boss ? 30 : 0);
-    if (f.crack) { const k = f.crack / at; r.spr('crackmark', f.x + (f.tremorT > 0 ? 9 : 0), f.y + 3, r.top ? top : f.z + f.r * 1.2, (9 + 17 * Math.min(1, k) ** 1.5) * (1 + (LENS.small - 1) * .6), r.top ? 0 : f.id % 6, k > .7 && Math.floor(t * 14) % 2 ? [1.3, 1.3, 1.3] : WHITE, k > .5 ? 1 : .6, 1, 0, 1); }
-    if (f.tremorT > 0) { const soon = f.tremorT < .6 && !w.aug.tempertremor; r.spr('tremormark', f.x + Math.sin(t * (soon ? 60 : 30) + f.id) * (soon ? 3 : 1), f.y + 3, top, (soon ? 25 : 14) * (1 + (LENS.small - 1) * .6), 0, WHITE, soon ? 1 : .65, 1, soon && Math.floor(t * 16) % 2 ? .6 : 0, 1); }
+    if (f.crack) { const k = f.crack / w.crackAt(f); r.spr('crackmark', f.x + (f.tremorT > 0 ? 9 : 0), f.y + 3, r.top ? top : f.z + f.r * 1.2, (9 + 17 * Math.min(1, k) ** 1.5) * (1 + (LENS.small - 1) * .6), r.top ? 0 : f.id % 6, k > .7 && Math.floor(t * 14) % 2 ? [1.3, 1.3, 1.3] : WHITE, k > .5 ? 1 : .6, 1, 0, 1); }
+    if (f.tremorT > 0) { const soon = f.tremorT < .6 && !w.aug.slowboil; r.spr('tremormark', f.x + Math.sin(t * (soon ? 60 : 30) + f.id) * (soon ? 3 : 1), f.y + 3, top, (soon ? 25 : 14) * (1 + (LENS.small - 1) * .6), 0, WHITE, soon ? 1 : .65, 1, soon && Math.floor(t * 16) % 2 ? .6 : 0, 1); }
   }
   let ties = 0; for (const c of w.piles) for (let i = 0; i + 1 < c.m.length && ties < 200; i++) { const m = c.m[i], q = c.m[i + 1], dx = q.x - m.x, dy = q.y - m.y, zz = (m.z + q.z) / 2, d = Math.hypot(dx, dy); if (d > 520 || !(r.vis(m) || r.vis(q))) continue; ties++; r.fx(K.tie, m.x + dx / 2, m.y + dy / 2, zz + 13, d / 2 + 6, 11, Math.atan2(dy, dx), 0, i * 1.7, 0, 0, PAL.pile, 1, 0); }
 }
@@ -63,6 +65,7 @@ export function drawFlying(r, w, t) {
     else if (s.kind === 'chunk') { r.fx(K.aura, s.x - c * 16, s.y - q * 16, 22, 15, 30, an - Math.PI / 2, 0, s.id, 0, 0, PAL.charge, 1, 1); r.spr('chunk', s.x, s.y, 22, 36, t * 14, WHITE, 1, 1, 0, 1); }
     else if (s.kind === 'slab') r.spr('slab', s.x, s.y, 24, s.big ? 76 : 46, t * 16 + s.id, WHITE, 1, 1, 0, 1); else r.spr('shard', s.x, s.y, 20, 30, an, WHITE, 1, 1, 0, 1);
   }
+  for (const b of w.bullets) if (r.vis(b)) { const an = Math.atan2(b.vy, b.vx); r.fx(K.light, b.x, b.y, 0, 34, 34, 0, 0, 0, 0, 0, PAL.danger, .8, 0); r.fx(K.aura, b.x - Math.cos(an) * 10, b.y - Math.sin(an) * 10, 24, 17, 32, an - Math.PI / 2, 0, b.id || 1, 0, 0, PAL.danger, 1, 1); r.fx(K.spark, b.x, b.y, 24, 17, 17, t * 9, .3, 1, 6, 0, PAL.danger, 1, 1); }          // danger is the only thing in this colour
   for (const ab of w.abilities) { const s = ab.s, st = ab.st; if (ab.silent) continue;
     if (ab.id === 'debris' && st.on > 0 && st.a !== undefined) for (let ring = 0; ring < (st.outer ? 2 : 1); ring++) for (let i = 0; i < s.n; i++) { const a = (ring ? -st.a * .8 : st.a) + i / s.n * TAU, o = s.orbit * (ring ? 1.6 : 1), x = p.x + Math.cos(a) * o, y = p.y + Math.sin(a) * o, d = a + (ring ? -1 : 1) * Math.PI / 2; r.shadow(x, y + 3, 13, .55); r.fx(K.aura, x - Math.cos(d) * 14, y - Math.sin(d) * 14, 20, 12, 24, d - Math.PI / 2, 0, i * 3.1 + ring, 0, 0, PAL.charge, 1, 1); r.spr('chunk', x, y, 20 + Math.sin(t * 5 + i) * 3, s.r * 1.9, t * 3.4 + i, WHITE, 1, 1, 0, 1); }
     if (ab.id === 'ragdoll' && st.on > 0 && st.o) st.dolls.forEach((D, i) => { const a = st.a + i / st.dolls.length * TAU, x = p.x + Math.cos(a) * st.o * .86, y = p.y + Math.sin(a) * st.o * .86; r.fx(K.swipe, p.x, p.y, 20, st.o + st.r * .5, st.o + st.r * .5, a - .62, .62, i, .62, 0, PAL.pile, .8, 0); r.shadow(x, y + 3, 16, .7); r.body(D.art, D.size, x, y, 26, 0, a); });

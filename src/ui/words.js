@@ -1,8 +1,8 @@
-import {KW, KEYS, TYPES, RESONANCE} from '../data/keywords.js';
+import {KW, KEYS, TYPES, TAGS, RESONANCE} from '../data/keywords.js';
 import {BY_ID} from '../data/abilities.js';
 import {HEROES} from '../data/heroes.js';
 // Turning rules into card text: live numbers filled in, keywords marked, keyword signs drawn.
-const FORMS = {crack: 'Cracks|Cracked|Cracking|Crack|Shatters|Shattered|Shattering|Shatter', charge: 'Charges|Charged|Charge|Overloads|Overloaded|Overload', launch: 'Launches|Launched|Launch|Crashes|Crash', tremor: 'Tremors|Tremor|Quakes|Quake', pile: 'Piles|Piled|Pile', force: 'Force|Bursts|Burst|Guards|Guard',
+const FORMS = {crack: 'Cracks|Cracked|Cracking|Crack|Shatters|Shattered|Shattering|Shatter', charge: 'Charges|Charged|Charge|Overloads|Overloaded|Overload', launch: 'Launches|Launched|Launch|Crashes|Crash', tremor: 'Tremors|Tremor|Quakes|Quake', pile: 'Piles|Piled|Pile|Crushes|Crush', force: 'Force|Bursts|Burst|Guards|Guard',
   knife: 'Knives|Knife', slash: 'Slashes|Slashed|Slashing|Slash', shadow: 'Shadows|Shadow', mark: 'Marks|Marked|Mark', detonate: 'Detonates|Detonated|Detonating|Detonations|Detonation|Detonate'};
 // Each character has words of their own, so only the words of the one on screen are coloured. speak() says who that is; every screen calls it first.
 const WHO = {}, RES = {}; for (const k of KEYS) for (const f of FORMS[k].split('|')) WHO[f] = k; for (const h of Object.values(HEROES)) RES[h.id] = new RegExp('\\b(' + h.keys.map(k => FORMS[k]).join('|') + ')\\b', 'g');
@@ -26,6 +26,8 @@ const AT = {}, COLS = {talus: [6, 5], nightveil: [4, 3]}; for (const h of Object
 export const icon = (id, cls = '') => { const [i, who] = AT[id], [c, r] = COLS[who]; return `<span class="icon ${who === 'talus' ? '' : who} ${cls}" style="background-position:${i % c * 100 / (c - 1)}% ${Math.floor(i / c) * 100 / (r - 1)}%"></span>`; };
 export const pips = (n, next, max = 5) => `<span class="pips" aria-label="Rank ${n} of ${max}">${Array.from({length: max}, (_, i) => `<i class="${i < n ? 'on' : i < (next || 0) ? 'new' : ''}"></i>`).join('')}</span>`;
 export const typeName = d => TYPES[d.type];
+// the tags of an attack, in words: 'Melee, Cleave, Physical'. `t` is a list of them, or the set the fight uses
+export const tagNames = t => Object.keys(TAGS).filter(k => Array.isArray(t) ? t.includes(k) : t[k] === true).map(k => TAGS[k].name).join(', ');
 export const forkKeys = (f, keys) => [...(f.makes || []), ...(f.uses || []), ...Object.keys(f.also || {}).filter(k => keys?.has(k))];
 export const keysOf = (d, fork, keys) => [...new Set([d.home, ...forkKeys(d, keys), ...(fork ? forkKeys(d[fork], keys) : [])])];
 export const time = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');

@@ -6,7 +6,7 @@ export const GIANT = {every: [3.6, 3.0, 2.5], ring: 24, clap: 32, line: 28, far:
 export function installBoss(W) {
   const P = W.prototype;
   P.startFinale = function () {
-    this.finale = true; this.events = []; for (const f of this.foes) if (!f.boss || f.type !== 'goliath') { if (f.chest) { const a = Math.atan2(f.y - this.p.y, f.x - this.p.x); this.items.push({kind: f.augment ? 'augment' : 'chest', x: this.p.x + Math.cos(a) * 240, y: this.p.y + Math.sin(a) * 240, odds: f.chest, t: 0}); } /* what it carried is still his */ f.dead = true; if (f.pile) { f.pile.m.splice(f.pile.m.indexOf(f), 1); f.pile = null; } }
+    this.finale = true; this.events = []; for (const f of this.foes) if (!f.boss || f.type !== 'goliath') { if (f.chest) { const a = Math.atan2(f.y - this.p.y, f.x - this.p.x); this.items.push({kind: f.augment ? 'augment' : 'chest', x: this.p.x + Math.cos(a) * 240, y: this.p.y + Math.sin(a) * 240, odds: f.chest, t: 0}); } /* what it carried is still his */ f.dead = true; this.unpile(f); } this.bullets.length = 0;
     this.foes = this.foes.filter(f => !f.dead); this.hazards = []; for (const g of this.gems) g.pull = g.pull || 300;
     this.giant = this.spawn('goliath', this.p.x, this.p.y - this.vh * .5 - 60, {}); this.giant.stage = 0; this.giant.gate = this.giant.maxHp * 2 / 3; this.giantK = 3; this.giantN = 0; this.finaleAt = this.t; if (this.view) this.fx.push({k: 'finale'});
   };
@@ -23,8 +23,6 @@ export function installBoss(W) {
     if (b.dead) { if (!this.over) { this.giant = null; this.over = {won: true}; if (this.view) this.fx.push({k: 'won', x: b.x, y: b.y}); } return; }
     if (b.shellT > 0) b.shellT -= dt; const stage = b.gate > 0 && b.hp <= b.gate * 1.0001 ? b.stage + 1 : b.stage; b.art = ['goliath_a', 'goliath_b', 'goliath_c'][stage];
     if (stage > b.stage) { b.stage = stage; b.gate = stage === 1 ? b.maxHp / 3 : 0; if (this.view) this.fx.push({k: 'giantcrack', x: b.x, y: b.y, stage}); this.runEvent({kind: 'wall', foe: 'thorn', n: 100, lasts: 24}); this.items.push({kind: 'bread', x: b.x, y: b.y + 120, t: 0}); }
-    // too big to grab, but it does get caught up in a Pile beside it, and then what hits the Pile hits Goliath
-    if (!b.pile && this.piles.length && (b.pileK = (b.pileK || 0) - dt) <= 0) { b.pileK = .25; const c = this.piles.find(c => c.m.some(f => !f.dead && Math.hypot(f.x - b.x, f.y - b.y) < 330)); if (c) { c.m.push(b); b.pile = c; } }
     if (this.frozen > 0) return;
     if (b.jump) { const j = b.jump; j.t += dt; const u = Math.min(1, j.t / j.dur); b.x = j.x0 + (j.x1 - j.x0) * u; b.y = j.y0 + (j.y1 - j.y0) * u; b.z = Math.sin(u * Math.PI) * 240; if (u >= 1) { b.z = 0; b.jump = null; if (this.view) this.fx.push({k: 'giantslam', x: b.x, y: b.y}); } return; }
     this.giantK -= dt; if (this.giantK > 0) return; this.giantK = GIANT.every[stage] * (this.t - this.finaleAt > 120 ? .6 : 1); 
