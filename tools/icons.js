@@ -1,0 +1,12 @@
+// Which moment of each move makes its icon, and what stands around him.
+export const PICK = {
+  piledriver: {t: .06, dx: 22}, crater: {t: .06, vh: 230, n: 4}, faultline: {t: .14, vh: 215, dx: 26, up: 10}, rubble: {t: .09, d: 120, dx: 30, pre: 'c', n: 2}, beatdown: {t: .1, dx: 26},
+  overdrive: {t: .3, vh: 200, up: 14}, liveground: {t: .06, vh: 235, dx: 34, up: 4}, roar: {t: .07, dx: 26}, flashpoint: {t: .27, pre: 'e', n: 4, vh: 270}, debris: {t: .3, vh: 260, up: 4, dx: 0},
+  thunderclap: {t: .06, dx: 26}, skyvault: {t: .17, vh: 270, up: 60, dx: 0}, skyhook: {t: .09, dx: 30}, upheaval: {t: .2, vh: 240, up: 30, dx: 30}, swat: {t: .1, pre: 'l', n: 3, vh: 220, dx: 34},
+  groundpound: {t: .06, vh: 240, dx: 0, up: 8}, hammerblow: {t: .42, vh: 250, up: 36, dx: 30}, epicenter: {t: .15, vh: 220, dx: 6}, pinball: {t: .06, vh: 220, n: 5, dx: 26}, earthquake: {t: .11, vh: 270, dx: 0},
+  clothesline: {t: .06, dx: 26}, undertow: {t: .1, d: 90, n: 6, vh: 250, dx: 0}, ragdoll: {t: .32, vh: 270, n: 4, dx: 20}, fastball: {t: .06, vh: 240, up: 46, dx: 10}, breakapart: {t: .05, pre: 'h', n: 6, vh: 240},
+  // Nightveil's
+  razorknife: {t: .1, dx: 30, at: [.4, 0, .8], d: 104, rank: 3}, batblade: {t: .26, dx: 40, vh: 230, d: 90}, flock: {t: .3, dx: 30, vh: 230, d: 110, rank: 5}, shadowslash: {t: .06, dx: 22, vh: 215}, bladehalo: {t: .08, vh: 250, dx: 0, up: 14, n: 6}, shadowstep: {t: .1, move: 1, dx: -20, vh: 215, up: 18},
+  shadowanchor: {t: .5, dx: 10, vh: 215, n: 2, d: 90}, smoke: {t: .6, vh: 270, dx: 30, up: 12}, deathmark: {t: .24, dx: 40, up: 34, vh: 215, n: 1, d: 84}, grapple: {t: .1, dx: 60, vh: 235, n: 2, d: 96}, blackout: {t: .34, vh: 300, dx: 0, n: 8, pre: 'm'}, hollowcloak: {t: .08, vh: 240, hit: true, dx: 0},
+  flywheel: {t: .1, vh: 230, dx: 0}, immovable: {t: .1, vh: 230, hit: true, dx: 0}, haymaker: {t: .06, dx: 34}, payback: {t: .08, vh: 230, hit: true, dx: 0}, kineticburst: {t: .1, force: 100, vh: 270, dx: 0},
+};

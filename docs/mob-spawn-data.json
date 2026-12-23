@@ -1,0 +1,1489 @@
+{
+ "rules": {
+  "runSeconds": 900,
+  "waves": 30,
+  "regularCap": 300,
+  "swarmCeiling": 420,
+  "openingEnemies": 10,
+  "playerSpeed": 160,
+  "clock": {
+   "calm": 180,
+   "wound": 360,
+   "top": 2.4285714285714284
+  },
+  "hard": {
+   "health": 1.6,
+   "touchDamage": 1.5
+  }
+ },
+ "waves": [
+  {
+   "wave": 1,
+   "sourceMinute": 0,
+   "startsAtSeconds": 0,
+   "startsAt": "0:00",
+   "lastsSeconds": 60,
+   "enemies": [
+    "skitter3"
+   ],
+   "minimumAlive": 15,
+   "sourceInterval": 1,
+   "realInterval": 1,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [],
+   "healthMultiplier": 1,
+   "speedMultiplier": 1,
+   "measured": {
+    "spawned": 74,
+    "averageAlive": 25,
+    "mostAlive": 39
+   }
+  },
+  {
+   "wave": 2,
+   "sourceMinute": 1,
+   "startsAtSeconds": 60,
+   "startsAt": "1:00",
+   "lastsSeconds": 60,
+   "enemies": [
+    "husk",
+    "skitter1"
+   ],
+   "minimumAlive": 30,
+   "sourceInterval": 1,
+   "realInterval": 1,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 0,
+    "threeItems": 0
+   },
+   "events": [],
+   "healthMultiplier": 1,
+   "speedMultiplier": 1,
+   "measured": {
+    "spawned": 128,
+    "averageAlive": 42,
+    "mostAlive": 76
+   }
+  },
+  {
+   "wave": 3,
+   "sourceMinute": 2,
+   "startsAtSeconds": 120,
+   "startsAt": "2:00",
+   "lastsSeconds": 60,
+   "enemies": [
+    "skitter1",
+    "skitter2",
+    "skitter3"
+   ],
+   "minimumAlive": 50,
+   "sourceInterval": 0.5,
+   "realInterval": 0.5,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 100,
+     "times": 3,
+     "sourceSecondsBetween": 5,
+     "realStartSeconds": 125,
+     "realSecondsBetween": 5,
+     "timesInGame": 3
+    }
+   ],
+   "healthMultiplier": 1,
+   "speedMultiplier": 1,
+   "measured": {
+    "spawned": 519,
+    "averageAlive": 113,
+    "mostAlive": 204
+   }
+  },
+  {
+   "wave": 4,
+   "sourceMinute": 3,
+   "startsAtSeconds": 180,
+   "startsAt": "3:00",
+   "lastsSeconds": 50.1,
+   "enemies": [
+    "visor"
+   ],
+   "minimumAlive": 40,
+   "sourceInterval": 0.25,
+   "realInterval": 0.209,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 0,
+    "threeItems": 5
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 10,
+     "times": 2,
+     "sourceSecondsBetween": 5,
+     "realStartSeconds": 184.9,
+     "realSecondsBetween": 4.73,
+     "timesInGame": 2
+    }
+   ],
+   "healthMultiplier": 1,
+   "speedMultiplier": 1,
+   "measured": {
+    "spawned": 254,
+    "averageAlive": 95,
+    "mostAlive": 141
+   }
+  },
+  {
+   "wave": 5,
+   "sourceMinute": 4,
+   "startsAtSeconds": 230.1,
+   "startsAt": "3:50",
+   "lastsSeconds": 38.7,
+   "enemies": [
+    "visor",
+    "wisp"
+   ],
+   "minimumAlive": 30,
+   "sourceInterval": 1,
+   "realInterval": 0.645,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 10,
+     "times": 2,
+     "sourceSecondsBetween": 5,
+     "realStartSeconds": 233.6,
+     "realSecondsBetween": 3.47,
+     "timesInGame": 2
+    }
+   ],
+   "healthMultiplier": 1,
+   "speedMultiplier": 1.01,
+   "measured": {
+    "spawned": 135,
+    "averageAlive": 74,
+    "mostAlive": 143
+   }
+  },
+  {
+   "wave": 6,
+   "sourceMinute": 5,
+   "startsAtSeconds": 268.8,
+   "startsAt": "4:29",
+   "lastsSeconds": 32.7,
+   "enemies": [
+    "slag2"
+   ],
+   "minimumAlive": 10,
+   "sourceInterval": 1,
+   "realInterval": 0.545,
+   "bosses": [
+    "reaver"
+   ],
+   "chestOdds": {
+    "fiveItems": 1,
+    "threeItems": 5
+   },
+   "events": [
+    {
+     "kind": "wall",
+     "enemy": "thorn",
+     "count": 100,
+     "chancePercent": 100,
+     "times": 1,
+     "sourceSecondsBetween": 0,
+     "sourceSecondsLasting": 30,
+     "realStartSeconds": 268.7,
+     "realSecondsBetween": 0,
+     "timesInGame": 1,
+     "realSecondsLasting": 17.6
+    }
+   ],
+   "healthMultiplier": 1,
+   "speedMultiplier": 1.03,
+   "measured": {
+    "spawned": 162,
+    "averageAlive": 94,
+    "mostAlive": 167
+   }
+  },
+  {
+   "wave": 7,
+   "sourceMinute": 6,
+   "startsAtSeconds": 301.5,
+   "startsAt": "5:01",
+   "lastsSeconds": 28.9,
+   "enemies": [
+    "husk",
+    "slag2"
+   ],
+   "minimumAlive": 20,
+   "sourceInterval": 0.5,
+   "realInterval": 0.241,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 10,
+     "times": 2,
+     "sourceSecondsBetween": 5,
+     "realStartSeconds": 304,
+     "realSecondsBetween": 2.51,
+     "timesInGame": 2
+    }
+   ],
+   "healthMultiplier": 1.04,
+   "speedMultiplier": 1.06,
+   "measured": {
+    "spawned": 241,
+    "averageAlive": 99,
+    "mostAlive": 200
+   }
+  },
+  {
+   "wave": 8,
+   "sourceMinute": 7,
+   "startsAtSeconds": 330.3,
+   "startsAt": "5:30",
+   "lastsSeconds": 26.1,
+   "enemies": [
+    "skitter2",
+    "skitter3",
+    "slag1"
+   ],
+   "minimumAlive": 80,
+   "sourceInterval": 0.5,
+   "realInterval": 0.218,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 80,
+     "times": 6,
+     "sourceSecondsBetween": 5,
+     "realStartSeconds": 332.6,
+     "realSecondsBetween": 2.22,
+     "timesInGame": 6
+    }
+   ],
+   "healthMultiplier": 1.12,
+   "speedMultiplier": 1.08,
+   "measured": {
+    "spawned": 616,
+    "averageAlive": 218,
+    "mostAlive": 369
+   }
+  },
+  {
+   "wave": 9,
+   "sourceMinute": 8,
+   "startsAtSeconds": 356.5,
+   "startsAt": "5:56",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "husk"
+   ],
+   "minimumAlive": 100,
+   "sourceInterval": 1.5,
+   "realInterval": 0.618,
+   "bosses": [
+    "gloomwing"
+   ],
+   "chestOdds": null,
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 80,
+     "times": 3,
+     "sourceSecondsBetween": 15,
+     "realStartSeconds": 362.6,
+     "realSecondsBetween": 6.18,
+     "timesInGame": 3
+    }
+   ],
+   "healthMultiplier": 1.19,
+   "speedMultiplier": 1.09,
+   "measured": {
+    "spawned": 284,
+    "averageAlive": 144,
+    "mostAlive": 214
+   }
+  },
+  {
+   "wave": 10,
+   "sourceMinute": 9,
+   "startsAtSeconds": 381.2,
+   "startsAt": "6:21",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "gloomwing",
+    "husk"
+   ],
+   "minimumAlive": 30,
+   "sourceInterval": 0.5,
+   "realInterval": 0.206,
+   "bosses": [
+    "silver"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 70,
+     "times": 3,
+     "sourceSecondsBetween": 15,
+     "realStartSeconds": 387.4,
+     "realSecondsBetween": 6.18,
+     "timesInGame": 3
+    }
+   ],
+   "healthMultiplier": 1.26,
+   "speedMultiplier": 1.11,
+   "measured": {
+    "spawned": 341,
+    "averageAlive": 159,
+    "mostAlive": 252
+   }
+  },
+  {
+   "wave": 11,
+   "sourceMinute": 10,
+   "startsAtSeconds": 405.9,
+   "startsAt": "6:46",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "slag1",
+    "slag2"
+   ],
+   "minimumAlive": 10,
+   "sourceInterval": 0.5,
+   "realInterval": 0.206,
+   "bosses": [
+    "reaverLord"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "wall",
+     "enemy": "thorn",
+     "count": 100,
+     "chancePercent": 100,
+     "times": 1,
+     "sourceSecondsBetween": 0,
+     "sourceSecondsLasting": 60,
+     "realStartSeconds": 405.9,
+     "realSecondsBetween": 0,
+     "timesInGame": 1,
+     "realSecondsLasting": 24.7
+    }
+   ],
+   "healthMultiplier": 1.33,
+   "speedMultiplier": 1.13,
+   "measured": {
+    "spawned": 338,
+    "averageAlive": 215,
+    "mostAlive": 315
+   }
+  },
+  {
+   "wave": 12,
+   "sourceMinute": 11,
+   "startsAtSeconds": 430.6,
+   "startsAt": "7:11",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "visor"
+   ],
+   "minimumAlive": 300,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "herald"
+   ],
+   "chestOdds": {
+    "fiveItems": 0,
+    "threeItems": 0
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 10,
+     "times": 2,
+     "sourceSecondsBetween": 5,
+     "realStartSeconds": 432.6,
+     "realSecondsBetween": 2.06,
+     "timesInGame": 2
+    }
+   ],
+   "healthMultiplier": 1.4,
+   "speedMultiplier": 1.15,
+   "measured": {
+    "spawned": 903,
+    "averageAlive": 300,
+    "mostAlive": 350
+   }
+  },
+  {
+   "wave": 13,
+   "sourceMinute": 12,
+   "startsAtSeconds": 455.3,
+   "startsAt": "7:35",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "hound",
+    "wisp",
+    "visor"
+   ],
+   "minimumAlive": 20,
+   "sourceInterval": 0.25,
+   "realInterval": 0.103,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 1,
+    "threeItems": 5
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 10,
+     "times": 2,
+     "sourceSecondsBetween": 5,
+     "realStartSeconds": 457.4,
+     "realSecondsBetween": 2.06,
+     "timesInGame": 2
+    }
+   ],
+   "healthMultiplier": 1.47,
+   "speedMultiplier": 1.17,
+   "measured": {
+    "spawned": 512,
+    "averageAlive": 268,
+    "mostAlive": 302
+   }
+  },
+  {
+   "wave": 14,
+   "sourceMinute": 13,
+   "startsAtSeconds": 480,
+   "startsAt": "8:00",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "hound",
+    "wisp",
+    "wisp"
+   ],
+   "minimumAlive": 150,
+   "sourceInterval": 0.5,
+   "realInterval": 0.206,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmwisp",
+     "count": 20,
+     "chancePercent": 70,
+     "times": 21,
+     "sourceSecondsBetween": 1.2,
+     "realStartSeconds": 480.5,
+     "realSecondsBetween": 0.49,
+     "timesInGame": 21
+    },
+    {
+     "kind": "swarm",
+     "enemy": "swarmwisp",
+     "count": 20,
+     "chancePercent": 70,
+     "times": 21,
+     "sourceSecondsBetween": 2.3,
+     "realStartSeconds": 480.9,
+     "realSecondsBetween": 0.95,
+     "timesInGame": 21
+    }
+   ],
+   "healthMultiplier": 1.53,
+   "speedMultiplier": 1.18,
+   "measured": {
+    "spawned": 970,
+    "averageAlive": 266,
+    "mostAlive": 420
+   }
+  },
+  {
+   "wave": 15,
+   "sourceMinute": 14,
+   "startsAtSeconds": 504.7,
+   "startsAt": "8:25",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "gloomwing",
+    "hound"
+   ],
+   "minimumAlive": 20,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "silver"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [],
+   "healthMultiplier": 1.6,
+   "speedMultiplier": 1.2,
+   "measured": {
+    "spawned": 690,
+    "averageAlive": 275,
+    "mostAlive": 301
+   }
+  },
+  {
+   "wave": 16,
+   "sourceMinute": 15,
+   "startsAtSeconds": 529.4,
+   "startsAt": "8:49",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "hound",
+    "gloomwing",
+    "slag2"
+   ],
+   "minimumAlive": 100,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "houndLord"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "wall",
+     "enemy": "thorn",
+     "count": 100,
+     "chancePercent": 80,
+     "times": 1,
+     "sourceSecondsBetween": 0,
+     "sourceSecondsLasting": 60,
+     "realStartSeconds": 529.4,
+     "realSecondsBetween": 0,
+     "timesInGame": 1,
+     "realSecondsLasting": 24.7
+    }
+   ],
+   "healthMultiplier": 1.67,
+   "speedMultiplier": 1.22,
+   "measured": {
+    "spawned": 722,
+    "averageAlive": 294,
+    "mostAlive": 402
+   }
+  },
+  {
+   "wave": 17,
+   "sourceMinute": 16,
+   "startsAtSeconds": 554.1,
+   "startsAt": "9:14",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "reaver",
+    "slag1",
+    "slag2"
+   ],
+   "minimumAlive": 100,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 1,
+    "threeItems": 5
+   },
+   "events": [],
+   "healthMultiplier": 1.74,
+   "speedMultiplier": 1.24,
+   "measured": {
+    "spawned": 713,
+    "averageAlive": 286,
+    "mostAlive": 303
+   }
+  },
+  {
+   "wave": 18,
+   "sourceMinute": 17,
+   "startsAtSeconds": 578.8,
+   "startsAt": "9:39",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "brute"
+   ],
+   "minimumAlive": 20,
+   "sourceInterval": 1,
+   "realInterval": 0.412,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [],
+   "healthMultiplier": 1.81,
+   "speedMultiplier": 1.26,
+   "measured": {
+    "spawned": 59,
+    "averageAlive": 143,
+    "mostAlive": 300
+   }
+  },
+  {
+   "wave": 19,
+   "sourceMinute": 18,
+   "startsAtSeconds": 603.5,
+   "startsAt": "10:04",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "brute",
+    "slag1"
+   ],
+   "minimumAlive": 60,
+   "sourceInterval": 0.5,
+   "realInterval": 0.206,
+   "bosses": [
+    "silver"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [],
+   "healthMultiplier": 1.88,
+   "speedMultiplier": 1.27,
+   "measured": {
+    "spawned": 255,
+    "averageAlive": 116,
+    "mostAlive": 186
+   }
+  },
+  {
+   "wave": 20,
+   "sourceMinute": 19,
+   "startsAtSeconds": 628.2,
+   "startsAt": "10:28",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "brute",
+    "slag1"
+   ],
+   "minimumAlive": 100,
+   "sourceInterval": 0.5,
+   "realInterval": 0.206,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [],
+   "healthMultiplier": 1.95,
+   "speedMultiplier": 1.29,
+   "measured": {
+    "spawned": 321,
+    "averageAlive": 146,
+    "mostAlive": 206
+   }
+  },
+  {
+   "wave": 21,
+   "sourceMinute": 20,
+   "startsAtSeconds": 652.9,
+   "startsAt": "10:53",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "brute",
+    "slag2",
+    "gloomwing"
+   ],
+   "minimumAlive": 100,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "bruteLord"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 70,
+     "times": 21,
+     "sourceSecondsBetween": 1.2,
+     "realStartSeconds": 653.4,
+     "realSecondsBetween": 0.49,
+     "timesInGame": 21
+    },
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 70,
+     "times": 21,
+     "sourceSecondsBetween": 2.3,
+     "realStartSeconds": 653.9,
+     "realSecondsBetween": 0.95,
+     "timesInGame": 21
+    }
+   ],
+   "healthMultiplier": 2.01,
+   "speedMultiplier": 1.31,
+   "measured": {
+    "spawned": 1724,
+    "averageAlive": 322,
+    "mostAlive": 420
+   }
+  },
+  {
+   "wave": 22,
+   "sourceMinute": 21,
+   "startsAtSeconds": 677.6,
+   "startsAt": "11:18",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "thorn"
+   ],
+   "minimumAlive": 300,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "bloom",
+    "herald"
+   ],
+   "chestOdds": {
+    "fiveItems": 0,
+    "threeItems": 0
+   },
+   "events": [],
+   "healthMultiplier": 2.08,
+   "speedMultiplier": 1.33,
+   "measured": {
+    "spawned": 781,
+    "averageAlive": 299,
+    "mostAlive": 302
+   }
+  },
+  {
+   "wave": 23,
+   "sourceMinute": 22,
+   "startsAtSeconds": 702.4,
+   "startsAt": "11:42",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "thorn",
+    "brute"
+   ],
+   "minimumAlive": 200,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [],
+   "healthMultiplier": 2.15,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 644,
+    "averageAlive": 282,
+    "mostAlive": 301
+   }
+  },
+  {
+   "wave": 24,
+   "sourceMinute": 23,
+   "startsAtSeconds": 727.1,
+   "startsAt": "12:07",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "thorn",
+    "brute"
+   ],
+   "minimumAlive": 300,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "silver"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [],
+   "healthMultiplier": 2.22,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 887,
+    "averageAlive": 299,
+    "mostAlive": 301
+   }
+  },
+  {
+   "wave": 25,
+   "sourceMinute": 24,
+   "startsAtSeconds": 751.8,
+   "startsAt": "12:32",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "thorn",
+    "brute"
+   ],
+   "minimumAlive": 300,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "bloom"
+   ],
+   "chestOdds": null,
+   "events": [],
+   "healthMultiplier": 2.29,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 874,
+    "averageAlive": 299,
+    "mostAlive": 301
+   }
+  },
+  {
+   "wave": 26,
+   "sourceMinute": 25,
+   "startsAtSeconds": 776.5,
+   "startsAt": "12:56",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "bloom"
+   ],
+   "minimumAlive": 100,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "bloomQueen"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "wall",
+     "enemy": "thorn",
+     "count": 100,
+     "chancePercent": 100,
+     "times": 6,
+     "sourceSecondsBetween": 10,
+     "sourceSecondsLasting": 10,
+     "realStartSeconds": 780.6,
+     "realSecondsBetween": 4.12,
+     "timesInGame": 6,
+     "realSecondsLasting": 7
+    }
+   ],
+   "healthMultiplier": 2.36,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 834,
+    "averageAlive": 300,
+    "mostAlive": 466
+   }
+  },
+  {
+   "wave": 27,
+   "sourceMinute": 26,
+   "startsAtSeconds": 801.2,
+   "startsAt": "13:21",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "bloom",
+    "thorn"
+   ],
+   "minimumAlive": 150,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [],
+   "healthMultiplier": 2.43,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 820,
+    "averageAlive": 273,
+    "mostAlive": 400
+   }
+  },
+  {
+   "wave": 28,
+   "sourceMinute": 27,
+   "startsAtSeconds": 825.9,
+   "startsAt": "13:46",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "brute",
+    "slag1",
+    "slag2"
+   ],
+   "minimumAlive": 300,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmwisp",
+     "count": 20,
+     "chancePercent": 100,
+     "times": 1,
+     "sourceSecondsBetween": 0,
+     "realStartSeconds": 825.9,
+     "realSecondsBetween": 0,
+     "timesInGame": 1
+    },
+    {
+     "kind": "swarm",
+     "enemy": "swarmwisp",
+     "count": 20,
+     "chancePercent": 100,
+     "times": 20,
+     "sourceSecondsBetween": 3,
+     "realStartSeconds": 827.1,
+     "realSecondsBetween": 1.24,
+     "timesInGame": 20
+    }
+   ],
+   "healthMultiplier": 2.5,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 1385,
+    "averageAlive": 309,
+    "mostAlive": 358
+   }
+  },
+  {
+   "wave": 29,
+   "sourceMinute": 28,
+   "startsAtSeconds": 850.6,
+   "startsAt": "14:11",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "gloomwing",
+    "gilt0"
+   ],
+   "minimumAlive": 300,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [],
+   "chestOdds": null,
+   "events": [],
+   "healthMultiplier": 2.5,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 1127,
+    "averageAlive": 299,
+    "mostAlive": 320
+   }
+  },
+  {
+   "wave": 30,
+   "sourceMinute": 29,
+   "startsAtSeconds": 875.3,
+   "startsAt": "14:35",
+   "lastsSeconds": 24.7,
+   "enemies": [
+    "gilt0",
+    "silver0"
+   ],
+   "minimumAlive": 300,
+   "sourceInterval": 0.1,
+   "realInterval": 0.041,
+   "bosses": [
+    "gilt"
+   ],
+   "chestOdds": {
+    "fiveItems": 3,
+    "threeItems": 10
+   },
+   "events": [
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 100,
+     "times": 1,
+     "sourceSecondsBetween": 0,
+     "realStartSeconds": 875.3,
+     "realSecondsBetween": 0,
+     "timesInGame": 1
+    },
+    {
+     "kind": "swarm",
+     "enemy": "swarmling",
+     "count": 50,
+     "chancePercent": 100,
+     "times": 20,
+     "sourceSecondsBetween": 3,
+     "realStartSeconds": 876.5,
+     "realSecondsBetween": 1.24,
+     "timesInGame": 19
+    }
+   ],
+   "healthMultiplier": 2.5,
+   "speedMultiplier": 1.35,
+   "measured": {
+    "spawned": 1588,
+    "averageAlive": 344,
+    "mostAlive": 420
+   }
+  }
+ ],
+ "enemies": [
+  {
+   "id": "skitter1",
+   "name": "Skitter",
+   "source": "Pipeestrello 1",
+   "health": 1,
+   "healthTimesLevel": false,
+   "touchDamage": 5,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 1,
+   "radius": 13,
+   "boss": false
+  },
+  {
+   "id": "skitter2",
+   "name": "Red Skitter",
+   "source": "Pipeestrello 2",
+   "health": 5,
+   "healthTimesLevel": false,
+   "touchDamage": 5,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 1,
+   "radius": 13,
+   "boss": false
+  },
+  {
+   "id": "skitter3",
+   "name": "Bone Skitter",
+   "source": "Pipeestrello 3",
+   "health": 5,
+   "healthTimesLevel": false,
+   "touchDamage": 5,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 1,
+   "radius": 13,
+   "boss": false
+  },
+  {
+   "id": "husk",
+   "name": "Husk",
+   "source": "Zombie",
+   "health": 10,
+   "healthTimesLevel": false,
+   "touchDamage": 10,
+   "sourceSpeed": 100,
+   "speedVsPlayer": 0.28,
+   "unitsPerSecond": 44.8,
+   "knockback": 0.8,
+   "xp": 1,
+   "radius": 16,
+   "boss": false
+  },
+  {
+   "id": "visor",
+   "name": "Visor",
+   "source": "Skeleton",
+   "health": 15,
+   "healthTimesLevel": false,
+   "touchDamage": 10,
+   "sourceSpeed": 100,
+   "speedVsPlayer": 0.28,
+   "unitsPerSecond": 44.8,
+   "knockback": 1,
+   "xp": 2,
+   "radius": 15,
+   "boss": false
+  },
+  {
+   "id": "wisp",
+   "name": "Wisp",
+   "source": "Ghost",
+   "health": 10,
+   "healthTimesLevel": false,
+   "touchDamage": 5,
+   "sourceSpeed": 200,
+   "speedVsPlayer": 0.56,
+   "unitsPerSecond": 89.6,
+   "knockback": 0,
+   "xp": 1.5,
+   "radius": 14,
+   "boss": false
+  },
+  {
+   "id": "slag1",
+   "name": "Slag",
+   "source": "Mudman 1",
+   "health": 70,
+   "healthTimesLevel": false,
+   "touchDamage": 10,
+   "sourceSpeed": 100,
+   "speedVsPlayer": 0.28,
+   "unitsPerSecond": 44.8,
+   "knockback": 0.3,
+   "xp": 2.5,
+   "radius": 19,
+   "boss": false
+  },
+  {
+   "id": "slag2",
+   "name": "Verdigris Slag",
+   "source": "Mudman 2",
+   "health": 150,
+   "healthTimesLevel": false,
+   "touchDamage": 10,
+   "sourceSpeed": 100,
+   "speedVsPlayer": 0.28,
+   "unitsPerSecond": 44.8,
+   "knockback": 0.3,
+   "xp": 2.5,
+   "radius": 19,
+   "boss": false
+  },
+  {
+   "id": "reaver",
+   "name": "Reaver",
+   "source": "Mantichana",
+   "health": 500,
+   "healthTimesLevel": false,
+   "touchDamage": 20,
+   "sourceSpeed": 80,
+   "speedVsPlayer": 0.22,
+   "unitsPerSecond": 35.9,
+   "knockback": 0,
+   "xp": 3,
+   "radius": 30,
+   "boss": false
+  },
+  {
+   "id": "gloomwing",
+   "name": "Gloomwing",
+   "source": "Giant Bat",
+   "health": 270,
+   "healthTimesLevel": false,
+   "touchDamage": 10,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 0.1,
+   "xp": 2.5,
+   "radius": 26,
+   "boss": false
+  },
+  {
+   "id": "hound",
+   "name": "Street Hound",
+   "source": "Werewolf",
+   "health": 180,
+   "healthTimesLevel": false,
+   "touchDamage": 14,
+   "sourceSpeed": 130,
+   "speedVsPlayer": 0.36,
+   "unitsPerSecond": 58.3,
+   "knockback": 0.8,
+   "xp": 2,
+   "radius": 22,
+   "boss": false
+  },
+  {
+   "id": "brute",
+   "name": "Brute",
+   "source": "Big Mummy",
+   "health": 500,
+   "healthTimesLevel": false,
+   "touchDamage": 20,
+   "sourceSpeed": 80,
+   "speedVsPlayer": 0.22,
+   "unitsPerSecond": 35.9,
+   "knockback": 0,
+   "xp": 3,
+   "radius": 32,
+   "boss": false
+  },
+  {
+   "id": "thorn",
+   "name": "Thornstalk",
+   "source": "Flower Wall",
+   "health": 30,
+   "healthTimesLevel": true,
+   "touchDamage": 1,
+   "sourceSpeed": 20,
+   "speedVsPlayer": 0.06,
+   "unitsPerSecond": 9,
+   "knockback": 1,
+   "xp": 2,
+   "radius": 17,
+   "boss": false
+  },
+  {
+   "id": "bloom",
+   "name": "Gazebloom",
+   "source": "Venus",
+   "health": 500,
+   "healthTimesLevel": false,
+   "touchDamage": 20,
+   "sourceSpeed": 80,
+   "speedVsPlayer": 0.22,
+   "unitsPerSecond": 35.9,
+   "knockback": 0,
+   "xp": 3,
+   "radius": 30,
+   "boss": false
+  },
+  {
+   "id": "gilt0",
+   "name": "Gilt Skitter",
+   "source": "Glowing Bat",
+   "health": 50,
+   "healthTimesLevel": true,
+   "touchDamage": 10,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 30,
+   "radius": 19,
+   "boss": false
+  },
+  {
+   "id": "silver0",
+   "name": "Silver Skitter",
+   "source": "Silver Bat",
+   "health": 50,
+   "healthTimesLevel": true,
+   "touchDamage": 10,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 30,
+   "radius": 19,
+   "boss": false
+  },
+  {
+   "id": "swarmling",
+   "name": "Skitter Rush",
+   "source": "Pipeestrello (swarm)",
+   "health": 1,
+   "healthTimesLevel": false,
+   "touchDamage": 1,
+   "sourceSpeed": 700,
+   "speedVsPlayer": 1.96,
+   "unitsPerSecond": 313.7,
+   "knockback": 1,
+   "xp": 1,
+   "radius": 13,
+   "boss": false
+  },
+  {
+   "id": "swarmwisp",
+   "name": "Wisp Rush",
+   "source": "Ghost (swarm)",
+   "health": 10,
+   "healthTimesLevel": false,
+   "touchDamage": 5,
+   "sourceSpeed": 700,
+   "speedVsPlayer": 1.96,
+   "unitsPerSecond": 313.7,
+   "knockback": 0,
+   "xp": 1.5,
+   "radius": 14,
+   "boss": false
+  },
+  {
+   "id": "gilt",
+   "name": "Gilt Skitter",
+   "source": "Glowing Bat",
+   "health": 50,
+   "healthTimesLevel": true,
+   "touchDamage": 10,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 30,
+   "radius": 24,
+   "boss": true
+  },
+  {
+   "id": "silver",
+   "name": "Silver Skitter",
+   "source": "Silver Bat",
+   "health": 50,
+   "healthTimesLevel": true,
+   "touchDamage": 10,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 30,
+   "radius": 24,
+   "boss": true
+  },
+  {
+   "id": "herald",
+   "name": "The Herald",
+   "source": "Glowing Bat (Arcana holder)",
+   "health": 50,
+   "healthTimesLevel": true,
+   "touchDamage": 10,
+   "sourceSpeed": 140,
+   "speedVsPlayer": 0.39,
+   "unitsPerSecond": 62.7,
+   "knockback": 1,
+   "xp": 30,
+   "radius": 24,
+   "boss": true
+  },
+  {
+   "id": "reaverLord",
+   "name": "Reaver Lord",
+   "source": "Mantichana (boss)",
+   "health": 150,
+   "healthTimesLevel": true,
+   "touchDamage": 20,
+   "sourceSpeed": 160,
+   "speedVsPlayer": 0.45,
+   "unitsPerSecond": 71.7,
+   "knockback": 0,
+   "xp": 50,
+   "radius": 44,
+   "boss": true
+  },
+  {
+   "id": "houndLord",
+   "name": "Master Hound",
+   "source": "Werewolf (boss 1)",
+   "health": 200,
+   "healthTimesLevel": true,
+   "touchDamage": 20,
+   "sourceSpeed": 130,
+   "speedVsPlayer": 0.36,
+   "unitsPerSecond": 58.3,
+   "knockback": 0.1,
+   "xp": 2,
+   "radius": 34,
+   "boss": true
+  },
+  {
+   "id": "bruteLord",
+   "name": "Warlord",
+   "source": "Big Mummy (boss)",
+   "health": 250,
+   "healthTimesLevel": true,
+   "touchDamage": 20,
+   "sourceSpeed": 80,
+   "speedVsPlayer": 0.22,
+   "unitsPerSecond": 35.9,
+   "knockback": 0,
+   "xp": 25,
+   "radius": 48,
+   "boss": true
+  },
+  {
+   "id": "bloomQueen",
+   "name": "The Blue Bloom",
+   "source": "Giant Blue Venus",
+   "health": 150,
+   "healthTimesLevel": true,
+   "touchDamage": 30,
+   "sourceSpeed": 160,
+   "speedVsPlayer": 0.45,
+   "unitsPerSecond": 71.7,
+   "knockback": 0,
+   "xp": 50,
+   "radius": 44,
+   "boss": true
+  },
+  {
+   "id": "goliath",
+   "name": "GOLIATH",
+   "source": null,
+   "health": 1800,
+   "healthTimesLevel": true,
+   "touchDamage": 30,
+   "sourceSpeed": 105,
+   "speedVsPlayer": 0.29,
+   "unitsPerSecond": 47.1,
+   "knockback": 0,
+   "xp": 0,
+   "radius": 92,
+   "boss": true
+  }
+ ]
+}

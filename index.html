@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
+<meta name="theme-color" content="#15122a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Goliath">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/app-180.png">
+<title>Down Goes Goliath</title>
+<link rel="stylesheet" href="src/ui/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231a1a24' d='M0 0h32v32H0z'/%3E%3Cpath fill='%23f57a00' d='M16 4l12 12-12 12L4 16z'/%3E%3C/svg%3E">
+</head>
+<body>
+<main id="game">
+  <canvas id="c3" aria-label="The fight, in 3D"></canvas>
+  <canvas id="c2" hidden aria-label="The fight, flat"></canvas>
+  <div id="hud" hidden></div>
+  <div id="stick" hidden><i></i></div>
+  <div id="screen"></div>
+  <div id="say" role="status" aria-live="polite"></div>
+</main>
+<noscript>This game needs JavaScript.</noscript>
+<script type="module" src="src/ui/main.js"></script>
+</body>
+</html>

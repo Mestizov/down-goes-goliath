@@ -1,0 +1,13 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#111;color:#fff;font:12px sans-serif"><canvas id="c" width="420" height="460"></canvas><script type="module">
+// Turntable of a 3D character: ?who=nightveil&poses=idle,left@.4,hammer@.6&yaws=0,45,90,135,180&force=0&pitch=8&zoom=1&shade=0
+import {GL3} from '../src/view/gl3.js'; import {Hero} from '../src/view/hero3d.js'; import {Night} from '../src/view/night3d.js'; import {LOOK} from '../src/view/scene3d.js'; const q = new URLSearchParams(location.search), nv = q.get('who') === 'nightveil';
+try {
+  const cv = document.getElementById('c'), g = new GL3(cv), i = new Image(); i.src = nv ? '/assets/nightveil-skin.webp' : '/assets/skin.webp'; await i.decode(); g.texture(3, i); g.fog = q.has('dark') ? [.13, .115, .2, 1] : [.90, .88, .95, 1]; const poses = (q.get('poses') || 'idle').split(','), yaws = (q.get('yaws') || '0,45,90,135,180').split(',').map(Number), k = +(q.get('k') || .7), sheet = document.createElement('canvas'); sheet.width = yaws.length * 420 * k; sheet.height = poses.length * 460 * k; const c = sheet.getContext('2d'), h = nv ? new Night(1) : new Hero(1); g.hero(h, nv ? LOOK.nightveil : {}); let row = 0;
+  for (const s of poses) { const [name, u] = s.split('@'); for (let j = 0; j < yaws.length; j++) {
+    h.reset(); const a = yaws[j] * Math.PI / 180, face = Math.PI / 2 - a, w = {t: 1, abilities: [], p: {x: 0, y: 0, vx: 0, vy: 0, face, moving: false, air: 0, airT: 1, walked: 0, anim: null}}; h.yaw = a;
+    if (name === 'run') { w.p.moving = true; w.p.vx = Math.cos(face) * 150; w.p.vy = Math.sin(face) * 150; w.p.walked = +u * 132; } else if (name === 'air') { w.p.airT = 1; w.p.air = 1 - +u; } else if (name === 'dead') w.p.dead = true; else if (name !== 'idle') w.p.anim = {name, t: 1, dur: 100, ang: name === 'spin' ? undefined : face};
+    for (let n = 0; n < 50; n++) { if (w.p.anim) w.t = 1 + 100 * +u; if (name === 'run') w.p.walked = +u * 132; h.update(w, 1 / 60); }
+    g.begin(0, 0, +(q.get('up') || 118), 1500 / +(q.get('zoom') || 1), +(q.get('pitch') || 8) * Math.PI / 180, .2, 1); if (q.has('shade')) { const b = g.body(h, h.data, g.gl.STATIC_DRAW); g.drawShades([{v: b.v, x: 0, y: 0, yaw: 0, gone: +q.get('shade')}], 1.9); } else g.drawHero(+(q.get('ink') || 1.9), +(q.get('force') || 0) / 100, 0); c.drawImage(cv, j * 420 * k, row * 460 * k, 420 * k, 460 * k); } c.fillStyle = q.has('dark') ? '#fff' : '#000'; c.font = '14px sans-serif'; c.fillText(s, 6, row * 460 * k + 16); row++; }
+  await fetch('/save/' + (q.get('name') || 'shot-hero') + '.png', {method: 'POST', body: await new Promise(r => sheet.toBlob(r))}); document.body.append('saved');
+} catch (e) { document.body.append('ERROR saved ' + e.message + e.stack); }
+</script>
