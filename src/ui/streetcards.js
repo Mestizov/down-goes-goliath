@@ -1,5 +1,5 @@
 import {changed, S, ABILITIES, EMBERS, FAMILY, BUILDS, RULES, TEXT, NAME, wait} from '../data/street.js';
-import {sign, icon, pips, mark, esc, big, speak} from './words.js';
+import {sign, icon, pips, mark, esc, big, time, speak} from './words.js';
 // The new Talus's cards, his list, and what the pause screen says about his build. Same paper and same style names as cards.js.
 const SIGNS = {fissure: ['crack'], wave: ['tremor'], jump: ['launch'], punch: ['force'], guard: ['force'], setitoff: ['tremor', 'crack'], aftershock: ['crack', 'tremor'], breakfall: ['launch', 'crack'], stomp: ['launch', 'tremor']}, LAB = {crack: 'Fissures', tremor: 'Shockwaves', launch: 'Jump', force: 'Punches'};
 const svg = k => sign(k).replace(/aria-label="[^"]*"/, `aria-label="${LAB[k]}"`), signs = q => (SIGNS[q.id] || SIGNS[q.g || q.home] || []).map(svg).join(''), EM = Object.fromEntries(EMBERS.map(e => [e.id, e])), n1 = v => +v.toFixed(1);
