@@ -22,7 +22,7 @@ for (let seed = 1; seed <= 400; seed++) {
         if (o.type === 'new' && o.starts) for (const k of o.def.makes) if (!keys.has(k) && k !== own && !text.slice(0, 60).toLowerCase().includes(k)) no(name + ' brings ' + k + ' and does not say so');
         for (const k of KEYS) if (!keys.has(k) && k !== own && !(own && o.type === 'new' && o.def.makes.includes(k)) && FORMS[k].test(text)) no(name + ' names ' + k + ': ' + text.match(FORMS[k])[0]);
         if (o.type === 'new' && w.abilities.length < 3 && !o.def.first) no(name + ' is not a first ability');
-        if (o.type === 'body' && w.abilities.length < 3) no(name + ': a stat before three abilities');
+        if (o.type === 'body' && w.abilities.length < H.statsFrom) no(name + ': a stat before ' + H.statsFrom + ' abilities');
         if ((o.type === 'new' || o.type === 'rank') && !/class="step/.test(html[i])) no(name + ' does not say how it is Unleashed'); if (/undefined|NaN|\{\w+\}/.test(html[i])) no(name + ' has a hole in its text');
       });
       for (const o of c.options) if (o.type === 'augment' && !w.works(o.aug) && !w.fits(o.id).length) no(o.id + ' was offered and does nothing');

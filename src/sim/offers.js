@@ -4,7 +4,8 @@ import {MOMENT_OF, R} from '../data/keywords.js';
 import {ULT, WAKES, path} from '../data/unleashed.js';
 // Level-ups, augments, chests. The odds never change during a run: no pity, no ramps.
 //   Owned abilities get the source's own check (30% on odd levels, 60% on even, rolled twice), then the rest is drawn from
-//   everything you could still take. A new ability of a keyword you have counts 1.6 times; a stat counts 0.2. What leads to an Unleashed form counts
+//   everything you could still take. A new ability of a keyword you have counts 1.6 times; a stat
+//   of Talus's counts what its twin in Vampire Survivors does (`rarity`, 100 = 1, as much as an ability), one of Nightveil's 0.2. What leads to an Unleashed form counts
 //   for more: twice for a link that one of his abilities needs and for an ability whose link he holds, one and a half times for an ability whose link he could still get.
 //
 // What CAN be offered opens up as he does. Nothing is ever offered that names a keyword he does not have, with one exception: an
@@ -13,8 +14,8 @@ import {ULT, WAKES, path} from '../data/unleashed.js';
 //   from the third        the rest of the keywords he has: what spends them, what feeds on them
 //   an Augment            five of Talus's bring a keyword of their own (`feeds`), which may be a fourth one
 //   three keywords        no new ones turn up, so the rest of the run goes into making those three work together
-//   stats                 not on a level-up before he carries three abilities
-export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, body: .2, fit: 2, near: 1.5, wake: 5};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
+//   stats                 Talus's from the first level-up, Nightveil's once he carries three abilities (heroes.js, `statsFrom`)
+export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, body: .2, stat: 1, fit: 2, near: 1.5, wake: 5};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
 export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
@@ -33,7 +34,7 @@ export function installOffers(W) {
     for (let i = 0; i < 2; i++) if (owned.length && this.rnd() < chance) add(as(this.rnd.pick(owned)));
     const pool = owned.map(a => [as(a), 1]);
     if (free) for (const d of this.H.abilities) if (!held.has(d.id) && this.open(d)) pool.push([this.fresh(d), (this.keys.has(d.home) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.night ? d.makes : [])])).state] || 1)]);
-    if (this.abilities.length >= this.H.opening) for (const b of this.H.body) if ((this.body[b.id] || 0) < b.max) pool.push([{type: 'body', id: b.id, body: b}, ODDS.body]);
+    if (this.abilities.length >= this.H.statsFrom) for (const b of this.H.body) if ((this.body[b.id] || 0) < b.max) pool.push([{type: 'body', id: b.id, body: b}, this.night ? ODDS.body : ODDS.stat * b.rarity / 100]);
     while (out.length < 3) { const left = pool.filter(([o]) => !used.has(o.id)); if (!left.length) break; let s = 0; for (const [, w] of left) s += w; let r = this.rnd() * s; for (const [o, w] of left) { r -= w; if (r <= 0) { add(o); break; } } }
     if (!out.length) out.push({type: 'rest', id: 'rest'});
     return {kind: 'ability', options: out};

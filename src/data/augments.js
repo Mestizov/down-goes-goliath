@@ -99,10 +99,13 @@ export const MASTER = Object.fromEntries(AUGMENTS.filter(a => a.kind === 'master
 // Abilities come first. The first Augment waits until he carries a few of them, so there is something for it to change.
 export const AUGMENT_LEVELS = [8, 13, 18, 26, 30, 34], TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30, 34];          // Nightveil's · Talus's, whose build is made of them
 
-// Conditioning: plain numbers, for when there is nothing better to take (VS-OPM's stat options do the same job).
+// Conditioning: plain numbers (VS-OPM's stat options do the same job).
+// rarity   how often it comes up, 100 being as often as an ability. Each has the value of the passive item in Vampire Survivors that does the same thing:
+//          Spinach 100, Candelabrador 100, Empty Tome 50, Hollow Heart 90, Armor 100, Wings 50, Attractorb 100, Pummarola 90 (vampire.survivors.wiki/w/Passive_items,
+//          read on 24 December 2026). Weapons there are mostly 50 to 100 as well, so a stat and a weapon turn up about equally often.
 export const BODY = [
-  {id: 'might', name: 'Heavier Hands', text: '+8% damage', max: 8}, {id: 'reach', name: 'Longer Reach', text: '+6% area', max: 5},
-  {id: 'tempo', name: 'Quicker Hands', text: '5% faster abilities', max: 5}, {id: 'health', name: 'More of Him', text: '+20 health, and heals 20', max: 6},
-  {id: 'armor', name: 'Wrapped Arms', text: 'Every hit hurts 1.5 less', max: 4}, {id: 'speed', name: 'Lighter Feet', text: '+6% move speed', max: 4},
-  {id: 'magnet', name: 'Long Coat', text: 'Picks up from 30% further', max: 4}, {id: 'mend', name: 'Second Breath', text: 'Heals 0.4 health a second', max: 5},
+  {id: 'might', name: 'Heavier Hands', text: '+8% damage', max: 8, rarity: 100}, {id: 'reach', name: 'Longer Reach', text: '+6% area', max: 5, rarity: 100},
+  {id: 'tempo', name: 'Quicker Hands', text: '5% faster abilities', max: 5, rarity: 50}, {id: 'health', name: 'More of Him', text: '+20 health, and heals 20', max: 6, rarity: 90},
+  {id: 'armor', name: 'Wrapped Arms', text: 'Every hit hurts 1.5 less', max: 4, rarity: 100}, {id: 'speed', name: 'Lighter Feet', text: '+6% move speed', max: 4, rarity: 50},
+  {id: 'magnet', name: 'Long Coat', text: 'Picks up from 30% further', max: 4, rarity: 100}, {id: 'mend', name: 'Second Breath', text: 'Heals 0.4 health a second', max: 5, rarity: 90},
 ];
