@@ -14,7 +14,7 @@ export class Scene {
     this.who = this.want = 'talus'; this.night = async () => { const [s, m] = await Promise.all([img(base + 'nightveil.webp'), fetch(base + 'nightveil.json').then(r => r.json())]); this.nm = m; this.skins.nightveil = g.texture(0, s); g.use(0, this.skins[this.who]); this.wear(this.want); };
   }
   // who is being played. Nightveil's drawings are fetched the first time they are needed
-  wear(id = 'talus') { this.want = id; if (!this.skins[id]) { this.coming ||= this.night().catch(e => { this.coming = null; throw e; }); return this.coming; } if (this.who === id) return; this.who = id; this.gl.use(0, this.skins[id]); this.trail.length = 0; this.fists = null; }
+  wear(id = 'talus') { if (id === 'street') id = 'talus'; /* the same man */ this.want = id; if (!this.skins[id]) { this.coming ||= this.night().catch(e => { this.coming = null; throw e; }); return this.coming; } if (this.who === id) return; this.who = id; this.gl.use(0, this.skins[id]); this.trail.length = 0; this.fists = null; }
 
   // Nightveil is one drawing at a time, legs and cloak together (tools/sheet/night-bake.html)
   poseNight(w) {

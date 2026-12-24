@@ -15,16 +15,16 @@ export function installSpawner(W) {
     if (u < w * 2) return {x: p.x - w + u, y: p.y - h}; if (u < w * 4) return {x: p.x - w + (u - w * 2), y: p.y + h}; if (u < w * 4 + h * 2) return {x: p.x - w, y: p.y - h + (u - w * 4)}; return {x: p.x + w, y: p.y - h + (u - w * 4 - h * 2)};
   };
   P.stepSpawner = function (dt) {
-    const F = clock(this.t), k = rate(this.t), m = Math.floor(F / 60);
+    const crowd = this.crowdK ?? 1, most = this.cap ?? CAP, F = clock(this.t), k = rate(this.t), m = Math.floor(F / 60);
     if (this.t >= RUN.length) { if (!this.finale) this.startFinale(); }
     else if (m !== this.wave && m < WAVES) this.startWave(m);
     const row = this.finale ? FINAL_ROW : TABLE[this.wave]; this.row = row;
     if (this.first === undefined) { this.first = false; for (let i = 0; i < START_SPAWNS; i++) { const a = i * 2.4 + this.seed, d = 340 + i * 75; this.spawn(row.foes[i % row.foes.length], this.p.x + Math.cos(a) * d, this.p.y + Math.sin(a) * d); } }          // the first few are already on the street, each a little further off, so they come one after another
-    this.spawnK -= dt * k;
+    this.spawnK -= dt * k * crowd;
     while (this.spawnK <= 0) {
-      this.spawnK += row.every; const alive = this.alive(); if (alive >= CAP) { this.capped = (this.capped || 0) + 1; continue; }
+      this.spawnK += row.every; const alive = this.alive(); if (alive >= most) { this.capped = (this.capped || 0) + 1; continue; }
       const now = this.regulars(); let made = 0;
-      if (now < row.min) { const n = Math.min(row.min - now, CAP - alive); for (let i = 0; i < n; i++) { this.spawnRegular(row.foes[i % row.foes.length]); made++; } }
+      if (now < row.min * crowd) { const n = Math.min(Math.ceil(row.min * crowd) - now, most - alive); for (let i = 0; i < n; i++) { this.spawnRegular(row.foes[i % row.foes.length]); made++; } }
       else for (const k of row.foes) { this.spawnRegular(k); made++; }
       this.log?.tick(this.wave, now, made);
     }

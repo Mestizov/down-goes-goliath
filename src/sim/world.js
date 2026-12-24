@@ -6,6 +6,7 @@ import {installSpawner} from './spawner.js';
 import {installOffers} from './offers.js';
 import {installBoss} from './boss.js';
 import {installNight} from './night.js';
+import {installStreet} from './street.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -65,7 +66,8 @@ export class World {
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
   }
-  addXp(v) { this.xp += v * RUN.xp; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level); this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level'}); } }
+  addXp(v) { this.xp += v * RUN.xp * (this.xpK ?? 1); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; const g = this.grow ?? RUN.grow; this.p.maxHp += g; this.heal(g * 2); this.xpNeed = this.needFor(this.level); this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level'}); } }
+  needFor(level) { return xpFor(level, this.steep); }
   heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {
@@ -77,7 +79,7 @@ export class World {
       for (const q of this.near(p.x, p.y, 70)) this.push(q, Math.atan2(q.y - p.y, q.x - p.x), 260);
       this.onBlock?.(f); return false;
     }
-    let d = Math.max(1, dmg - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); if (p.hp <= 0 && this.lastStand?.()) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
+    let d = Math.max(1, dmg - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); if (p.hp <= 0 && this.lastStand?.()) { this.hurtTotal += d; return true; } p.inv = this.safeT ?? RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
     for (const fn of this.hurtHooks) fn(d, f);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.over = {won: false, by: f?.T?.name || 'the street'}; if (this.view) this.fx.push({k: 'dead', x: p.x, y: p.y}); }
@@ -220,6 +222,6 @@ export class World {
 // The source asks for 5, then 10 more a level. Ours asks for 10, then 10 more: he starts stronger than a source character and its
 // clock speeds up from the fourth minute on. The first level then comes after 15 to 40 seconds, level 10 around the third minute. From 20
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
-export function xpFor(level) { const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
+export function xpFor(level, steep = 1.15) { const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * steep ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installStreet(World);

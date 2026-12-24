@@ -98,7 +98,7 @@ const wind = P({cy: -50, cx: -2, y: -9, L: [-46, 22, -44], R: [38, 30, 38], fL: 
 const rise = both(13, 106, -10, {cx: -18, hx: -6, y: 3, fL: [-22, 6, 0], fR: [22, -8, 6], dx: 12}), slam = both(17, -52, 66, {cx: 46, hx: 18, y: -40, fL: [-40, 24, 0], fR: [40, -22, 0], dx: -34, g: 1.36});
 const REAR = P({cy: -30, cx: -16, R: [26, 108, -14], L: [-46, 30, 44], y: 2}), OPEN = both(92, 44, -4, {cx: -14, y: -6}), WIND = {hammer: rise, fault: REAR, clap: OPEN, left: wind, right: flip(wind)};
 // What he will do next, so he can rear back in the instant before it: the blow itself lands the moment the move starts.
-const NEXT = {crater: 'hammer', faultline: 'fault', liveground: 'hammer', flashpoint: 'hammer', upheaval: 'hammer', swat: 'hammer', hammerblow: 'hammer', epicenter: 'hammer', earthquake: 'hammer', fastball: 'hammer', kineticburst: 'hammer', thunderclap: 'clap', undertow: 'clap', haymaker: 'right', rubble: 'right', groundpound: 'right', clothesline: 'left', skyhook: 'right'};
+const NEXT = {crater: 'hammer', faultline: 'fault', sinkhole: 'fault', liveground: 'hammer', flashpoint: 'hammer', upheaval: 'hammer', swat: 'hammer', hammerblow: 'hammer', epicenter: 'hammer', earthquake: 'hammer', fastball: 'hammer', kineticburst: 'hammer', thunderclap: 'clap', undertow: 'clap', haymaker: 'right', rubble: 'right', groundpound: 'right', clothesline: 'left', skyhook: 'right'};
 // [share of the move's time, pose]. The body snaps to a blow and then holds it: the held picture is what the eye keeps.
 const MOVES = {
   left: [[0, wind], [.1, hit], [.2, over], [.62, hit], [1, BASE]], right: null,

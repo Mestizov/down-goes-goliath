@@ -5,7 +5,7 @@ import {HEROES} from '../data/heroes.js';
 const FORMS = {crack: 'Cracks|Cracked|Cracking|Crack|Shatters|Shattered|Shattering|Shatter', charge: 'Charges|Charged|Charge|Overloads|Overloaded|Overload', launch: 'Launches|Launched|Launch|Crashes|Crash', tremor: 'Tremors|Tremor|Quakes|Quake', pile: 'Piles|Piled|Pile|Crushes|Crush', force: 'Force|Bursts|Burst|Guards|Guard',
   knife: 'Knives|Knife', slash: 'Slashes|Slashed|Slashing|Slash', shadow: 'Shadows|Shadow', mark: 'Marks|Marked|Mark', detonate: 'Detonates|Detonated|Detonating|Detonations|Detonation|Detonate'};
 // Each character has words of their own, so only the words of the one on screen are coloured. speak() says who that is; every screen calls it first.
-const WHO = {}, RES = {}; for (const k of KEYS) for (const f of FORMS[k].split('|')) WHO[f] = k; for (const h of Object.values(HEROES)) RES[h.id] = new RegExp('\\b(' + h.keys.map(k => FORMS[k]).join('|') + ')\\b', 'g');
+const WHO = {Fissure: 'crack', Fissures: 'crack', Erupts: 'charge', Erupt: 'charge', Eruption: 'charge', Eruptions: 'charge', Shockwave: 'tremor', Shockwaves: 'tremor', Jump: 'launch', Jumps: 'launch', Landing: 'launch'}, RES = {street: /\b(Fissures|Fissure|Erupts|Eruptions|Eruption|Erupt|Shockwaves|Shockwave|Jumps|Jump|Landing|Guards|Guard)\b/g}; for (const k of KEYS) for (const f of FORMS[k].split('|')) WHO[f] = k; for (const h of Object.values(HEROES)) if (h.keys.length) RES[h.id] = new RegExp('\\b(' + h.keys.map(k => FORMS[k]).join('|') + ')\\b', 'g');
 let RE = RES.talus; export const speak = id => { RE = RES[id] || RE; };
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 export const mark = s => esc(s).replace(RE, m => `<b class="k ${WHO[m]}">${m}</b>`);
@@ -22,7 +22,8 @@ export const star = (cls = '') => `<svg class="star ${cls}" viewBox="0 0 24 24" 
 export const nameOf = a => a.ult ? a.def.ult.name : a.def.name;
 export const chip = k => `<span class="chip ${k}">${sign(k)}${KW[k].name}</span>`;
 // one sheet of icons for each character: Talus's is 6 by 5, Nightveil's 4 by 3
-const AT = {}, COLS = {talus: [6, 5], nightveil: [4, 3]}; for (const h of Object.values(HEROES)) h.abilities.forEach((a, i) => AT[a.id] = [i, h.id]);
+const AT = {}, COLS = {talus: [6, 5], nightveil: [4, 3]}; for (const h of Object.values(HEROES)) if (h.keys.length) h.abilities.forEach((a, i) => AT[a.id] = [i, h.id]);
+AT.footfall = AT.epicenter; AT.sinkhole = AT.liveground;          // the new Talus shares the old one's pictures
 export const icon = (id, cls = '') => { const [i, who] = AT[id], [c, r] = COLS[who]; return `<span class="icon ${who === 'talus' ? '' : who} ${cls}" style="background-position:${i % c * 100 / (c - 1)}% ${Math.floor(i / c) * 100 / (r - 1)}%"></span>`; };
 export const pips = (n, next, max = 5) => `<span class="pips" aria-label="Rank ${n} of ${max}">${Array.from({length: max}, (_, i) => `<i class="${i < n ? 'on' : i < (next || 0) ? 'new' : ''}"></i>`).join('')}</span>`;
 export const typeName = d => TYPES[d.type];

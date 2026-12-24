@@ -2,6 +2,7 @@ import {ABILITIES, FIRST} from './abilities.js';
 import {AUGMENTS, AUGMENT_LEVELS, TALUS_LEVELS, BODY} from './augments.js';
 import {ULT} from './unleashed.js';
 import {KW} from './keywords.js';
+import {STREET} from './street.js';
 // Who there is to play. Ids (of abilities, boons and keywords) are never shared between two characters, so the tables in this folder
 // hold everybody's, and this says whose is whose.
 //   keywords   how many different ones a run may hold      opening   how many abilities before the rest of the deck opens up
@@ -12,7 +13,8 @@ const own = who => {
   return {abilities, keys, augments: AUGMENTS.filter(a => (a.who || 'talus') === who), forms: abilities.map(a => a.id).filter(id => ULT[id])};
 };
 export const HEROES = {
-  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, body: BODY, boon: 'Augment', boons: 'Augments', words: {
+  street: STREET,          // Talus as he is now. He plays by rules of his own: data/street.js and sim/street.js
+  talus: {id: 'talus', name: 'Talus', label: 'Old Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, body: BODY, boon: 'Augment', boons: 'Augments', words: {
     line: 'Fifteen minutes, thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',

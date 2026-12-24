@@ -2,9 +2,11 @@ import {RANKS, SLOTS} from '../data/abilities.js';
 import {AUG, MASTER, FIGHT} from '../data/augments.js';
 import {R, TAGS, MOMENTS} from '../data/keywords.js';
 import {HEROES} from '../data/heroes.js';
+import {S} from '../data/street.js';
 import {ULT, WAKES, ultText} from '../data/unleashed.js';
 import {BY_ID} from '../data/abilities.js';
 import {KW, KEYS, RESONANCE, chip, sign, icon, pips, mark, fill, told, esc, typeName, tagNames, keysOf, forkKeys, big, star, nameOf, time, speak} from './words.js';
+import {choiceStreet, listStreet, buildStreet} from './streetcards.js';
 // The screens made of cards: level-ups, forks, augments, chests; and the lists in the pause menu and the move list.
 // what taking this would do for the keyword count, for Nightveil: 2 and more of a keyword switch something on
 function resonance(w, d) { const n = (w.res[d.home] || 0) + 1; return RESONANCE[d.home][n] ? `<span class="lead"><b>${n} ${KW[d.home].name} abilities:</b> ${mark(RESONANCE[d.home][n])}</span>` : ''; }
@@ -63,6 +65,7 @@ function card(w, o, i, out) {
 }
 const HEAD = {ability: (c, H) => [c.gift ? 'It dropped something' : 'Level ' + c.level, c.level === 2 && !c.gift ? `${H.id === 'nightveil' ? mark(KW.knife.short) + ' ' : ''}Take an ability to rank 5, pick the ${H.boon.toLowerCase()} its card asks for, then open a boss's chest. That Unleashes it.` : ''], fork: c => [`${esc(c.ab.def.name)}: choose one`, 'You keep this for the rest of the run. The other is gone.'], augment: (c, H) => [c.gift ? 'It dropped something' : H.boon, c.options.every(o => o.type === 'augment') ? H.id === 'talus' ? 'Each one changes how your attacks or your keywords work. Four of the same keyword bring its Master.' : `Each ${H.boon.toLowerCase()} joins two of your keywords, or changes a rule.` : c.opens ? 'Boons join the keywords you carry. A new keyword brings more of them.' : `Few ${H.boons.toLowerCase()} still fit this build, so there is something else beside them.`], master: () => ['Master', 'You have four Augments of one keyword. You only ever get one Master.'], fist: c => ['One Fist', ['Pick the ability that always goes off twice.', 'Pick an ability that stops working for good.', 'And one more that stops working for good.'][c.step]]};
 export function choiceHtml(w, c, banishing) {
+  if (w.street) return choiceStreet(w, c, banishing);
   speak(w.hero);
   if (c.kind === 'chest') { const names = {rank: g => `<b>Rank ${g.rank}</b> ${mark(g.ab.def[g.ab.fork]?.ranks?.[g.rank] || g.ab.def['r' + g.rank][0])}`, 'fork?': () => 'Rank 3: you choose next', body: g => esc(g.body.text)}, won = c.got.find(g => g.type === 'ult'), rest = c.got.filter(g => g !== won);
     const show = won ? `<div class="form on-dark"><p class="was">${esc(won.ab.def.name)} is Unleashed</p><div class="face"><div class="rays"></div>${icon(won.id)}${icon(won.id, 'old')}</div><h2>${esc(won.ab.def.ult.name)}</h2><p class="does">${mark(ultText(won.id, won.ab.with))}</p></div>` : `<div class="head"><h2>${c.got.length > 3 ? 'Jackpot' : c.got.length > 1 ? 'A good chest' : 'Chest'}</h2></div>`;
@@ -75,7 +78,7 @@ export function choiceHtml(w, c, banishing) {
 export const held = w => w.abilities.map(a => `<div class="slot ${state(w, a)}" title="${esc(nameOf(a))}">${icon(a.id)}${meter(w, a)}</div>`).join('');
 // a slot: five ranks and the star of its link. When all six are lit, the next boss's chest does it
 export const state = (w, a) => { if (a.silent) return 'mute'; const s = w.path(a).state; return 'is-' + (s === 'ready' && !w.chestLeft() ? 'late' : s); };
-export const meter = (w, a) => a.ult ? `<span class="meter won">${star("on")}${star("on")}${star("on")}</span>` : `<span class="meter">${pips(a.rank)}${a.silent || w.path(a).state === 'never' ? '' : star(w.path(a).got ? 'on' : '')}</span>`;
+export const meter = (w, a) => w.street ? `<span class="meter">${pips(a.rank, 0, S.ranks)}</span>` : a.ult ? `<span class="meter won">${star("on")}${star("on")}${star("on")}</span>` : `<span class="meter">${pips(a.rank)}${a.silent || w.path(a).state === 'never' ? '' : star(w.path(a).got ? 'on' : '')}</span>`;
 
 // ── the move list
 const abil = d => `<div class="it">${icon(d.id)}<div><h4>${esc(d.name)} <small>${kindOf(d)}, ${d.shape} · ${keysOf(d).map(k => sign(k)).join(' ')}</small></h4><p>${told(d, d.base, null, true)}</p><p><b>${esc(d.a.name)}:</b> ${told(d.a, d.base, null, true)}</p><p><b>${esc(d.b.name)}:</b> ${told(d.b, d.base, null, true)}</p><p>Rank 5: ${mark(d.r5[0])}.</p><p class="ult">${star()} <b>${esc(ULT[d.id].name)}</b>, with ${ULT[d.id].any ? anyLink(HEROES[d.who || 'talus'], ULT[d.id].any) : esc(AUG[ULT[d.id].link].name)}. ${mark(ultText(d.id))}</p></div></div>`;
@@ -83,6 +86,7 @@ const aug = a => `<div class="it"><span class="icon" style="background-image:non
 const form = (id, found) => `<div class="it ${found.has(id) ? 'found' : ''}">${icon(id)}<div><h4>${esc(ULT[id].name)} ${found.has(id) ? star('on') : ''}</h4><p>${esc(BY_ID[id].name)} at rank 5 <b>+</b> ${ULT[id].any ? `any ${HEROES[BY_ID[id].who || 'talus'].boon.toLowerCase()} that links ${sign(ULT[id].any)} to another keyword` : `${AUG[ULT[id].link].keys.map(k => sign(k)).join('')} ${esc(AUG[ULT[id].link].name)}`}</p><p>${mark(ultText(id))}</p></div></div>`;
 export const tabsOf = H => ({keys: 'Keywords', forms: 'Unleashed', ...Object.fromEntries(H.keys.map(k => [k, KW[k].name])), augs: H.boons, ...(H.id === 'talus' ? {tags: 'Tags', change: 'Cards that change everything'} : {})});
 export function listHtml(tab, found = new Set(), who = 'talus') {
+  if (who === 'street') return listStreet(tab);
   const H = HEROES[who], TABS = tabsOf(H), ABILITIES = H.abilities, AUGMENTS = H.augments, holds = k => Object.entries(RESONANCE[k]).map(([n, t]) => `<p>Hold ${n}: ${mark(t)}</p>`).join(''); speak(who); if (!TABS[tab]) tab = 'keys';
   let b = ''; if (tab === 'keys') b = `<p>${H.words.keys}</p><div class="list two" style="margin-top:12px">${H.keys.map(k => `<div class="it"><span class="icon" style="background-image:none;display:grid;place-items:center;font-size:36px">${sign(k)}</span><div><h4>${KW[k].name}</h4><p>${mark(KW[k].rule)}</p>${holds(k)}</div></div>`).join('')}</div>`;
   else if (tab === 'forms') b = `<p>Every ability can turn into something far bigger. It takes three things: the ability at rank 5, the one ${who === 'talus' ? 'Augment' : 'link boon'} it belongs with, and a chest from a boss. Any boss's chest will do it, one ability a chest. ${H.words.forms}</p><p style="margin-top:6px"><b>You have Unleashed ${ABILITIES.filter(a => found.has(a.id)).length} of ${ABILITIES.length} so far.</b></p><div class="list two" style="margin-top:12px">${ABILITIES.map(a => form(a.id, found)).join('')}</div>`;
@@ -94,6 +98,7 @@ export function listHtml(tab, found = new Set(), who = 'talus') {
 }
 // ── what you built, for the pause menu and the end
 export function buildHtml(w) {
+  if (w.street) return buildStreet(w);
   speak(w.hero);
   const live = w.chestLeft(), many = w.ready().length > 1, row = a => { const p = w.path(a), L = `<b>${esc(p.link.name)}</b>`; return `<div class="way ${state(w, a)}">${icon(a.id)}<div><h4>${esc(p.state === 'never' || p.state === 'shut' ? a.def.name : a.ult ? p.u.name : a.def.name + ' → ' + p.u.name)}</h4><p>${a.silent ? 'Silent.' : {done: `${esc(a.def.name)}, Unleashed at ${time(a.ultAt || 0)}. ${mark(ultText(a.id, a.with))}`, ready: !live ? 'It was ready, but no chest came.' : many ? "Ready. A boss's chest Unleashes one of those that are." : "Ready. The next boss's chest does it.", held: `You have ${L}. Rank ${a.rank} of 5${live ? ", then a boss's chest" : ''}.`, open: `Rank ${a.rank} of 5. ${live ? 'Still needs' : 'Never got'} ${p.u.any ? anyLink(w.H, p.u.any) : L}${live ? ", then a boss's chest" : ''}.`, shut: live ? 'Needs a keyword you do not have yet.' : 'Needed a keyword you never had.', never: 'Not in this build.'}[p.state]}</p></div>${meter(w, a)}</div>`; }, n = w.abilities.filter(a => a.ult).length;
   const total = Math.max(1, Object.values(w.bySrc).reduce((a, b) => a + b, 0)), rows = w.abilities.map(a => [a, w.bySrc[a.id] || 0]).sort((a, b) => b[1] - a[1]), most = Math.max(1, ...rows.map(r => r[1])), sec = a => Math.max(5, w.t - (a.born || 0)), per = ([a, v]) => v / sec(a), top = Math.max(1, ...rows.map(per));

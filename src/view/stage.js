@@ -1,5 +1,6 @@
 import {SHAPE as K, PAL} from './gl.js';
 import {nightFloor, nightMarks, nightFlying} from './fxnight.js';
+import {streetFloor} from './fxstreet.js';
 // Everything both views show besides the floor, the crowd and Talus himself. `r` is whichever view is drawing:
 //   fx(kind, x, y, z, halfW, halfH, turn, t, seed, p0, p1, palette, alpha, p2)   an effect shape
 //   spr(name, x, y, z, size, turn, colour, alpha, mirror, flash, stretch)       a drawn object
@@ -15,7 +16,7 @@ export const LENS = {high: 2.3, pitch: 70, fov: 24, get small() { return Math.sq
 export function frame(a) { const h = LENS.high; let H = 563 * h, W = H * a; if (W < 1100) { W = 1100; H = W / a; } if (W > 1240 * h) { W = 1240 * h; H = W / a; } return [W, H]; }
 
 export function drawFloorFx(r, w, t) {
-  const p = w.p; if (w.night) nightFloor(r, w, t);
+  const p = w.p; if (w.night) nightFloor(r, w, t); if (w.street) streetFloor(r, w, t);
   for (const z of w.zones) {
     const k = z.t / z.life; if (!(z.kind === 'grave' || z.kind === 'front' || r.vis(z))) continue;
     if (z.kind === 'live') r.fx(K.live, z.x, z.y, 0, z.r * 1.06, z.r * 1.06, 0, k, z.id * 1.7, 0, 0, PAL.charge, 1, 0);

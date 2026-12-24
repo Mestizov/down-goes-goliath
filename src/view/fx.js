@@ -2,6 +2,7 @@ import {SHAPE as K, PAL} from './gl.js';
 import {KW} from '../data/keywords.js';
 import {LENS} from './stage.js';
 import {nightEvent} from './fxnight.js';
+import {streetEvent} from './fxstreet.js';
 // Turns what the simulation says happened into drawings, for the flat view and the 3D one alike: everything has a real height (z).
 // House rules, from the references: the brightest moment sits in the first quarter of an effect; it dies by breaking up, not by
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
@@ -41,7 +42,7 @@ export class FX {
   // ── one event from the simulation
   event(e, w) {
     const p = w.p, pal = kwPal[e.kw] ?? PAL.force, S = this.sound, lv = w.force >= 100 ? 2 : w.force >= 45 ? 1 : 0;
-    if (e.ult && e.r && !e.small) this.gild(e); if (w.night && nightEvent(this, e, w)) return;
+    if (e.ult && e.r && !e.small) this.gild(e); if (w.night && nightEvent(this, e, w)) return; if (w.street && streetEvent(this, e, w)) return;
     switch (e.k) {
       case 'num': return this.number(e);
       // his fists
