@@ -57,7 +57,7 @@ export function installOffers(W) {
     const s = new Set(), A = this.aug, put = (t, ab) => { for (const k in t) if (t[k] === true) { s.add(k); if (ab) s.add('ab:' + k); } }; if (this.night) return s;
     for (const a of this.abilities) if (!a.silent) put(this.T[a.id], true);
     for (const k of this.keys) if (MOMENT_OF[k] && !(k === 'force' && A.holditin)) put(this.M[MOMENT_OF[k]]);
-    if (A.linedrive && this.keys.has('launch') || A.looseteeth && this.keys.has('crack') || (A.outofmyway || A.returntosender) && s.has('melee')) put(this.tag('proj', 'phys')); return s;
+    if (A.linedrive && this.keys.has('launch') || A.looseteeth && this.keys.has('crack') || (A.outofmyway || A.returntosender) && s.has('melee')) put(this.tag('proj', 'phys', 'stops')); return s;
   };
   // what taking a card that changes everything would switch off, by name
   P.loses = function (a) {

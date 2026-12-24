@@ -18,6 +18,7 @@ export function installCombat(W) {
     const A = this.aug, t = {k: 1}; for (const x of def.tags || []) t[x] = true; Object.assign(t, fork && def[fork].tags);
     if (A.throwstreet && def.home === 'crack' && t.melee) { t.melee = false; t.proj = true; t.street = true; }
     if (A.blunt && t.proj) { t.proj = false; t.melee = t.cleave = true; }
+    if (t.proj && !def.through && !(fork && def[fork].through)) t.stops = true;          // not a tag anyone sees: Ricochet needs it (offers.js, works)
     if (A.tunnelvision && t.cleave) { t.cleave = false; t.tunnel = true; }
     return this.tint(t);
   };

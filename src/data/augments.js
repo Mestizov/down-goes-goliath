@@ -6,7 +6,7 @@ import {AUGMENTS as NIGHT} from './nightveil.js';
 //   master  the reward for four Augments of one keyword. One a run (6)
 // keys   the keywords it belongs to, first one first         tags   the other tags in its line of the design
 // feeds  it puts this keyword on foes by itself, so it can also be how he gets that keyword
-// need   he must have something with each of these tags for it to do anything (offers.js, works)
+// need   he must have something with each of these tags for it to do anything (offers.js, works). `stops`: a Projectile that stops at a foe
 const C = (id, name, kind, keys, tags, text, o) => ({id, name, kind, keys, tags, text, need: [], ...o});
 export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands'};          // they undo each other: with one, the other is never offered
 
@@ -68,7 +68,7 @@ export const AUGMENTS = [
   C('rollingthunder', 'Rolling Thunder', 'link', ['force', 'tremor'], [], 'Your Burst makes every foe with a Tremor it hits Quake at once.', {burst: true}),
   C('deadlift', 'Dead Lift', 'link', ['force', 'pile'], [], 'Just before you Burst, your whole Pile is dragged to you.', {burst: true}),
   // ── Projectile, Melee and Cleave: a fist, a slab, a flying foe or a Quake, it is all the same to them
-  C('ricochet', 'Ricochet', 'tag', [], ['proj'], 'When a Projectile would stop at a foe, it bounces to one more.', {need: ['proj']}),
+  C('ricochet', 'Ricochet', 'tag', [], ['proj'], 'When a Projectile would stop at a foe, it bounces to one more.', {need: ['proj', 'stops']}),
   C('sweepup', 'Sweep Up', 'tag', ['pile'], ['proj'], 'A foe outside your Pile that a Projectile hits is dragged into the Pile instead of hurt, as long as there is room.', {need: ['proj'], feeds: 'pile'}),
   C('wastenothing', 'Waste Nothing', 'tag', [], ['proj', 'phys'], 'Where a Projectile stops, it leaves a chunk of street for 3 seconds. Walk over it and you throw it. Chunks do not leave new chunks.', {need: ['proj']}),
   C('upyougo', 'Up You Go', 'tag', ['launch'], ['melee'], 'Every fifth Melee attack Launches everyone it hits instead of hurting them.', {need: ['melee'], feeds: 'launch'}),

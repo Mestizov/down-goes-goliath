@@ -22,6 +22,7 @@ import {ABILITIES as NIGHT} from './nightveil.js';
 // needs          it is only offered once he has this keyword. No `needs`: it can start its own keyword.
 // first          simple enough to be one of the first two he learns.
 // tags           see above; { } in a fork: {proj: true, melee: false}
+// through        a Projectile that never stops at a foe, so Ricochet has nothing to bounce. A fork can have it too.
 // also           what it does on top once he has another keyword: {launch: '…'}. Not shown, and not done, before that.
 // {name} in a text is filled from the ability's live numbers, so what a card says is what the fight does.
 const A = (id, name, home, tags, shape, o) => ({id, name, home, tags: tags.split(' '), type: tags, shape, makes: [], uses: [], needs: [], first: false, vs: null, ...o});
@@ -51,7 +52,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
     base: {cd: 4, dmg: 28, n: 1, pierce: 4, speed: 290},
     r2: ['+1 slab', {n: '+1'}], r4: ['Twice the damage, +2 pierce', {dmg: 2, pierce: '+2'}], r5: ['+1 slab, +40% damage', {n: '+1', dmg: 1.4}],
     a: {id: 'shrapnel', name: 'Shrapnel', text: 'A foe Shattered by a slab throws 4 shards that Crack.', makes: ['crack']},
-    b: {id: 'boulder', name: 'Boulder', text: 'One huge stone instead of slabs. It rolls through everything for 60% more damage, and Cracks instead of Shattering.', makes: ['crack'], ranks: {4: 'Twice the damage', 5: 'A bigger stone, 70% more damage'}}}),
+    b: {id: 'boulder', name: 'Boulder', text: 'One huge stone instead of slabs. It rolls through everything for 60% more damage, and Cracks instead of Shattering.', through: true, makes: ['crack'], ranks: {4: 'Twice the damage', 5: 'A bigger stone, 70% more damage'}}}),
   A('beatdown', 'Beatdown', 'crack', 'melee phys', 'the toughest foe', {vs: 'Fire Wand', first: true, makes: ['crack'],
     text: '{blows} heavy punches on the toughest foe near you. Every one Cracks.',
     base: {cd: 3, dmg: 20, blows: 3, range: 320},
@@ -60,7 +61,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
     b: {id: 'whosnext', name: "Who's Next", text: 'Each Shatter sends him to the next toughest foe with 2 more punches.', uses: ['crack']}}),
 
   // ───────────── CHARGE: what is in his arms gets into them
-  A('overdrive', 'Overdrive', 'charge', 'proj shock', 'stream of shots', {vs: 'Peachone', makes: ['charge'],
+  A('overdrive', 'Overdrive', 'charge', 'proj shock', 'stream of shots', {vs: 'Peachone', through: true, makes: ['charge'],
     text: 'His arms light up for {dur} seconds: every punch throws a wave that goes through everything and leaves Charge.',
     base: {cd: 5, dur: 3, dmg: 11, rate: .5, range: 290, w: 32, waves: 1},
     r2: ['Waves 50% wider, +30% damage', {w: 1.5, dmg: 1.3}], r4: ['Lasts 1.5 seconds longer, +40% damage', {dur: '+1.5', dmg: 1.4}], r5: ['Waves come in threes', {waves: '+2'}],
