@@ -3,6 +3,7 @@ import {LENS} from './stage.js';
 // Nightveil's effects: what fx.js does for Talus's fists, done for knives, shadows and marks. The rules are the same (the brightest moment first, things
 // come apart instead of fading) with one more: steel is white and lilac, a Shadow is plum, and yellow is only ever a Mark, or what sets one off.
 const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), LILAC = [.78, .62, 1], PALE = [.95, .92, 1], GOLD = [1, .9, .38], PLUM = [.46, .36, .72], H = 30;
+export const INKS = {LILAC, PALE, PLUM};          // fxrue.js puts Rue's colours in these while she is the one fighting
 const scraps = (fx, x, y, n, v, z = 40) => { for (let i = 0; i < n; i++) { const a = R() * TAU; fx.p('scrap', x + Math.cos(a) * 12, y + Math.sin(a) * 8, {z: rr(8, z * 2), vx: Math.cos(a) * rr(20, v), vy: Math.sin(a) * rr(16, v * .8), vz: rr(30, 150), g: 60, drag: 2, rot: R() * 6, vr: rr(-7, 7), size: rr(12, 26), life: rr(.35, .75)}); } };
 const smoke = (fx, x, y, n, r, size) => { for (let i = 0; i < n; i++) { const a = i / n * TAU + R() * .6, d = r * rr(.6, 1), z = rr(.8, 1.3) * size; fx.s('air', K.cloud, x + Math.cos(a) * d, y + Math.sin(a) * d, z * .4, z, z, {life: rr(.4, .7), t0: .12, pal: PAL.smoke, minor: true, alpha: .8, grow: .6}); } };
 

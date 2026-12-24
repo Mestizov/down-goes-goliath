@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><title>Rue's pictures</title><style>body{background:#5a5088;color:#fff;font:16px sans-serif}canvas{display:block;margin:8px 0;max-width:100%}</style>
+<!-- Draws every picture of Rue (tools/rue-art.js). Run `node server.mjs --dev`, open /tools/rue-art.html, and press Save: they land in tools/out, to be moved to assets. -->
+<button id="save">Save</button>
+<script type="module">
+import {HERO, LOGO, SHEET, flat} from './rue-art.js';
+const img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, out = window.out = {}, put = (name, c) => { out[name] = c; document.body.append(name, c); };
+const draw = async (name, s, w, h) => { const i = await img('data:image/svg+xml;utf8,' + encodeURIComponent(s)), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(i, 0, 0, w, h); put(name, c); return c; };
+const hero = await draw('rue-hero.webp', HERO, 632, 832); await draw('rue-logo.webp', LOGO, 864, 160); await draw('rue-icons.webp', SHEET, 1040, 832);
+const f = document.createElement('canvas'); f.width = f.height = 200; f.getContext('2d').drawImage(hero, 190, 190, 310, 310, 0, 0, 200, 200); put('rue-face.webp', f);
+const r = await flat(await img('../assets/nightveil-skin.webp'), await (await fetch('../assets/nightveil.json')).json()); put('rue.webp', r.sheet); window.meta = JSON.stringify(r.meta);
+document.querySelector('#save').onclick = async () => { for (const [n, c] of Object.entries(out)) await fetch('/save/' + n, {method: 'POST', body: await new Promise(d => c.toBlob(d, 'image/webp', .9))}); await fetch('/save/rue.json', {method: 'POST', body: window.meta}); document.querySelector('#save').textContent = 'Saved'; }; window.ready = true;
+</script>

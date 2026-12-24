@@ -3,6 +3,7 @@ import {play} from './bot.mjs';
 export const PLANS = {
   crack: {key: 'crack'}, charge: {key: 'charge'}, launch: {key: 'launch'}, tremor: {key: 'tremor'}, pile: {key: 'pile'}, force: {key: 'force'}, careless: {}, aim: {aim: true},
   knife: {key: 'knife'}, slash: {key: 'slash'}, shadow: {key: 'shadow'}, mark: {key: 'mark'}, detonate: {key: 'detonate'},
+  rue: {cards: ['rapid', 'fan', 'bladerain'], sides: {rapid: [0, 1, 0]}, embers: ['critenergy', 'straight', 'thrower', 'fanthrow', 'energy', 'summon', 'venomknives', 'deathfog', 'ambush']},          // Rue's knives (see pickRue in bot.mjs)
 };
 const seeds = +(process.argv[2] || 1), god = process.argv[3] === 'god', hard = process.argv[3] === 'hard', only = process.argv[4]?.split(',');
 if (process.argv[1].endsWith('balance.mjs')) for (const [name, plan] of Object.entries(PLANS)) { if (only && !only.includes(name)) continue; for (let s = 1; s <= seeds; s++) {
