@@ -18,13 +18,13 @@ export const AUGMENTS = [
   C('tunnelvision', 'Tunnel Vision', 'change', [], ['cleave'], 'Your Cleave abilities hit only the toughest foe in reach, twice as hard.', {need: ['ab:cleave'], cost: 'They are not Cleaves any more, so you cannot clear a Swarm.'}),
   C('thunderhands', 'Thunder Hands', 'change', [], ['phys', 'shock'], 'All your Physical damage is Shock, so armor does not stop it.', {need: ['phys'], cost: 'You hit softer, and Bad Bones and Can Opener stop working.'}),
   C('bareknuckles', 'Bare Knuckles', 'change', [], ['shock', 'phys'], 'All your Shock damage is Physical, so it hits harder.', {need: ['shock'], cost: 'Armor blocks you, and Live Wire, Ringing Ears and Carry Through stop working.'}),
-  C('stonebreaker', 'Stonebreaker', 'change', ['crack'], [], 'A foe can hold any number of Cracks, and each one makes its Shatter hit harder.', {cost: 'Foes only Shatter when they die, or when an ability or a card makes them.'}),
+  C('stonebreaker', 'Stonebreaker', 'change', ['crack'], [], 'A foe can hold any number of Cracks, and each one makes its Shatter hit harder.', {cost: 'Foes only Shatter when they die, up to 20 a second, or when an ability or a card makes them.'}),
   C('meltdown', 'Meltdown', 'change', ['charge'], [], 'A foe can hold 30 Charge instead of 10.', {cost: 'You burn too while a burning foe is near you, down to a quarter of your health.'}),
   C('raincheck', 'Rain Check', 'change', ['launch'], [], 'Foes you Launch stay up while you walk. When you stop, they all come down around you.', {cost: 'Nobody in the air Crashes until you stop, or until 8 seconds have passed. A boss only stays up for 1 second.'}),
-  C('slowboil', 'Slow Boil', 'change', ['tremor'], [], 'A Tremor stores all the damage its foe takes.', {cost: 'Foes only Quake when they die, or when an ability or a card makes them.'}),
+  C('slowboil', 'Slow Boil', 'change', ['tremor'], [], 'A Tremor stores all the damage its foe takes.', {also: {charge: 'It stores nothing from an Overload.'}, cost: 'Foes only Quake when they die, or when an ability or a card makes them.'}),
   C('rollingstone', 'Rolling Stone', 'change', ['pile'], ['cleave', 'phys'], 'Your Pile becomes a ball that rolls after you. It hurts everyone it rolls over and picks them up.', {cost: 'Hitting one foe no longer Crushes the rest, and the ball rolls past bosses without picking them up.'}),
   C('mountain', 'Mountain', 'change', ['force'], [], 'Every hit on you hurts half as much and fills your bar twice as fast.', {cost: 'You walk a third slower.'}),
-  C('holditin', 'Hold It In', 'change', ['force'], [], 'The fuller your bar, the harder you hit, up to twice as hard.', {cost: 'You never Burst, so you are no longer offered cards about your Burst.'}),
+  C('holditin', 'Hold It In', 'change', ['force'], [], 'The fuller your bar, the harder your attacks hit, up to twice as hard. What they set off hits as usual.', {cost: 'You never Burst, so you are no longer offered cards about your Burst.'}),
   C('onefist', 'One Fist', 'change', [], [], 'Pick one ability. It always goes off twice.', {cost: 'Pick two others. They stop working for good.'}),
 
   // ── Crack
@@ -55,7 +55,7 @@ export const AUGMENTS = [
   C('rumble', 'Rumble', 'deep', ['tremor'], [], 'Every foe that Quakes does it again a moment later, half as hard.'),
   C('wobblyknees', 'Wobbly Knees', 'deep', ['tremor'], [], 'A foe with a Tremor walks at half speed until it Quakes.'),
   // ── Pile
-  C('nextinline', 'Next in Line', 'deep', ['pile'], [], 'When a foe in your Pile dies, the nearest foe outside is dragged in.'),
+  C('nextinline', 'Next in Line', 'deep', ['pile'], [], 'When a foe in your Pile dies, the nearest foe outside is dragged in, up to 12 a second.'),
   C('squeezein', 'Squeeze In', 'deep', ['pile'], [], 'When a foe is dragged into your Pile, everyone in it gets hurt, once a second.'),
   C('deadweight', 'Dead Weight', 'deep', ['pile'], [], 'When a foe in your Pile dies, the rest get hurt. The bigger it was, the more.'),
   C('humanshield', 'Human Shield', 'deep', ['pile'], [], 'Your Pile stops enemy shots, and a foe in it takes the hit.', {shots: true}),
@@ -88,7 +88,7 @@ export const AUGMENTS = [
   // ── Masters
   C('allfalldown', 'All Fall Down', 'master', ['crack'], [], 'When a boss or an Armored foe Shatters, every Cracked foe on screen Shatters with it. Once every 3 seconds.'),
   C('nevercools', 'Never Cools', 'master', ['charge'], [], 'Foes burn until they die or Overload.'),
-  C('everybodyup', 'Everybody Up', 'master', ['launch'], [], 'Every twentieth foe you Launch takes everyone on screen up with it. Those do not count toward the next twenty.'),
+  C('everybodyup', 'Everybody Up', 'master', ['launch'], [], 'Every twentieth foe you Launch takes everyone on screen up with it. Those come straight down again, and do not count toward the next twenty.'),
   C('shakyground', 'Shaky Ground', 'master', ['tremor'], [], 'Where a foe Quakes, the street keeps shaking for 4 seconds and hurts everyone who walks over it.'),
   C('bigpile', 'Big Pile', 'master', ['pile'], [], 'Your Pile has no limit. Everyone fits.'),
   C('seeingred', 'Seeing Red', 'master', ['force'], [], 'Every Burst is wider than the last one, until no foe has been near you for 5 seconds.', {burst: true}),

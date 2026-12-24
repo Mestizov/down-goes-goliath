@@ -32,11 +32,11 @@ export const MOMENT_OF = {crack: 'shatter', charge: 'overload', launch: 'crash',
 // What a card or a Burst does by itself scales from P.pow (combat.js), which grows with his level.
 export const R = {
   again: 1,                  // the same foe can only Shatter, Overload, Quake or be Launched again after this long
-  crackMax: 5, crackShare: .55, shatterR: 64, shatterSplash: .7, shatterHp: .04, shatterBossHp: .004, shatterFlat: 10, stoneEach: .06, stoneMax: 40,
+  crackMax: 5, crackShare: .55, shatterR: 64, shatterSplash: .7, shatterHp: .04, shatterBossHp: .004, shatterFlat: 10, stoneEach: .06, stoneMax: 40, stoneRate: 20,
   chargeMax: 10, chargeShare: .20, chargeTime: 4, chargeTick: .5, overR: 68, overMul: 1.6, overFlat: 6, overSplash: .6, overGives: 2, meltMax: 30, meltHurt: 2, meltNear: 190,
   airTime: .62, crashShare: 1.05, crashR: 48, crashFlat: 6, crashSplash: .8, crashHeavy: .5, juggle: .5, juggleMax: 3, lineSpeed: 520, lineFar: 420, rainMax: 8,
   tremorTime: 3, tremorShare: .30, tremorSeed: .55, quakeR: 86, quakeSelf: .6, farAway: 300,
-  pileMax: 12, pileShare: .30, pileSlow: .65, pilePull: 46, bossPile: .03,
+  pileMax: 12, pileShare: .30, pileSlow: .65, pilePull: 46, bossPile: .03, lineRate: 12,          // stoneRate, lineRate: how many dying foes a second Shatter under Stonebreaker, and how many Next in Line drags in
   forceMax: 100, forceMelee: 2.2, forceBlock: 25, forceHurt: 25, forceNear: 260, forceDrain: 4, burstGap: 2, burstR: 190, burstDmg: 5, guardMax: 1, redMax: 2.5,
   armor: .4, thunder: .75, bare: 1.2, tunnel: 2,          // what is left of a Physical hit on armor · what the two damage swaps do to a hit · Tunnel Vision
   hand: .33,                 // what a payoff leaves behind on others is worth this much of it: each step of a chain is weaker, so none can grow by itself

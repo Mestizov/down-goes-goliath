@@ -38,7 +38,7 @@ export function installCombat(W) {
     const key = o.kw || o.src || 'other';
     this.dealt[key] = (this.dealt[key] || 0) + real;
     if (o.src) this.bySrc[o.src] = (this.bySrc[o.src] || 0) + real;
-    if (f.tremorT > 0 && o.kw !== 'tremor') f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare);
+    if (f.tremorT > 0 && o.kw !== 'tremor' && !(this.aug.slowboil && o.kw === 'charge')) f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare);
     if (this.night) this.nightOut(f, real, o);
     if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big});
     if (f.hp <= 0 && !f.dead) this.kill(f, o);
@@ -61,7 +61,7 @@ export function installCombat(W) {
   // one foe out of a blow: what the cards make of the hit, the hit, then what it leaves behind
   P.strikeOne = function (f, d, o) {
     const A = this.aug, t = o.t, src = o.src, was = {crack: f.crack > 0, burn: f.charge > 0, tremor: f.tremorT > 0, up: this.isUp(f), pile: !!f.pile}, from = {src, kw: o.kw, big: o.big}, by = {src, ready: o.ready, at: o.at};
-    if (A.holditin) d *= 1 + this.force / R.forceMax;
+    if (A.holditin && !o.kw) d *= 1 + this.force / R.forceMax;          // his attacks, not what they set off: twice as hard at every step, a chain would never die out
     const full = d, leave = o.kw ? d * R.hand : d; let zero = !!o.lift || d <= 0, wired = false;
     if (A.sweepup && t.proj && !f.pile && !f.dead && this.room(f)) { this.pileAdd([f], {src}); this.fire('sweepup'); zero = true; }
     if (A.livewire && t.shock && !was.burn) { wired = true; zero = true; this.fire('livewire'); }
@@ -88,7 +88,7 @@ export function installCombat(W) {
       if (A.standback && t.cleave && !f.pile) { this.push(f, this.aim(f), 420); this.fire('standback'); }
       if (o.launch) this.launch(f, {src, dmg: full, ...(typeof o.launch === 'function' ? o.launch(f) : o.launch)});
     } else if (t.melee && A.outofmyway) this.flingBody(f, full, src);
-    if (A.carrythrough && t.shock && f.armor && !o.thru) { this.fire('carrythrough'); const a = this.aim(f), x = f.x, y = f.y; this.blow(() => this.grid.line(x, y, a, 190, 80, []).filter(q => q !== f), full * .7, {src, t: this.tag('shock', 'cleave'), thru: true, ready: o.ready, rep: true}); if (this.view) this.fx.push({k: 'line', x, y, r: 190, ang: a, w: 70}); }
+    if (A.carrythrough && t.shock && f.armor && !o.thru) { this.fire('carrythrough'); const a = this.aim(f), x = f.x, y = f.y; this.blow(() => this.grid.line(x, y, a, 190, 80, []).filter(q => q !== f), full * .7, {src, t: this.tag('shock', 'cleave'), thru: true, kw: o.kw /* a Quake that comes out the other side is still that Quake */, ready: o.ready, rep: true}); if (this.view) this.fx.push({k: 'line', x, y, r: 190, ang: a, w: 70}); }
     o.on?.(f, was);
   };
   P.openCan = function (f, src) { f.armor = false; this.fire('canopener'); const x = f.x, y = f.y; if (this.view) this.fx.push({k: 'shatter', x, y, r: 100}); this.later(.03, () => this.blow(() => this.near(x, y, 100 * this.mul.area).filter(q => q !== f), this.pow * 1.5, {src, t: this.tag('phys', 'cleave')})); };
@@ -97,6 +97,8 @@ export function installCombat(W) {
 
   // a card just did its work: counted for the pause list, and its name lights up beside the abilities
   P.fire = function (id) { this.fired[id] = (this.fired[id] || 0) + 1; };
+  // at most n a second, with one second's worth in hand: for what a death sets off when it can bring the next death
+  P.ration = function (k, n) { const q = (this.rations ||= {})[k] ||= {n, t: this.t}; q.n = Math.min(n, q.n + (this.t - q.t) * n); q.t = this.t; if (q.n < 1) return false; q.n--; return true; };
   P.kill = function (f, o) {
     f.dead = true; this.kills++; const A = this.aug, gen = (o.gen || 0) + 1;
     if (o.src && this.onKill[o.src]) this.onKill[o.src](f, o);
@@ -104,12 +106,12 @@ export function installCombat(W) {
     // a foe that dies burning Overloads, one that dies with a Tremor Quakes, and one that dies in the air still lands. A moment later, so a chain can be seen
     if (f.tremorT > 0) this.later(.05, () => this.quake(f, {died: true}));
     if (f.charge > 0) this.later(.07, () => this.overload(f, {died: true}));
-    if (A.stonebreaker && f.crack > 0) this.later(.05, () => this.shatter(f, {died: true}));
+    if (A.stonebreaker && f.crack > 0 && this.ration('stone', R.stoneRate)) this.later(.05, () => this.shatter(f, {died: true}));
     if (f.air > 0) { const s = Math.min(.25, f.air); this.later(s, () => { f.x += f.kx * s; f.y += f.ky * s; this.crash(f); }); }
     if (f.pile) {
       const m = f.pile.m; this.unpile(f);
       if (A.deadweight && m.length) { this.fire('deadweight'); const d = f.maxHp * (f.boss ? R.bossPile : .25) * Math.min(1, R.pileMax / m.length), src = o.src; this.later(.04, () => { for (const q of m.slice()) this.hit(q, d, {src, kw: 'pile'}); }); }
-      if (A.nextinline && this.heap) { const c = this.heap, q = this.nearestFrom(f, 420, q => !q.pile && !q.boss && !q.fixed && !q.held); if (q && this.pileAdd([q], {src: c.src})) this.fire('nextinline'); }
+      if (A.nextinline && this.heap && this.ration('line', R.lineRate)) { const c = this.heap, q = this.nearestFrom(f, 420, q => !q.pile && !q.boss && !q.fixed && !q.held); if (q && this.pileAdd([q], {src: c.src})) this.fire('nextinline'); }
     }
     if (this.view) this.fx.push({k: 'die', x: f.x, y: f.y, r: f.r, art: f.art, big: f.boss, kw: o.kw, col: f.T.tint});
     this.drop(f);
@@ -178,7 +180,7 @@ export function installCombat(W) {
     f.crashDmg = (up ? Math.max(f.crashDmg, dmg) + Math.min(f.crashDmg, dmg) * .35 : dmg);
     if (A.linedrive) return this.drive(f, 0);
     const small = f.final ? .4 : 1, time = (o.time || R.airTime) * small, d = (o.throw || 0) * small;
-    if (A.raincheck && (this.p.moving || f.rain)) { if (!f.rain) { f.rain = true; f.air = f.airT = f.boss ? 1 : R.rainMax; } this.fire('raincheck'); return true; }
+    if (A.raincheck && (this.p.moving && !o.free || f.rain)) { if (!f.rain) { f.rain = true; f.air = f.airT = f.boss ? 1 : R.rainMax; } this.fire('raincheck'); return true; }
     f.air = up ? Math.max(f.air, time * .7) : time; f.airT = up ? Math.max(f.airT, f.air) : time; f.kx = Math.cos(o.ang || 0) * d / time; f.ky = Math.sin(o.ang || 0) * d / time; f.bowl = o.bowl || 0;
     return true;
   };

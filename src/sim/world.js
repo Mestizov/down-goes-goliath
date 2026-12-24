@@ -186,9 +186,9 @@ export class World {
   // what a Shooter sends at you
   enemyShot(f) { const p = this.p, a = Math.atan2(p.y - f.y, p.x - f.x); this.bullets.push({x: f.x, y: f.y, a, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, r: 10, dmg: Math.min(16, f.dmg * .5), from: f, life: 5}); if (this.view) this.fx.push({k: 'spit', x: f.x, y: f.y}); }
   stepBullets(dt) {
-    if (this.frozen > 0) return; const p = this.p, c = this.aug.humanshield && this.heap; let n = 0;
-    for (const b of this.bullets) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life <= 0) continue; if (c) { const f = c.m.find(f => !f.dead && Math.hypot(f.x - b.x, f.y - b.y) < f.r + b.r + 4); if (f) { this.fire('humanshield'); this.hit(f, this.pow * 2, {src: c.src, kw: 'pile'}); continue; } } if (!(p.air > 0) && Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r) { this.hurt(b.dmg, b.from, {shot: true}); continue; } this.bullets[n++] = b; }
-    this.bullets.length = n;
+    if (this.frozen > 0) return; const p = this.p, c = this.aug.humanshield && this.heap, landed = []; let n = 0;
+    for (const b of this.bullets) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life <= 0) continue; if (c) { const f = c.m.find(f => !f.dead && Math.hypot(f.x - b.x, f.y - b.y) < f.r + b.r + 4); if (f) { this.fire('humanshield'); this.hit(f, this.pow * 2, {src: c.src, kw: 'pile'}); continue; } } if (!(p.air > 0) && Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r) { landed.push(b); continue; } this.bullets[n++] = b; }
+    this.bullets.length = n; for (const b of landed) this.hurt(b.dmg, b.from, {shot: true});          // only now: he may hit back, and Return to Sender takes shots off this list
   }
 
   stepZones(dt) {
