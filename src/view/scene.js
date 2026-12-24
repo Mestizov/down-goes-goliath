@@ -1,3 +1,4 @@
+import {tones} from './fxrue.js';
 import {GL, SHAPE as K, PAL} from './gl.js';
 import {makeAtlas, makeGround} from './atlas.js';
 import {FX} from './fx.js';
@@ -11,10 +12,10 @@ export class Scene {
     const [gear, tal, b, e, foes, fists, ghost, tm, fm] = await Promise.all([img(base + 'night-gear.webp'), img(base + 'talus.webp'), img(base + 'talus-buildup.webp'), img(base + 'talus-encore.webp'), img(base + 'foes.webp'), img(base + 'fists.webp'), img(base + 'ghostfist.webp'), fetch(base + 'talus.json').then(r => r.json()), fetch(base + 'foes.json').then(r => r.json())]);
     this.gl = new GL(this.canvas); this.tm = tm; this.fm = fm; const g = this.gl; this.skins = {talus: g.texture(0, tal)}; g.texture(1, b); g.texture(2, e); g.texture(3, foes); const at = makeAtlas(fists, ghost, gear); g.texture(4, at.canvas); g.texture(5, makeGround(), {repeat: true}); this.S = at.S; this.fxs = new FX(this);
     this.tw = tm.cols * tm.cell; this.th = tm.rows * tm.cell; this.gh = tm.grows * tm.cell; this.U = .64;            // world units per sprite pixel: he stands about 108 tall
-    this.who = this.want = 'talus'; this.night = async () => { const [s, m] = await Promise.all([img(base + 'nightveil.webp'), fetch(base + 'nightveil.json').then(r => r.json())]); this.nm = m; this.skins.nightveil = g.texture(0, s); g.use(0, this.skins[this.who]); this.wear(this.want); };
+    this.who = this.want = 'talus'; this.sheets = {}; this.coming = {}; this.fetch = async id => { const [s, m] = await Promise.all([img(base + id + '.webp'), fetch(base + id + '.json').then(r => r.json())]); this.sheets[id] = m; this.skins[id] = g.texture(0, s); g.use(0, this.skins[this.who]); this.wear(this.want); };
   }
-  // who is being played. Nightveil's drawings are fetched the first time they are needed
-  wear(id = 'talus') { this.want = id; if (!this.skins[id]) { this.coming ||= this.night().catch(e => { this.coming = null; throw e; }); return this.coming; } if (this.who === id) return; this.who = id; this.gl.use(0, this.skins[id]); this.trail.length = 0; this.fists = null; }
+  // who is being played. The drawings of the two in cloaks are fetched the first time they are needed
+  wear(id = 'talus') { this.want = id; if (!this.skins[id]) return this.coming[id] ||= this.fetch(id).catch(e => { this.coming[id] = null; throw e; }); if (this.who === id) return; this.who = id; this.nm = this.sheets[id]; tones(this.gl, id); this.gl.use(0, this.skins[id]); this.trail.length = 0; this.fists = null; }
 
   // Nightveil is one drawing at a time, legs and cloak together (tools/sheet/night-bake.html)
   poseNight(w) {
@@ -64,7 +65,7 @@ export class Scene {
 
   tick(w, dt) { this.t += dt; for (const e of w.fx) this.fxs.event(e, w); w.fx.length = 0; this.fxs.update(dt); }
   draw(w, dt = 1 / 60) {
-    const nv = w.night && this.nm && this.who === 'nightveil';
+    const nv = w.cloaked && this.nm && this.who === w.hero;
     const g = this.gl, fx = this.fxs, p = w.p, t = this.t;
     // camera: leans a little ahead of his run
     const lead = .16, tx = p.x + p.vx * lead, ty = p.y - 18 + p.vy * lead; if (Math.hypot(tx - this.cx, ty - this.cy) > 500) { this.cx = tx; this.cy = ty; } const e = 1 - Math.exp(-dt * 7); this.cx += (tx - this.cx) * e; this.cy += (ty - this.cy) * e; const [sx, sy] = fx.camera(), cx = this.cx + sx, cy = this.cy + sy, Z = 1 + fx.zoom, VW = this.VW / Z, VH = this.VH / Z; w.vw = this.VW; w.vh = this.VH;

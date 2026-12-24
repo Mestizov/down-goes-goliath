@@ -6,10 +6,12 @@ import {Hero, Build, finish, B, PIV, WHITE, hex, at, mix, sat, smooth, T, RX, RY
 const {sin, cos, PI, min, max, abs, hypot, atan2} = Math, TAU = PI * 2, D = PI / 180, N = 1024;
 const AT = {back: [912, 136, 0, 0, 2.4], front: [322, 136, 360, 0, 2.4], faceF: [366, 482, 772, 0, 2.8], faceS: [558, 482, 772, 236, 2.8], faceB: [653, 474, 772, 468, 2.8], shell: [374, 648, 0, 500, 2.6], boot: [626, 742, 270, 500, 2.6], leg: [428, 250, 540, 470, 2.6]};
 const uv = (part, x, y) => { const [sx, sy, u, v, k] = AT[part]; return [(u + (x - sx) * k) / N, (v + (y - sy) * k) / N]; };
-const COAL = hex('#26222f'), COAL2 = hex('#191621'), PLUM = hex('#604e8c'), LILAC = hex('#a58ad4'), SHADE = hex('#3b3057'), EYE = hex('#f5e25a'), STEEL = hex('#c9c6de'), BR = [1.22, 1.2, 1.26], DIM = [.8, .78, .86], BLADE = 13;
+const NIGHT = ['#26222f', '#191621', '#604e8c', '#a58ad4', '#3b3057'].map(hex), RED = ['#2e2026', '#1d1418', '#9c2338', '#e8b45c', '#5a2430'].map(hex), EYE = hex('#f5e25a'), STEEL = hex('#c9c6de'), BR = [1.22, 1.2, 1.26], DIM = [.8, .78, .86], BLADE = 13;
 
-export function buildNight() {
-  const b = new Build();
+// rue: the same body and cloth as a smaller figure in red: a pointed hood in place of the ears, a face, a shorter cloak and a dagger
+export function buildNight(rue = false) {
+  const b = new Build(), [COAL, COAL2, PLUM, LILAC, SHADE] = rue ? RED : NIGHT, slim = rue ? .8 : 1;
+  if (rue) hood(b, COAL2, PLUM); else {
   // ── head: a smooth dark cowl, the sheet's front, side and back wrapped round it
   const HD = [[209, 3.6, 7.6, -5], [213, 6, 9, -7.5], [218, 8.2, 10.2, -10], [223, 9.3, 11, -12], [228, 9.7, 11, -12.8], [233, 9, 9.8, -12], [237, 6.8, 7, -9], [239.6, 2.4, 2.4, -3.4]];
   const ring = (a0, a1, n, tex) => b.grid(HD.length, n, (i, j) => { const [y, w, f, r] = HD[i], a = mix(a0, a1, j / (n - 1)), c = cos(a), s = sin(a); return [[s * w, y, (c > 0 ? c * f : c * -r) + 1], tex(s * w, y, c > 0 ? c * f : c * -r), BR, 0, B.head]; });
@@ -19,20 +21,21 @@ export function buildNight() {
   for (const s of [-1, 1]) { const base = [[s * 3.4, 233.5, 3.6], [s * 9.9, 221, 1.5], [s * 8.8, 224, -8.5], [s * 4.6, 233.5, -7]], id = base.map((p, i) => b.vert(p, WHITE, i === 0 || i === 3 ? PLUM : COAL, 0, B.head)), t = b.vert([s * 10.4, 266, -5.5], WHITE, COAL2, 0, B.head); for (let i = 0; i < 4; i++) { const p = id[i], q = id[(i + 1) % 4]; if (s > 0) b.tri(p, t, q); else b.tri(p, q, t); } }
   // the eyes: the one bright thing on them. A slanted slit on the mask, and again a little higher so they can be seen from above
   for (const s of [-1, 1]) { const q = [[2.7, 219, 11.7], [6.6, 221.4, 9.6], [8.9, 226.6, 7.2], [4.6, 223, 11.2]].map(p => b.vert([s * p[0], p[1], p[2]], WHITE, EYE, 3, B.head)); b.tri(q[0], q[1], q[2], 1); b.tri(q[0], q[2], q[3], 1); }
+  }
   // ── collar: stands up behind the head and falls open in front
-  const CA = [22, 42, 64, 90, 118, 150, 180, 210, 242, 270, 296, 318, 338], top = [205, 213, 222, 223, 221, 221, 220, 221, 221, 223, 222, 213, 205];
-  b.grid(3, CA.length, (i, j) => { const a = CA[j] * D, u = i / 2, w = mix(14.5, 25, u), d = cos(a) > 0 ? mix(14, 17, u) : mix(12, 27, u), y = mix(200, top[j], u); return [[sin(a) * w, y, cos(a) * d - 1], WHITE, i === 2 ? PLUM : j % 3 === 0 ? SHADE : COAL, 2, B.chest]; }, true, true);
-  b.grid(2, CA.length, (i, j) => { const a = CA[j] * D, w = 25 + i * .8, d = cos(a) > 0 ? 17 : 27 + i; return [[sin(a) * w, top[j] + i * 1.8, cos(a) * d - 1], WHITE, i ? LILAC : PLUM, 0, B.chest]; }, true);
+  const CA = [22, 42, 64, 90, 118, 150, 180, 210, 242, 270, 296, 318, 338], top = [205, 213, 222, 223, 221, 221, 220, 221, 221, 223, 222, 213, 205].map(y => rue ? 203 + (y - 203) * .35 : y);
+  b.grid(3, CA.length, (i, j) => { const a = CA[j] * D, u = i / 2, w = mix(14.5, 25, u) * slim, d = cos(a) > 0 ? mix(14, 17, u) : mix(12, 27, u), y = mix(200, top[j], u); return [[sin(a) * w, y, cos(a) * d - 1], WHITE, i === 2 ? PLUM : j % 3 === 0 ? SHADE : COAL, 2, B.chest]; }, true, true);
+  b.grid(2, CA.length, (i, j) => { const a = CA[j] * D, w = (25 + i * .8) * slim, d = cos(a) > 0 ? 17 : 27 + i; return [[sin(a) * w, top[j] + i * 1.8, cos(a) * d - 1], WHITE, i ? LILAC : PLUM, 0, B.chest]; }, true);
   // ── body under the cloak: the armour shell
-  const TOR = [[146, 17, 12, 0], [156, 16.5, 11.5, 0], [166, 19, 13, 1], [178, 25, 16, 1], [188, 29, 17.5, 1], [197, 27, 16, 0], [203, 13, 11, 0]]; b.grid(TOR.length, 13, (i, j) => { const [y, w, d, z] = TOR[i], a = j / 12 * TAU - PI, X = sin(a) * w; return [[X, y, cos(a) * d + z], uv('shell', 425 + X * .8, 736 - (y - 146) * 1.24), abs(a) > 1.7 ? DIM : BR, 0, B.chest]; });
+  const TOR = [[146, 17, 12, 0], [156, 16.5, 11.5, 0], [166, 19, 13, 1], [178, 25, 16, 1], [188, 29, 17.5, 1], [197, 27, 16, 0], [203, 13, 11, 0]]; b.grid(TOR.length, 13, (i, j) => { const [y, w, d, z] = TOR[i], a = j / 12 * TAU - PI, X = sin(a) * w * slim; return [[X, y, cos(a) * d + z], uv('shell', 425 + X * .8, 736 - (y - 146) * 1.24), abs(a) > 1.7 ? DIM : BR, 0, B.chest]; });
   b.grid(3, 11, (i, j) => { const [y, w, d] = [[130, 17, 12], [140, 18, 13], [148, 17, 12.4]][i], a = j / 10 * TAU - PI; return [[sin(a) * w, y, cos(a) * d], uv('shell', 425 + sin(a) * 14, 750 - (y - 130) * .8), BR, 0, B.hips]; });
   // ── arms: plated, ending in claws
-  const ARM = [[193, 3, 4], [188, 8, 9], [180, 8, 8.6], [168, 6.6, 7], [160, 6.8, 7.4], [154, 8, 8.4], [142, 6.8, 7], [130, 5.4, 5.8], [124, 7, 7.2], [120, 7.4, 6.6], [112, 6.4, 4.6]], sh = 34;
-  for (const s of [-1, 1]) { const up = s < 0 ? B.armL : B.armR, fo = up + 1; b.grid(ARM.length, 8, (i, j) => { const [y, w, d] = ARM[i], a = j / 7 * TAU, lit = j === 1 || j === 5; return [[s * sh + sin(a) * w, y, -2 + cos(a) * d], WHITE, i === 5 || i === 8 ? LILAC : i > 8 ? COAL : lit ? PLUM : i % 2 ? SHADE : COAL, 0, up, fo, smooth(166, 152, y)]; }, false, false);
+  const ARM = [[193, 3, 4], [188, 8, 9], [180, 8, 8.6], [168, 6.6, 7], [160, 6.8, 7.4], [154, 8, 8.4], [142, 6.8, 7], [130, 5.4, 5.8], [124, 7, 7.2], [120, 7.4, 6.6], [112, 6.4, 4.6]], sh = rue ? 26 : 34;
+  for (const s of [-1, 1]) { const up = s < 0 ? B.armL : B.armR, fo = up + 1; b.grid(ARM.length, 8, (i, j) => { const [y, w, d] = ARM[i], a = j / 7 * TAU, lit = j === 1 || j === 5; return [[s * sh + sin(a) * w * slim, y, -2 + cos(a) * d * slim], WHITE, i === 5 || i === 8 ? LILAC : i > 8 ? COAL : lit ? PLUM : i % 2 ? SHADE : COAL, 0, up, fo, smooth(166, 152, y)]; }, false, false);
     for (let f = 0; f < 4; f++) b.spike([s * sh + (f - 1.5) * 3, 113, 1 + (f === 0 || f === 3 ? -1 : 0)], [s * sh + (f - 1.5) * 3.6, 103, 4.5], 1.8, SHADE, PLUM, fo); b.spike([s * (sh - 6), 118, 3], [s * (sh - 9), 110, 8], 2, SHADE, PLUM, fo); }
   // ── legs
   const LEG = [[150, 12, 12.6], [136, 13, 13.6], [118, 12, 12.6], [102, 10, 10.8], [90, 9.6, 11], [82, 10.6, 12], [74, 9, 10], [58, 10, 11], [40, 8, 8.8], [24, 7.2, 8], [18, 8.6, 9.4], [12, 8, 10]];
-  for (const s of [-1, 1]) { const th = s < 0 ? B.thighL : B.thighR, X0 = s * 13; b.grid(LEG.length, 10, (i, j) => { const [y, w, d] = LEG[i], a = j / 9 * TAU, front = cos(a) > .3; return [[X0 + sin(a) * w, y, cos(a) * d], WHITE, i === 5 ? LILAC : i === 10 || i === 4 ? PLUM : front && (j === 1 || j === 8) && i > 5 ? PLUM : front ? SHADE : i % 2 ? COAL : COAL2, 0, ...(y > 100 ? [th, B.hips, smooth(138, 152, y) * .5] : [th, th + 1, 1 - smooth(68, 90, y)])]; });
+  for (const s of [-1, 1]) { const th = s < 0 ? B.thighL : B.thighR, X0 = s * 13; b.grid(LEG.length, 10, (i, j) => { const [y, w, d] = LEG[i], a = j / 9 * TAU, front = cos(a) > .3; return [[X0 + sin(a) * w * slim, y, cos(a) * d * slim], WHITE, i === 5 ? LILAC : i === 10 || i === 4 ? PLUM : front && (j === 1 || j === 8) && i > 5 ? PLUM : front ? SHADE : i % 2 ? COAL : COAL2, 0, ...(y > 100 ? [th, B.hips, smooth(138, 152, y) * .5] : [th, th + 1, 1 - smooth(68, 90, y)])]; });
     const F = th + 2, SH = [[-10, 7.6, 13], [0, 8.6, 14], [9, 9, 11], [18, 8.6, 8.4], [26, 7, 6.4], [31, 3.4, 4.4]]; b.grid(SH.length, 9, (i, j) => { const [z, w, h] = SH[i], q = j / 8, a = q * PI; return [[X0 - cos(a) * w * (j === 0 || j === 8 ? 1.12 : 1), j === 0 || j === 8 ? 0 : sin(a) * h + 1, z], WHITE, j === 3 || j === 5 ? (i > 1 ? PLUM : SHADE) : j === 4 && i > 2 ? LILAC : COAL2, 0, F]; }, false, true); const back = Array.from({length: 9}, (_, j) => { const a = j / 8 * PI; return b.vert([X0 - cos(a) * 8, sin(a) * 13 + (j % 8 ? 1 : 0), -10], WHITE, COAL2, 0, F); }); for (let j = 1; j < 8; j++) b.tri(back[0], back[j + 1], back[j]);
     const toe = Array.from({length: 9}, (_, j) => { const a = j / 8 * PI, e = j % 8 === 0; return b.vert([X0 - cos(a) * 3.4 * (e ? 1.12 : 1), e ? 0 : sin(a) * 4.4 + 1, 31], WHITE, SHADE, 0, F); }); for (let j = 1; j < 8; j++) b.tri(toe[0], toe[j], toe[j + 1]); }
   // ── the cape over the shoulders: out to two hard corners, then down to a cut hem, longest behind
@@ -42,17 +45,30 @@ export function buildNight() {
   const RE = [[143, 432, 452], [150, 436, 462], [160, 440, 471], [180, 446, 469], [200, 448, 474], [220, 451, 480], [240, 456, 485], [255, 462, 486], [290, 468, 486]], LE = [[143, 428, 410], [150, 426, 398], [160, 424, 389], [180, 420, 392], [200, 416, 381], [215, 412, 370], [230, 404, 352], [250, 394, 342], [270, 386, 336]], RY_ = [224, 240, 248, 262, 268], LY = [224, 272, 246, 258, 262];
   const skin = (j, u, dup) => { const a = ang[j], back = a > 96 && a < 264 || a === 96 && dup || a === 264 && !dup; if (back) { const f = (j - 4) / 8, y = mix(143, BY[j - 4], u), [l, r] = at(BE, y); const e = 2 + 7 * smooth(.55, 1, u); return uv('back', mix(l + e, r - e, f), min(y, 300)); } const right = a < 180, f = (right ? j : 16 - j) / 4, y = mix(143, (right ? RY_ : LY)[right ? j : 16 - j], u), [i, o] = at(right ? RE : LE, y); return uv('front', mix(i, o + (right ? -1.5 : 1.5), f), y); };
   const COL = []; ang.forEach((a, j) => { COL.push([j, 0]); if (a === 96 || a === 264) COL.push([j, 1]); });
-  b.grid(4, COL.length, (i, c) => { const [j, dup] = COL[c], a = ang[j] * D, sd = abs(sin(a)), w = [14, 31, 47, 48][i], d = (cos(a) > 0 ? [13, 18, 24, 26] : [11, 18, 25, 28])[i], y = i === 3 ? MH[j] : [204, 199, mix(190, 187, sd)][i]; return [[sin(a) * w, y, cos(a) * d - 1], skin(j, [0, .07, .16, .28][i], dup), BR, 2, B.chest]; }, true, true);
+  b.grid(4, COL.length, (i, c) => { const [j, dup] = COL[c], a = ang[j] * D, sd = abs(sin(a)), w = [14, 31, 47, 48][i] * slim, d = (cos(a) > 0 ? [13, 18, 24, 26] : [11, 18, 25, 28])[i], y = i === 3 ? MH[j] : [204, 199, mix(190, 187, sd)][i]; return [[sin(a) * w, y, cos(a) * d - 1], skin(j, [0, .07, .16, .28][i], dup), BR, 2, B.chest]; }, true, true);
   // ── the cloak
-  const HEM = [96, 60, 92, 52, 74, 30, 60, 18, 54, 12, 50, 22, 66, 38, 86, 56, 100], ROWS = 9, SK = [[10, 88, 40, 78], [40, 80, 39, 68], [70, 71, 38, 57], [100, 63, 36, 47], [130, 56, 34, 40], [160, 50, 30, 33], [182, 44, 24, 26], [202, 14, 12, 11]], cloth = {cols: nc, rows: ROWS, rest: [], open: [], shut: [], first: b.v.length, map: []};
-  for (let i = 0; i < ROWS; i++) for (let j = 0; j < nc; j++) { const u = i / (ROWS - 1), y = mix(202, HEM[j], u), [w, f, k] = at(SK, y), a = ang[j] * D, d = cos(a) > 0 ? f : k, fold = 1 + .07 * u * (j % 2 ? 1 : -1), part = cos(a) > .3 ? mix(.55, 1.45, smooth(.35, .9, u)) : 1; cloth.rest.push([sin(a) * w * fold * part, y, cos(a) * d * fold - 1]);
+  const HEM = [96, 60, 92, 52, 74, 30, 60, 18, 54, 12, 50, 22, 66, 38, 86, 56, 100].map(y => rue ? y * .72 + 46 : y), ROWS = 9, SK = [[10, 88, 40, 78], [40, 80, 39, 68], [70, 71, 38, 57], [100, 63, 36, 47], [130, 56, 34, 40], [160, 50, 30, 33], [182, 44, 24, 26], [202, 14, 12, 11]], cloth = {cols: nc, rows: ROWS, rest: [], open: [], shut: [], first: b.v.length, map: []};
+  for (let i = 0; i < ROWS; i++) for (let j = 0; j < nc; j++) { const u = i / (ROWS - 1), y = mix(202, HEM[j], u), [w0, f, k] = at(SK, y), w = w0 * slim, a = ang[j] * D, d = cos(a) > 0 ? f : k, fold = 1 + .07 * u * (j % 2 ? 1 : -1), part = cos(a) > .3 ? mix(.55, 1.45, smooth(.35, .9, u)) : 1; cloth.rest.push([sin(a) * w * fold * part, y, cos(a) * d * fold - 1]);
     // thrown open: every point flies straight out at its own height. Shut: the front edges cross and the hem draws in
     const L = (202 - y) * 1.02, up = u < .15 ? 0 : 1; cloth.open.push(up ? [sin(a) * (30 + L * .92), 188 - L * .34 + (j % 2) * 5, cos(a) * (18 + L * .86) - 1] : cloth.rest[cloth.rest.length - 1]); const q = (ang[j] - 180) * 1.12 * D + PI; cloth.shut.push([sin(q) * w * mix(1, .62, u), y, cos(q) * d * mix(1, .74, u) - 1]); }
   b.grid(ROWS, COL.length, (i, c) => { const [j, dup] = COL[c], k = i * nc + j; cloth.map.push(k); return [cloth.rest[k].slice(), skin(j, i / (ROWS - 1), dup), BR, 2, -1]; }, true, true);
   // ── the bat-blade, held in the right hand and only there while a move calls for it. The outline is the one in the sheet's gear section
-  const BL = [[0, 5], [5, 9], [8, 4], [22, 11], [42, 13], [66, 4], [52, 2], [38, -4], [26, -3], [17, -10], [9, -5], [0, -8]], pts = [...BL, ...BL.slice(1, -1).reverse().map(([x, y]) => [-x, y])], put = (z, col) => pts.map(([x, y], i) => b.vert([sh + z, 108 - x * .95, 4 + y * .95], WHITE, abs(x) > 40 || y < -3 ? STEEL : col, 0, BLADE)), mid = z => b.vert([sh + z, 108, 4], WHITE, SHADE, 0, BLADE);
+  const BL = [[0, 5], [5, 9], [8, 4], [22, 11], [42, 13], [66, 4], [52, 2], [38, -4], [26, -3], [17, -10], [9, -5], [0, -8]], pts = rue ? [[-26, 3], [-4, 3], [-4, 11], [1, 11], [1, 5], [44, 7], [66, 0], [44, -5], [1, -4], [1, -11], [-4, -11], [-4, -3], [-26, -3]] : [...BL, ...BL.slice(1, -1).reverse().map(([x, y]) => [-x, y])], put = (z, col) => pts.map(([x, y], i) => b.vert([sh + z, 108 - x * .95, 4 + y * .95], WHITE, rue ? x > 1 ? STEEL : LILAC : abs(x) > 40 || y < -3 ? STEEL : col, 0, BLADE)), mid = z => b.vert([sh + z, 108, 4], WHITE, SHADE, 0, BLADE);
   for (const z of [-1.2, 1.2]) { const p = put(z, z < 0 ? PLUM : SHADE), m = mid(z); for (let i = 0; i < p.length; i++) { const n = (i + 1) % p.length; b.tri(m, p[i], p[n], 1); } }
   const m = finish(b, cloth, {rest: [], first: b.v.length, rows: 0}); m.piv = PIV.map((p, i) => i >= 3 && i <= 6 ? [Math.sign(p[0]) * sh, p[1], p[2]] : p); m.piv[BLADE] = [sh, 108, 4]; m.sh = sh; m.verts.forEach(v => { if (v.bone === BLADE) v.n = [0, 0, 0]; }); return m;
+}
+
+// Rue's head: a face with dark hair over the brow, a scarf over the mouth, and the hood that comes to a point behind
+function hood(b, dark, red) {
+  const SKIN = hex('#f3c9ae'), SKIN2 = hex('#d79a80'), HAIR = hex('#4a2a22'), HAIR2 = hex('#6d3f2c'), IRIS = hex('#ffb84a'), RIM = hex('#d8384c'), IN = hex('#3a1019');
+  const FACE = [[208, 4.4, 6.5], [213, 7, 9.4], [219, 8.8, 10.4], [226, 9.4, 10.2], [233, 8.6, 8.4], [238, 6, 5]];
+  b.grid(FACE.length, 9, (i, j) => { const [y, w, d] = FACE[i], a = (j / 8 - .5) * 156 * D; return [[sin(a) * w, y, cos(a) * d + 1], WHITE, i < 2 ? (j % 2 ? red : RIM) : j < 2 || j > 6 ? SKIN2 : SKIN, 0, B.head]; });
+  for (const s of [-1, 1]) { const q = [[1.7, 220.4, 11.6], [6.6, 221.4, 9.9], [7.2, 224.6, 9.4], [2, 223.4, 11.7]].map((p, i) => b.vert([s * p[0], p[1], p[2]], WHITE, i > 1 ? IRIS : hex('#fff0cf'), 3, B.head)); b.tri(q[0], q[1], q[2], 1); b.tri(q[0], q[2], q[3], 1); }
+  for (const [x, y, z, tx, ty, tz, w] of [[-5, 236, 8, -7.5, 223, 11.5, 3.4], [-1, 237, 9, -2.6, 224.5, 13, 3.4], [3, 237, 9, 1.6, 225.5, 13, 3.2], [6, 235, 8, 6.8, 223.5, 11.5, 3], [-9, 231, 5, -10.5, 206, 8, 3], [9, 231, 5, 10.5, 208, 8, 3]]) b.spike([x, y, z], [tx, ty, tz], w, HAIR, HAIR2, B.head);
+  // [height, half width, how far forward, how far back, half the opening in degrees]
+  const HD = [[203, 15, 11, 14, 34], [209, 14.4, 12.5, 15, 42], [217, 14.6, 13, 17, 48], [226, 14, 13.5, 18.5, 46], [234, 12, 13.6, 19, 36], [241, 8.6, 11, 20, 18], [247, 5, 3, 20.5, 2], [253, 2.6, -7, 20, 1], [259, .6, -15, 17.5, 1]], n = 17;
+  b.grid(HD.length, n, (i, j) => { const [y, w, f, r, o] = HD[i], a = mix(o * D, TAU - o * D, j / (n - 1)), c = cos(a); return [[sin(a) * w, y + (c > 0 ? c * 1.5 : 0), (c > 0 ? c * f : c * r) + 1], WHITE, j === 0 || j === n - 1 ? RIM : (i + j) % 5 === 0 ? dark : j > 5 && j < 11 ? red : i % 2 ? red : hex('#7d1b2d'), 2, B.head]; }, true);
+  b.grid(3, 9, (i, j) => { const a = (j / 8 - .5) * 100 * D; return [[sin(a) * (13 - i * 1), [204, 214, 238][i], [8, 3, 2][i] - 3], WHITE, IN, 0, B.head]; });
 }
 
 // ───────────────────────────────────────── movement. On top of Talus's numbers: fl how far the cloak is thrown open, wr how far it is drawn shut, b how much of the blade is out
@@ -82,7 +98,7 @@ const keyed = (K, k) => { for (let i = 1; i < K.length; i++) if (k <= K[i][0]) {
 
 export class Night extends Hero {
   // tip: how far the figure is leaned away from the camera, in radians. From straight above a cloak is a dark star; leaned back you see the ears, the collar and the cloak's cut
-  constructor(scale = .66, tip = 0) { super(scale, buildNight()); this.tip = tip; this.calm = 1; this.cur = {...BASE}; this.lean = [0, 0]; this.v = [0, 0]; }
+  constructor(scale = .66, tip = 0, rue = false) { super(scale, buildNight(rue)); this.rue = rue; this.tip = tip; this.calm = 1; this.cur = {...BASE}; this.lean = [0, 0]; this.v = [0, 0]; }
   reset() { super.reset(); this.cur = {...BASE}; this.lean = [0, 0]; }
   target(w) {
     const p = w.p, t = w.t; if (p.dead) { this.deadT ??= this.t; return [keyed(FALLEN, sat((this.t - this.deadT) / .9)), 30]; }

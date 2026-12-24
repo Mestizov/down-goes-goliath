@@ -6,6 +6,7 @@ import {installSpawner} from './spawner.js';
 import {installOffers} from './offers.js';
 import {installBoss} from './boss.js';
 import {installNight} from './night.js';
+import {installRue} from './rue.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -112,7 +113,7 @@ export class World {
   stepFoes(dt) {
     const p = this.p, A = this.aug, frozen = this.frozen > 0; if (frozen) this.frozen -= dt;
     let hitBy = null, crowd = 0; const foes = this.foes, half = (this.frame = (this.frame || 0) + 1) & 1, tickRate = A.tempercharge ? 2 : 1, spread = this.res.charge >= 4;
-    const lures = this.night && this.lures.length > 0, quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = Math.hypot(this.vw, this.vh) / 2 + 500;
+    const lures = this.lures?.length > 0, quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = Math.hypot(this.vw, this.vh) / 2 + 500;
     for (let i = 0; i < foes.length; i++) {
       const f = foes[i]; if (f.dead) continue; if (f.held) { if (f.flash > 0) f.flash -= dt; f.kx = f.ky = 0; f.dragT = 0; continue; }          // in his hands, or on its way out of them
       if (f.flash > 0) f.flash -= dt; if (f.stunT > 0) f.stunT -= dt; if (f.rootT > 0) { f.rootT -= dt; if (f.rootT <= 0) { f.pinned = false; if (f.haul) { f.haul = false; this.drag(f, p.x, p.y, .4, 46); } } }
@@ -213,4 +214,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level) { const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installRue(World);

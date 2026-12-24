@@ -19,7 +19,14 @@ export function steer(w, st) {
 // {none: true}: a player who takes nothing at all.
 // {aim: true}: a player who reads the cards and builds toward Unleashed forms.
 // plan: {want: [ability ids], forks: {id: 'a'|'b'}, augs: [ids]}  or {key: 'crack'}  or {} for a careless player
+// Rue has choices of her own. plan: {cards: [ids], sides: {id: [0, 1, 0]}, embers: [ids]}, or {} for a careless player
+export function pickRue(w, plan) {
+  const c = w.choice; let bi = 0, bv = -1e9; if (plan.none && w.skip()) return;
+  c.options.forEach((o, i) => { let v = w.rnd(); const at = (l, id) => l?.includes(id) ? 20 - l.indexOf(id) * .3 : 0; if (o.type === 'card') v += at(plan.cards, o.id); if (o.type === 'up' && plan.cards) v += plan.cards.includes(o.id) ? 6 : 0; if (o.type === 'branch') v += plan.sides?.[o.ab.id]?.[o.ab.rank - 1] === o.side ? 9 : 0; if (o.type === 'ember') v += at(plan.embers, o.id); if (o.type === 'body' && plan.cards) v += {strength: 3, agility: 2, spirit: 1}[o.id] || 0; if (v > bv) { bv = v; bi = i; } });
+  if (bv < 1.1 && w.rerolls > 0 && (c.kind === 'card' && plan.cards || c.kind === 'ember' && plan.embers)) { w.reroll(); return; } w.choose(bi);
+}
 export function pick(w, plan) {
+  if (w.rue) return pickRue(w, plan);
   const c = w.choice, o = c.options; let bi = 0, bv = -1e9; if (plan.none && w.skip()) return;
   o.forEach((x, i) => {
     let v = w.rnd() * .5;

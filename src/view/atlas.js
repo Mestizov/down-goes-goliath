@@ -40,6 +40,11 @@ export function makeAtlas(fists, ghost, gear) {
   cell('eyes', 56, 26, () => { eye(-1, 0); eye(1, 0); });
   cell('scrap', 30, 30, () => { poly([[-12, -8], [2, -12], [12, -2], [5, 3], [8, 12], [-3, 5], [-9, 9]], '#2b2240', 3, '#8a72c8'); poly([[-12, -8], [2, -12], [-1, -2]], '#604e8c'); });
   cell('plate', 40, 48, () => { poly([[0, -20], [14, -10], [12, 8], [0, 20], [-12, 8], [-14, -10]], '#604e8c', 6); poly([[0, -20], [0, 20], [-12, 8], [-14, -10]], '#a58ad4'); poly([[0, -20], [14, -10], [0, -4], [-14, -10]], '#d9c8ff'); });
+  // Rue's: a throwing knife, a wheelblade, the sight of Predator's Hour and a drop of poison
+  cell('dagger', 84, 30, () => { poly([[-38, -3], [-16, -4], [-16, 4], [-38, 3]], '#7d1b2d', 4); poly([[-17, -11], [-11, -11], [-11, 11], [-17, 11]], '#e8b45c', 3.5); poly([[-11, -6], [20, -7], [38, 0], [20, 7], [-11, 6]], '#8f93ad', 4); poly([[-11, -6], [20, -7], [38, 0], [-11, 0]], '#f4f5ff'); });
+  cell('wheelblade', 96, 96, () => { for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); poly([[-9, -10], [6, -44], [20, -34], [12, -8]], '#c9ccdf', 4); poly([[-9, -10], [6, -44], [4, -12]], '#ffffff'); g.restore(); } disc(15, '#a02438', 5); disc(6, '#e8b45c', 3); });
+  cell('prey', 60, 60, () => { const L = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .3; g.moveTo(Math.cos(a) * 17, Math.sin(a) * 17); g.arc(0, 0, 17, a, a + .97); const q = i * Math.PI / 2; g.moveTo(Math.cos(q) * 12, Math.sin(q) * 12); g.lineTo(Math.cos(q) * 25, Math.sin(q) * 25); } g.stroke(); }; L(9, INK); L(4, '#ffc65a'); });
+  cell('drop', 32, 40, () => { poly([[0, -17], [11, 3], [8, 13], [0, 17], [-8, 13], [-11, 3]], '#5fae2e', 5); poly([[0, -17], [0, 17], [-8, 13], [-11, 3]], '#b4f060'); });
   g.font = 'italic 700 40px Bahnschrift, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const ch of '0123456789k.+!') { const w = Math.ceil(g.measureText(ch).width) + 12; cell('n' + ch, w, 48, () => { g.strokeStyle = INK; g.lineWidth = 9; g.strokeText(ch, 0, 2); g.fillStyle = '#fff'; g.fillText(ch, 0, 2); }); }
   if (y + row > H) throw new Error('atlas is full: ' + (y + row)); return {canvas: c, S};

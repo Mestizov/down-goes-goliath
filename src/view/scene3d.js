@@ -4,30 +4,32 @@ import {makeAtlas, makeGround} from './atlas.js';
 import {FX} from './fx.js';
 import {Hero} from './hero3d.js';
 import {Night} from './night3d.js';
+import {redden, tones} from './fxrue.js';
 import * as stage from './stage.js';
 // The 3D view. Same fight, same effects and the same calls as the flat one (scene.js): draws a World and never changes it.
 const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1], TILE = 1080; let PITCH = 1, FOV = .5;
 const UPRIGHT = new Set([K.spark, K.puff, K.blast, K.glass]);
 const SOLID = {boulder: 'boulder', slab: 'slab', chunk: 'chunk', chest: 'chest', gem0: 'gem0', gem1: 'gem1', gem2: 'gem2', rock0: 'rock', rock1: 'rock', rock2: 'rock', rock3: 'rock'}, BIG = {boulder: 1.02, slab: 1, chunk: .95, chest: .9, gem0: 1.25, gem1: 1.25, gem2: 1.25, rock: .82};
 // Nightveil is nearly black and so is the street, so the outline is the lilac the sheet edges the cloak with instead of ink
-export const LOOK = {talus: {}, nightveil: {lining: [.115, .09, .17], ink: [.50, .41, .78], ghost: [.36, .27, .62, .5]}};
+export const LOOK = {talus: {}, nightveil: {lining: [.115, .09, .17], ink: [.50, .41, .78], ghost: [.36, .27, .62, .5]}, rue: {lining: [.17, .05, .075], ink: [.86, .42, .40], ghost: [.62, .16, .2, .5], shade: [1.7, .5, .42], shadeInk: [.78, .24, .3]}};
 const TIP = .5;
 export class Scene3D {
   constructor(canvas) { this.canvas = canvas; this.quality = 1; this.t = 0; this.cx = this.cy = 0; this.box = [0, 0, 0, 0]; this.VW = 1000; this.VH = 563; this.yaws = new WeakMap(); }
   async load(base = 'assets/') {
     const [skin, fists, ghost, gear, meta, buf] = await Promise.all([img(base + 'skin.webp'), img(base + 'fists.webp'), img(base + 'ghostfist.webp'), img(base + 'night-gear.webp'), fetch(base + 'meshes.json').then(r => r.json()), fetch(base + 'meshes.bin').then(r => r.arrayBuffer())]);
-    const g = this.g = new GL3(this.canvas, this.aa !== false); const skins = {talus: g.texture(3, skin)}; const at = makeAtlas(fists, ghost, gear); g.texture(4, at.canvas); g.texture(5, makeGround(), {repeat: true}); this.S = at.S; g.models(buf, meta); this.heroes = {talus: new Hero()}; this.skins = skins; this.hero = this.heroes.talus; g.hero(this.hero); this.fxs = new FX(this); this.gl = g; this.who = 'talus'; this.shades = [];
-    this.night = async () => { const s = await img(base + 'nightveil-skin.webp'); this.skins.nightveil = g.texture(3, s); this.heroes.nightveil = new Night(.66, TIP); this.poses = this.snaps(); g.use(3, this.skins[this.who]); this.wear(this.want); };
+    const g = this.g = new GL3(this.canvas, this.aa !== false); const skins = {talus: g.texture(3, skin)}; const at = makeAtlas(fists, ghost, gear); g.texture(4, at.canvas); g.texture(5, makeGround(), {repeat: true}); this.S = at.S; g.models(buf, meta); this.heroes = {talus: new Hero()}; this.skins = skins; this.hero = this.heroes.talus; g.hero(this.hero); this.fxs = new FX(this); this.gl = g; this.who = 'talus'; this.shades = []; this.poses = {}; this.coming = {};
+    // Rue is the same body and cloth as Nightveil in other clothes, so she wears the same picture turned to red
+    this.fetch = async id => { const s = await img(base + 'nightveil-skin.webp'), rue = id === 'rue'; this.skins[id] = g.texture(3, rue ? redden(s) : s); this.heroes[id] = new Night(rue ? .62 : .66, TIP, rue); this.poses[id] = this.snaps(rue); g.use(3, this.skins[this.who]); this.wear(this.want); };
   }
-  // who is being played. Nightveil's drawings are fetched the first time they are needed
-  wear(id = 'talus') { this.want = id; if (id === 'nightveil' && !this.heroes.nightveil) { this.coming ||= this.night().catch(e => { this.coming = null; throw e; }); return this.coming; } if (this.who === id && this.hero === this.heroes[id]) return; this.who = id; this.hero = this.heroes[id]; this.g.use(3, this.skins[id]); this.g.hero(this.hero, LOOK[id]); this.hero.reset(); }
+  // who is being played. The drawings of the two in cloaks are fetched the first time they are needed
+  wear(id = 'talus') { this.want = id; if (!this.heroes[id]) return this.coming[id] ||= this.fetch(id).catch(e => { this.coming[id] = null; throw e; }); if (this.who === id && this.hero === this.heroes[id]) return; this.who = id; tones(this.g, id); this.hero = this.heroes[id]; this.g.use(3, this.skins[id]); this.g.hero(this.hero, LOOK[id]); this.hero.reset(); }
   // a Shadow is one of these held poses of the same body. Three of standing, so the cloak moves
-  snaps() {
-    const h = new Night(), out = {}; h.calm = .55; const take = (name, anim, frames = 1) => { h.reset(); h.yaw = 0; const w = {t: 1, abilities: [], p: {x: 0, y: 0, vx: 0, vy: 0, face: Math.PI / 2, moving: false, air: 0, airT: 1, walked: 0, anim: anim && {name: anim[0], t: 1 - anim[1] * 100, dur: 100, ang: Math.PI / 2}}}; for (let i = 0; i < 60; i++) h.update(w, 1 / 60); out[name] = []; for (let k = 0; k < frames; k++) { out[name].push(this.g.body(h, h.data, this.g.gl.STATIC_DRAW).v); for (let i = 0; i < 16; i++) h.update(w, 1 / 60); } };
+  snaps(rue) {
+    const h = new Night(.66, 0, rue), out = {}; h.calm = .55; const take = (name, anim, frames = 1) => { h.reset(); h.yaw = 0; const w = {t: 1, abilities: [], p: {x: 0, y: 0, vx: 0, vy: 0, face: Math.PI / 2, moving: false, air: 0, airT: 1, walked: 0, anim: anim && {name: anim[0], t: 1 - anim[1] * 100, dur: 100, ang: Math.PI / 2}}}; for (let i = 0; i < 60; i++) h.update(w, 1 / 60); out[name] = []; for (let k = 0; k < frames; k++) { out[name].push(this.g.body(h, h.data, this.g.gl.STATIC_DRAW).v); for (let i = 0; i < 16; i++) h.update(w, 1 / 60); } };
     take('stand', null, 3); take('cut', ['slashA', .3]); take('back', ['slashB', .3]); take('throw', ['throw', .3]); take('dash', ['step', .35]); return out;
   }
   shadesOf(w, dt) {
-    const l = [], t = this.t, P = this.poses; if (!P) return l;
+    const l = [], t = this.t, P = this.poses[this.who]; if (!P) return l;
     for (const s of w.shades) { if (!this.vis(s)) continue; const act = s.dash ? 'dash' : w.t - s.hitT < .26 ? (s.act === 'cut' ? (s.id + Math.floor(s.hitT * 2)) % 2 ? 'cut' : 'back' : 'throw') : 'stand', a = P[act], gone = Math.max(0, 1 - s.t / .16, 1 - (s.life - s.t) / .3), yaw = Math.PI / 2 - (act === 'stand' ? s.ang : s.dash ? Math.atan2(s.dash.vy, s.dash.vx) : s.ang); l.push({v: a[Math.floor(t * 4 + s.id) % a.length], x: s.x, y: s.y, yaw, gone}); }
     // Shadow Step leaves a string of them that come apart behind you
     const p = w.p, on = p.anim && p.anim.name === 'step' && w.t < p.anim.t + p.anim.dur; this.trailK = (this.trailK || 0) - dt; if (on && this.trailK <= 0) { this.trailK = .035; this.shades.push({x: p.x, y: p.y, yaw: Math.PI / 2 - p.anim.ang, t: 0}); } let n = 0; for (const s of this.shades) { s.t += dt; if (s.t < .3) { this.shades[n++] = s; l.push({v: P.dash[0], x: s.x, y: s.y, yaw: s.yaw, gone: .12 + s.t / .3 * .85}); } } this.shades.length = n; return l;
@@ -74,7 +76,7 @@ export class Scene3D {
     for (const l of w.lamps) if (this.vis(l)) { g.model('lamp', l.x, l.y, 0, 74, 0); if (Math.floor(t * 9 + l.ph) % 9 !== 0) { this.fx(K.light, l.x, l.y, 84, 60, 60, 0, 0, 0, 0, 0, PAL.tremor, .45, 1); } }
     for (const z of w.zones) if (z.kind === 'slabup') { const k = z.t / z.life; this.rise('pillar', z.x, z.y, z.r * 1.9, k < .05 ? k / .05 : k > .9 ? (1 - k) / .1 : 1); }
     stage.drawMarks(this, w, t); stage.drawFlying(this, w, t); fx.drawProps(); fx.drawParts();
-    this.hero.update(w, fx.freeze > 0 ? dt * .1 : dt); const ink = Math.max(.9, this.canvas.height / 563 * .72); g.flushModels(this.inkOff ? 0 : ink); if (w.night) g.drawShades(this.shadesOf(w, dt), ink * 1.1, this.heroes.nightveil || this.hero); const wink = p.inv > 0 && !p.dead && fx.red > .02 && Math.floor(t * 18) % 2, force = Math.min(1, w.force / 100); g.drawHero(ink * 1.25, w.force >= 100 ? .95 + .05 * Math.sin(t * 16) : force * .9, wink ? .6 : 0);
+    this.hero.update(w, fx.freeze > 0 ? dt * .1 : dt); const ink = Math.max(.9, this.canvas.height / 563 * .72); g.flushModels(this.inkOff ? 0 : ink); if (w.cloaked) g.drawShades(this.shadesOf(w, dt), ink * 1.1, this.hero); const wink = p.inv > 0 && !p.dead && fx.red > .02 && Math.floor(t * 18) % 2, force = Math.min(1, w.force / 100); g.drawHero(ink * 1.25, w.force >= 100 ? .95 + .05 * Math.sin(t * 16) : force * .9, wink ? .6 : 0);
 
     // ── light, blows and dust
     stage.drawFists(this, w, fx, this.hero.hands.map(h => [h[0], h[2], h[1]]), stage.overdriven(w)); fx.drawShapes(fx.air); g.flush('S', true); g.flush('P', true); fx.drawNums(); stage.drawArrows(this, w); g.flush('P', false); fx.drawShapes(fx.top); g.flush('S', false);

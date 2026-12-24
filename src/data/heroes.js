@@ -2,6 +2,7 @@ import {ABILITIES, FIRST} from './abilities.js';
 import {AUGMENTS, AUGMENT_LEVELS, TEMPER_LEVEL, BODY} from './augments.js';
 import {ULT} from './unleashed.js';
 import {KW} from './keywords.js';
+import {RUE} from './rue.js';
 // Who there is to play. Ids (of abilities, boons and keywords) are never shared between two characters, so the tables in this folder
 // hold everybody's, and this says whose is whose.
 //   keywords   how many different ones a run may hold      opening   how many abilities before the rest of the deck opens up
@@ -22,5 +23,6 @@ export const HEROES = {
     can: 'What Nightveil can do', loose: 'Into the dark', won: 'Goliath never saw it coming', wonHard: 'Goliath never saw it coming, the hard way', lost: 'Found in the light',
     keys: 'Knives, cuts and Shadows hurt a little and leave something behind. Marks remember it and Detonations collect it. Every run starts with Knife, and the abilities you pick open the rest. Knife and Slash need a Shadow or a Mark between them: no Boon joins just those two. For the bonuses below, an ability counts only for the first sign on its card.',
     forms: 'The Boon you need may want a keyword you do not have yet, so pick an ability that brings it.', links: 'Links between two keywords'}},
+  rue: RUE,          // plays by rules of her own: data/rue.js and sim/rue.js
 };
 export const HERO_IDS = Object.keys(HEROES);

@@ -2,6 +2,7 @@ import {SHAPE as K, PAL} from './gl.js';
 import {KW} from '../data/keywords.js';
 import {LENS} from './stage.js';
 import {nightEvent} from './fxnight.js';
+import {rueEvent} from './fxrue.js';
 // Turns what the simulation says happened into drawings, for the flat view and the 3D one alike: everything has a real height (z).
 // House rules, from the references: the brightest moment sits in the first quarter of an effect; it dies by breaking up, not by
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
@@ -41,7 +42,7 @@ export class FX {
   // ── one event from the simulation
   event(e, w) {
     const p = w.p, pal = kwPal[e.kw] ?? PAL.force, S = this.sound, lv = w.force >= 100 ? 2 : w.force >= 45 ? 1 : 0;
-    if (e.ult && e.r && !e.small) this.gild(e); if (w.night && nightEvent(this, e, w)) return;
+    if (e.ult && e.r && !e.small) this.gild(e); if (w.rue && rueEvent(this, e, w) || w.cloaked && nightEvent(this, e, w)) return;
     switch (e.k) {
       case 'num': return this.number(e);
       // his fists
@@ -131,7 +132,7 @@ export class FX {
   }
   drawParts() { for (const s of this.parts) { const k = s.t / s.life, z = s.end ? 1 + (s.end - 1) * k : k > .72 ? 1 - (k - .72) / .28 : 1, fade = s.a === 0 ? 1 - k : 1; this.r.spr(s.spr, s.x, s.y, s.z, s.w * z, s.k < 0 ? s.rot + Math.PI : s.rot, s.a === 0 ? s.c.map(v => v * fade) : s.c, s.a, s.k, 0, s.stretch); } }
   drawNums() {
-    const col = {null: [1, .97, .9], crack: [.88, .8, 1], charge: [1, .5, .34], launch: [.62, .9, 1], tremor: [1, .84, .4], pile: [.82, .87, .97], nova: [1, .84, .4], shadow: [.72, .62, 1], mark: [.96, .89, .4], detonate: [1, .9, .42]};
+    const col = {null: [1, .97, .9], crack: [.88, .8, 1], charge: [1, .5, .34], launch: [.62, .9, 1], tremor: [1, .84, .4], pile: [.82, .87, .97], nova: [1, .84, .4], shadow: [.72, .62, 1], mark: [.96, .89, .4], detonate: [1, .9, .42], poison: [.66, 1, .42], wound: [1, .42, .42], crit: [1, .82, .3]};
     for (const n of this.nums) { const v = Math.round(n.v), str = v >= 10000 ? (v / 1000).toFixed(0) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.max(1, v)), pop = n.t < .05 ? 1.55 - n.t * 6 : n.t < .1 ? 1.25 - (n.t - .05) * 5 : 1, end = n.t > .46 ? 1 - (n.t - .46) / .16 : 1, sz = Math.min(2, .62 + Math.log10(Math.max(1, n.v)) * .2 + (n.big ? .28 : 0)) * pop * .5 * LENS.small; this.r.text(str, n.x, n.y, n.z, sz, end, col[n.kw] || col.null, n.t < .04 ? .8 : 0); }
   }
 }
