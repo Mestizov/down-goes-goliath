@@ -9,6 +9,7 @@ import {ULT, WAKES} from '../data/unleashed.js';
 import {time, star, KW} from './words.js';
 import * as audio from './audio.js';
 import * as phone from './phone.js';
+import {installTips} from './tip.js';
 // The shell: screens, input, the clock. The fight is in src/sim, the drawing in src/view.
 const $ = s => document.querySelector(s), screen = $('#screen'), game = $('#game'), say = t => $('#say').textContent = t, Q = new URLSearchParams(location.search), STEP = 1 / 60;
 const load = (k, d) => { try { return {...d, ...JSON.parse(localStorage.getItem(k) || '{}')}; } catch { return {...d}; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -53,8 +54,9 @@ addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) ret
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (drag && e.pointerId === drag.id) { drag = null; $('#stick').hidden = true; } });
 
 // ── screens
-const show = (html, m) => { screen.innerHTML = html; mode = m; };
-const clear = () => { screen.innerHTML = ''; mode = ''; back = null; };
+const noTip = installTips(screen, game);
+const show = (html, m) => { noTip(); screen.innerHTML = html; mode = m; };
+const clear = () => { noTip(); screen.innerHTML = ''; mode = ''; back = null; };
 function title() {
   state = 'title'; w = null; shown = null; back = null; hud.el.hidden = true; audio.music(false); const H = HEROES[set.hero], best = records[H.id], mine = H.forms.filter(id => found().has(id)).length; game.dataset.hero = H.id; const seg = `<div class="seg"><button data-view="3d" class="${set.view === '3d' ? 'on' : ''}">3D</button><button data-view="2d" class="${set.view === '2d' ? 'on' : ''}">Flat</button></div>`;
   show(`<div class="title"><div class="side"><p class="game">Down Goes Goliath</p><div class="who" role="group" aria-label="Who fights">${HERO_IDS.map(id => `<button data-hero="${id}" class="${id} ${id === H.id ? 'on' : ''}" aria-pressed="${id === H.id}"><i></i><span>${HEROES[id].name}</span></button>`).join('')}</div><h1 class="logo" role="img" aria-label="${H.name}"></h1><p class="line">${H.words.line}</p><div class="row"><button class="btn main" data-go="start"><span>Fight</span></button><button class="btn" data-go="list"><span>Abilities</span></button><button class="btn" data-go="settings"><span>Settings</span></button></div><div class="row"><span class="lab">View</span>${seg}<span class="lab" style="margin-left:14px">Mode</span><div class="seg"><button data-hard="" class="${set.hard ? '' : 'on'}">Normal</button><button data-hard="1" class="${set.hard ? 'on' : ''}" >Hard</button></div></div>${set.hard ? '<p class="note">Hard: foes have 60% more health and hit 50% harder.</p>' : ''}${best.kills ? `<p class="best">Best run: ${best.wins ? `Goliath beaten ${best.wins === 1 ? 'once' : best.wins + ' times'}${best.hard ? ` (${best.hard} on Hard)` : ''}, ` : ''}${time(best.time)} survived, ${best.kills.toLocaleString('en')} down, level ${best.level}</p>` : ''}${mine ? `<p class="best" style="margin-top:4px">${star('on')} Unleashed ${mine} of ${H.forms.length} abilities so far${best.forms > 1 ? `, ${best.forms} in one run` : ''}</p>` : ''}<p class="keys">${phone.touch ? 'Hold a finger anywhere and drag to walk.' : 'Move with WASD, the arrow keys, or by holding the mouse. Esc pauses, V swaps the view.'}</p>${phone.waiting ? '<p class="row"><button class="btn" data-go="change"><span>Get the new version</span></button></p>' : phone.canInstall() ? '<p class="row"><button class="btn" data-go="install"><span>Put it on your home screen</span></button></p>' : phone.touch && phone.apple && !phone.installed() ? '<p class="keys">For the full screen: tap Share, then Add to Home Screen.</p>' : ''}</div><div class="art"></div></div>`, '');
