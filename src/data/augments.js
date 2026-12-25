@@ -1,4 +1,4 @@
-import {AUGMENTS as NIGHT} from './nightveil.js';
+import {AUGMENTS as NIGHT, FIGHT as NIGHT_FIGHT} from './nightveil.js';
 // Talus's 69 Augments, from "Talus: keywords and Augments". An Augment belongs to the first keyword in `keys`.
 //   change  changes a tag or a rule for the whole build, and costs something (14)
 //   deep    works on one keyword        link    joins two keywords: one's payoff starts the other
@@ -8,7 +8,7 @@ import {AUGMENTS as NIGHT} from './nightveil.js';
 // feeds  it puts this keyword on foes by itself, so it can also be how he gets that keyword
 // need   he must have something with each of these tags for it to do anything (offers.js, works). `stops`: a Projectile that stops at a foe
 const C = (id, name, kind, keys, tags, text, o) => ({id, name, kind, keys, tags, text, need: [], ...o});
-export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands'};          // they undo each other: with one, the other is never offered
+export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands', ...NIGHT_FIGHT};          // they undo each other: with one, the other is never offered
 
 export const AUGMENTS = [
   // ── cards that change everything
@@ -97,7 +97,7 @@ export const AUGMENTS = [
 export const AUG = Object.fromEntries(AUGMENTS.map(a => [a.id, a]));
 export const MASTER = Object.fromEntries(AUGMENTS.filter(a => a.kind === 'master').map(a => [a.keys[0], a]));
 // Abilities come first. The first Augment waits until he carries a few of them, so there is something for it to change.
-export const AUGMENT_LEVELS = [8, 13, 18, 26, 30, 34], TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30, 34];          // Nightveil's · Talus's, whose build is made of them
+export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30, 34];          // Nightveil's Boons come at the same levels
 
 // Conditioning: plain numbers (VS-OPM's stat options do the same job).
 // rarity   how often it comes up, 100 being as often as an ability. Each has the value of the passive item in Vampire Survivors that does the same thing:

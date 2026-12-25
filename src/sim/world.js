@@ -60,7 +60,7 @@ export class World {
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
       air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0,
       // Set later, by some foes only. They are named here so that every foe has the same shape: with a dozen shapes on the street, stepFoes took over twice as long.
-      barbT: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, spreadN: undefined, haul: undefined};
+      barbT: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
     this.foes.push(f); return f;
   }
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
@@ -79,13 +79,13 @@ export class World {
   addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level); const quiet = this.quiet(this.level); if (!quiet) this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level', quiet}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
   quiet(level) { return !this.hard && !!this.H.screens && !this.H.screens(level); }
-  get street() { return !this.hard && this.hero === 'talus' ? STREET : null; }
+  get street() { return this.hard ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
   get deal() { return !this.hard && this.H.deal || null; }
   get worth() { return this.street?.worth || 1; }          // how many ranks one card is worth
   heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {
-    const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night) dmg = this.nightHurt(dmg, f);
+    const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false;
     const A = this.aug; if (!this.night && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => this.launch(f, {dmg: this.pow * 1.5, ang: this.aim(f), throw: 90})); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;

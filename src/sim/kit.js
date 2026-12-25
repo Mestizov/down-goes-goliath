@@ -33,7 +33,7 @@ export function installKit(W) {
     const s = {...def.base}, add = l => { for (const [k, v] of Object.entries(l)) s[k] = typeof v === 'string' ? s[k] + +v : s[k] * v; };
     for (const n of [2, 4, 5]) if (rank >= n) add(def['r' + n][1]); if (ult) add(def.ult.set);
     if (live && this.street) { const S = this.street, up = (rank - 1) / 4; if (s.dmg) s.dmg *= S.weak + (1 - S.weak) * up; if (s.cd) s.cd /= S.slow + (1 - S.slow) * up; }
-    if (live) { if (s.dmg) s.dmg *= this.mul.dmg * (1 + boost); for (const k of AREA) if (s[k]) s[k] *= this.mul.area; }
+    if (live) { if (s.dmg) s.dmg *= this.mul.dmg * (1 + boost); if (s.boost) s.boost *= 1 + boost; /* Blackout: what it does is how hard its Detonations hit */ for (const k of AREA) if (s[k]) s[k] *= this.mul.area; }
     return s;
   };
 
