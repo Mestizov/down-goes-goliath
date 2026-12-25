@@ -47,7 +47,7 @@ export const AUGMENTS = [
   C('jugglingact', 'Juggling Act', 'deep', ['launch'], [], 'Each time you hit a foe in the air, its Crash gets half again as strong, up to three times.'),
   C('heavyweight', 'Heavyweight', 'deep', ['launch'], [], 'Armored foes and bosses go up like anyone else, and Crash twice as hard.'),
   C('comet', 'Comet', 'link', ['launch', 'charge'], [], 'When a burning foe Crashes, it Overloads where it lands.'),
-  C('hardlanding', 'Hard Landing', 'link', ['launch', 'tremor'], [], 'When a foe with a Tremor Crashes, it Quakes at once.'),
+  C('hardlanding', 'Hard Landing', 'link', ['launch', 'tremor'], [], 'When a foe with a Tremor Crashes, it Quakes at once, and the Quake hurts that foe twice as much. A Tremor left by the blow that made it Crash waits for the next one.'),
   // ── Tremor
   C('domino', 'Domino', 'deep', ['tremor'], [], 'When a Quake hits another foe with a Tremor, that one Quakes too.'),
   C('onetoomany', 'One Too Many', 'deep', ['tremor'], [], 'When a foe with a Tremor gets another one, the old one Quakes at once, and the new one stays.'),

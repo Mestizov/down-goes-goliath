@@ -203,7 +203,8 @@ export function installCombat(W) {
     this.blow(() => { const l = this.near(x, y, r).filter(q => q === f || !(q.air > 0)); return l; }, q => q === f ? dmg : dmg * R.crashSplash * thin, {src, kw: 'launch', t: this.M.crash, on: q => { if (A.carom && !tame && q !== f && !q.dead && this.launch(q, {src, dmg: dmg * .45, time: .42, ang: Math.atan2(q.y - y, q.x - x), throw: 55, tame: true, mirror: true, free})) this.fire('carom'); }});
     for (const fn of this.crashHooks) fn(x, y, f);
     if (A.comet && burning && this.overload(f, {died: f.dead})) this.fire('comet');
-    if (A.hardlanding && shaking && this.quake(f, {died: f.dead})) this.fire('hardlanding');
+    // a foe too heavy to lift Crashes from the blow that threw it: a Tremor that same blow left waits for the next Crash, so it has something to store
+    if (A.hardlanding && shaking && f.tremorAt !== this.t && this.quake(f, {died: f.dead, landed: true})) this.fire('hardlanding');
     if (!fly) return; const q = A.ricochet && !fly.n && this.nearestFrom(f, 340, q => q !== f && d2(q, f) > r * r);
     if (!q) { this.drop1(x, y); return; } this.fire('ricochet'); f.crashDmg = dmg / mul; if (!f.dead) { this.drive(f, 1, {x: q.x, y: q.y}); return; }
     const d = Math.hypot(q.x - x, q.y - y); this.shoot({x, y, ang: Math.atan2(q.y - y, q.x - x), speed: R.lineSpeed, life: d / R.lineSpeed, r: 1, pierce: 999, src, kind: 'body', col: 'launch', art: f.art, size: f.size * f.T.scale, dmg: 0, clean: true, on() {}, end: h => { f.x = h.x; f.y = h.y; f.fly = {n: 1}; this.crash(f); }});          // dead, but still a body
@@ -212,14 +213,14 @@ export function installCombat(W) {
   // ── Tremor
   P.addTremor = function (f, dmg, o = {}) {
     if (f.dead) return; if (f.tremorT > 0) { if (!this.aug.onetoomany || !this.quake(f) || f.dead) return; this.fire('onetoomany'); }
-    f.tremorT = R.tremorTime * (.9 + .2 * this.rnd()); f.tremor = dmg * R.tremorSeed * (o.mul || 1); f.tremorSrc = o.src || f.tremorSrc; f.loose = false; this.made.tremor++;
+    f.tremorT = R.tremorTime * (.9 + .2 * this.rnd()); f.tremor = dmg * R.tremorSeed * (o.mul || 1); f.tremorSrc = o.src || f.tremorSrc; f.tremorAt = this.t; f.loose = false; this.made.tremor++;
   };
   P.quake = function (f, o = {}) {
     if (!(f.tremorT > 0) || !(o.died || f.dead) && f.quakeT > this.t) return false;
     const A = this.aug, x = f.x, y = f.y, z = f.z, src = f.tremorSrc, r = R.quakeR * this.mul.area, loose = f.loose, loud = f.loudT > this.t ? f.loud : 1, far = A.walkaway && Math.hypot(x - this.p.x, y - this.p.y) > R.farAway;
     const dmg = f.tremor * (o.mul || 1) * loud * (far ? 2 : 1); f.tremorT = 0; f.tremor = 0; f.loose = false; f.loudT = 0; f.quakeT = this.t + R.again; if (far) this.fire('walkaway');
     const go = (k, rep) => { const thin = Math.min(1, R.packedQuake / Math.max(1, this.near(x, y, r).length)); this.paid.tremor++; if (this.view) this.fx.push({k: 'quake', x, y: y - z * .5, r, kw: 'tremor', echo: rep});
-      this.blow(() => this.near(x, y, r), q => k * dmg * (q === f ? R.quakeSelf : thin), {src, kw: 'tremor', t: this.M.quake, rep, on: (q, was) => { if (q === f || q.dead) return; if (loose) this.addCrack(q, 1, dmg * k * R.hand, {src, ready: true}); if (A.domino && was.tremor) this.later(.08, () => { if (!q.dead && this.quake(q)) this.fire('domino'); }); }}); };
+      this.blow(() => this.near(x, y, r), q => k * dmg * (q === f ? R.quakeSelf * (o.landed ? R.landed : 1) : thin), {src, kw: 'tremor', t: this.M.quake, rep, on: (q, was) => { if (q === f || q.dead) return; if (loose) this.addCrack(q, 1, dmg * k * R.hand, {src, ready: true}); if (A.domino && was.tremor) this.later(.08, () => { if (!q.dead && this.quake(q)) this.fire('domino'); }); }}); };
     go(1, false); if (A.rumble) this.later(.4, () => { this.fire('rumble'); go(.5, true); });
     if (A.shakyground) { this.fire('shakyground'); const near = this.zones.find(z => z.kind === 'shaky' && (z.x - x) ** 2 + (z.y - y) ** 2 < r * r * .5), d = dmg * .1 + this.pow * .12; if (near) { near.t = 0; near.d = Math.max(near.d, d); } else if (this.zones.length < 90) this.zone({x, y, r, d, life: 4, every: .5, kind: 'shaky', tick: z => { for (const q of this.near(z.x, z.y, z.r).slice()) if (!(q.air > 0)) this.hit(q, z.d, {src, kw: 'tremor'}); }}); }
     for (const fn of this.quakeHooks) fn(x, y, f);
