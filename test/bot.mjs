@@ -28,6 +28,7 @@ export function pick(w, plan) {
     if (x.type === 'rank') { v += 9 - Math.abs(3 - x.rank) * .2; if (plan.key && x.ab.def.home === plan.key) v += 2; if (plan.want && !plan.want.includes(x.id)) v -= 5; }
     if (x.type === 'fork') v += plan.forks?.[x.ab.id] === x.fork ? 10 : plan.key && [...(x.ab.def[x.fork].makes || []), ...(x.ab.def[x.fork].uses || [])].includes(plan.key) ? 5 : 0;
     if (x.type === 'augment') { v += plan.augs?.includes(x.id) ? 20 - plan.augs.indexOf(x.id) * .3 : 0; if (plan.key && AUG[x.id].keys.includes(plan.key)) v += 6; }
+    if (x.type === 'knack') v += 3; v += (x.tier || 0) * 1.2;
     if (x.type === 'body') v += ['might', 'reach', 'tempo'].includes(x.id) ? 3 : 1.5;
     if (plan.aim) { const go = id => { const u = ULT[id]; return w.aug[u.link] ? 9 : AUG[u.link].keys.every(k => w.keys.has(k) || k === x.def?.home) ? 5 : 0; }; if (x.type === 'new') v += go(x.id) + (x.starts ? w.abilities.filter(a => AUG[ULT[a.id].link].keys.includes(x.def.home)).length * 4 : 0); if (x.type === 'rank') v += ({held: 9, open: 5}[w.path(x.ab).state] || 0) * .7 + x.rank * .4; if (x.type === 'augment') v += w.fits(x.id).reduce((n, a) => n + 8 + a.rank, 0); }
     if (v > bv) { bv = v; bi = i; }
@@ -42,13 +43,14 @@ export function judge(w, plan = {}) {
   const c = w.choice, bonds = (d, o) => plan.deaf ? 0 : Math.min(8, scoreOf(bondsOf(w, d, o))), way = s => ({ready: 2.5, held: 1.6, open: .5, done: 4})[s] || 0, own = new Set(plan.want ? [...plan.want, w.H.first] : []), mine = id => !plan.want || own.has(id);
   const worth = (d, r, fork, o) => POWER[r] * (1 + .08 * bonds(d, {fork, ...o})) + way(w.path({id: d.id, rank: r}).state) * (.4 + .12 * r), has = a => a.ult ? 9 : worth(a.def, a.rank, a.fork), all = w.abilities.filter(a => !a.silent), sum = all.reduce((s, a) => s + Math.min(4, has(a)), 0);
   const left = Math.max(0, 1 - w.t / 900), free = w.abilities.length < 6, swap = (d, a) => worth(d, a.rank, null, {off: a}) - has(a) - .15 * a.rank, v = c.options.map(o => {
-    if (o.type === 'rank') return worth(o.ab.def, o.rank, o.ab.fork) - has(o.ab) + (mine(o.id) ? 0 : -9);
-    if (o.type === 'new') return mine(o.id) ? worth(o.def, o.rank || 1) + (w.abilities.length < (plan.few ?? 4) ? plan.eager ?? .3 : o.rank > 2 ? 0 : -3) : -9;
-    if (o.type === 'swap') return mine(o.id) && !plan.want ? Math.max(...w.spare().map(a => swap(o.def, a))) : -9;
-    if (o.type === 'drop') return swap(c.gives, o.ab);
+    if (o.type === 'rank') return worth(o.ab.def, o.rank, o.ab.fork) - has(o.ab) + POWER[o.rank] * (o.boost || 0) + (mine(o.id) ? 0 : -9);
+    if (o.type === 'new') return mine(o.id) ? worth(o.def, o.rank || 1) * (1 + (o.boost || 0)) + (w.abilities.length < (plan.few ?? 4) ? plan.eager ?? .3 : o.rank > 2 ? 0 : -3) : -9;
+    if (o.type === 'swap') return mine(o.id) && !plan.want ? Math.max(...w.spare().map(a => swap(o.def, a) + POWER[a.rank] * ((o.boost || 0) - (a.boost || 0)))) : -9;
+    if (o.type === 'drop') return swap(c.gives, o.ab) - POWER[o.ab.rank] * (o.ab.boost || 0);
+    if (o.type === 'knack') { const n = o.knack.v[o.tier] / 100, live = all.map(a => Math.min(4, has(a))), tag = o.knack.tag && all.reduce((s, a, i) => s + (w.T[a.id][o.knack.tag] ? live[i] : 0), 0), home = Math.max(...all.map(a => all.filter(b => b.def.home === a.def.home).length)); return ({underdog: n * .8, jack: n * w.keys.size * sum, onetrack: n * home * sum, trophies: n * 14 * left * sum, kickthem: n * .25 * sum, impression: n * .25 * sum, notdone: n * .2 * sum, thickofit: n * 4 * sum, grudge: n * .3 * sum})[o.id] ?? (tag ? n * tag : o.knack.key ? n * .2 * sum : .25 + .25 * o.tier); }
     if (o.type === 'fork') return (plan.forks?.[o.ab.id] === o.fork ? 5 : 0) + bonds(o.ab.def, {fork: o.fork}) * .1;
     if (o.type === 'augment') return w.fits(o.id).filter(a => mine(a.id)).reduce((n, a) => n + 2 + .5 * a.rank, 0) + (plan.augs?.includes(o.id) ? 3 : 0) + (plan.deaf ? 0 : .15 * scoreOf(augmentBonds(w, o.aug)));
-    if (o.type === 'body') return {might: .08, reach: .06, tempo: .05}[o.id] * sum * w.worth || .25;
+    if (o.type === 'body') return {might: .08, reach: .06, tempo: .05}[o.id] * sum * (o.n || w.worth) || .15 + .1 * (o.n || 1);
     return 0; });
   let b = 0; for (let i = 1; i < v.length; i++) if (v[i] + w.rnd() * .01 > v[b]) b = i; if (c.kind === 'ability' && v[b] < .4 && w.rerolls > 0) return void w.reroll(); w.choose(b);
 }

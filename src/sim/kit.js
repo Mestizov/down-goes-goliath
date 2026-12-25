@@ -25,14 +25,15 @@ export function installKit(W) {
     this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.night) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; }
     this.derive();
+    m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest();
     if (!this.keys.has('force')) this.force = 0;
-    for (const ab of this.abilities) { ab.s = this.numbers(ab.def, ab.rank, true, ab.ult); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; }
+    for (const ab of this.abilities) { ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0)); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; }
   };
-  P.numbers = function (def, rank, live, ult) {
+  P.numbers = function (def, rank, live, ult, boost = 0) {          // boost: extra damage from the rarity of its cards
     const s = {...def.base}, add = l => { for (const [k, v] of Object.entries(l)) s[k] = typeof v === 'string' ? s[k] + +v : s[k] * v; };
     for (const n of [2, 4, 5]) if (rank >= n) add(def['r' + n][1]); if (ult) add(def.ult.set);
     if (live && this.street) { const S = this.street, up = (rank - 1) / 4; if (s.dmg) s.dmg *= S.weak + (1 - S.weak) * up; if (s.cd) s.cd /= S.slow + (1 - S.slow) * up; }
-    if (live) { if (s.dmg) s.dmg *= this.mul.dmg; for (const k of AREA) if (s[k]) s[k] *= this.mul.area; }
+    if (live) { if (s.dmg) s.dmg *= this.mul.dmg * (1 + boost); for (const k of AREA) if (s[k]) s[k] *= this.mul.area; }
     return s;
   };
 
