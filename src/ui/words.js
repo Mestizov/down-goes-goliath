@@ -8,11 +8,14 @@ const FORMS = {crack: 'Cracks|Cracked|Cracking|Crack|Shatters|Shattered|Shatteri
 const WHO = {}, RES = {}; for (const k of KEYS) for (const f of FORMS[k].split('|')) WHO[f.replace('(?! Driver)', '')] = k; for (const h of Object.values(HEROES)) RES[h.id] = new RegExp('\\b(' + h.keys.map(k => FORMS[k]).join('|') + ')\\b', 'g');
 let RE = RES.talus; export const speak = id => { RE = RES[id] || RE; };
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-export const mark = s => esc(s).replace(RE, m => `<b class="k ${WHO[m]}">${m}</b>`);
+// *stars* in a text underline what changes a rule: at most one phrase a card, never plain numbers
+export const mark = s => esc(s).replace(RE, m => `<b class="k ${WHO[m]}">${m}</b>`).replace(/\*([^*]+)\*/g, '<u>$1</u>');
+// the same text without the stars, for places that show it bare
+export const plain = s => s.replaceAll('*', '');
 const num = v => typeof v !== 'number' ? v : Math.abs(v) >= 20 ? Math.round(v) : +v.toFixed(1);
 export const fill = (s, o) => mark(s.replace(/\{(\w+)\}/g, (m, k) => k in o ? num(o[k]) : m));
 // a text with the "with Launch" clauses that are awake: those whose keyword he has. `all` names every one of them, for the move list.
-export const told = (d, s, keys, all) => fill(d.text, s) + Object.entries(d.also || {}).filter(([k]) => all || keys.has(k)).map(([k, t]) => all ? ` <i>With ${KW[k].name}: ${fill(t, s)}</i>` : ' ' + fill(t, s)).join('');
+export const told = (d, s, keys, all) => fill(d.text, s) + Object.entries(d.also || {}).filter(([k]) => all || keys.has(k)).map(([k, t]) => all ? ` <i>With ${KW[k].name}: ${fill(t, s)}</i>` : ` <u>${fill(t, s)}</u>`).join('');
 const SIGN = { // one simple mark for each keyword
   crack: 'M13 2 7 11l5 2-4 9 10-12-5-2 4-6z', charge: 'M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 2-2 2-5 1-9z', launch: 'M12 2l8 9h-5v4H9v-4H4zM8 17h8v2H8zM9.500 20.500h5v1.500h-5z', tremor: 'M1 13l4-7 4 10 3-14 3 18 4-11 2 4h2v2h-3.500L19 13l-4.500 11-2.700-14L9.500 21 5 10l-2.500 5H1z', pile: 'M8 3h8v5H8zM3 9.500h8.500v5.500H3zM12.500 9.500H21v5.500h-8.500zM1 16.500h7v5H1zM9 16.500h6.500v5H9zM16.500 16.500H23v5h-6.500z', force: 'M12 1l11 11-11 11L1 12zm0 6l-5 5 5 5 5-5z',
   knife: 'M22 2L9.500 9.500 7 17l7.500-2.500zM6 15.500l2.500 2.500-5.500 4-1.500-1.500z', slash: 'M3 21C4 11 11 4 22 2 15 7 12 10 11 14c-2 1-5 3-8 7z', shadow: 'M7.500 1l2.500 5h4l2.500-5 .8 8.500 4.700 12.500-4-2-2.500 3-3.500-3-3.500 3-2.500-3-4 2L6.700 9.500zM9 9l2 1.600L8.800 11zm6 0l-2 1.600 2.200.4z', mark: 'M1.500 5.500L10.800 11.500 8.800 16.800 4.300 14.200ZM22.500 5.500L13.200 11.500 15.200 16.800 19.700 14.200Z', detonate: 'M12 0l2 7 6-4-3.500 6.500L24 12l-7.500 2.500L20 21l-6-4-2 7-2-7-6 4 3.500-6.500L0 12l7.500-2.500L4 3l6 4z'};
