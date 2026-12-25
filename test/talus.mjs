@@ -12,21 +12,21 @@ const lost = f => f.maxHp - f.hp, near = (a, b, q = .02) => Math.abs(a - b) <= M
 
 // ── the design itself
 test('all: 69 Augments, a Master for each keyword, three pairs that undo each other', ok => {
-  const mine = AUGMENTS.filter(a => !a.who); ok(mine.length === 69, mine.length + ' Augments'); ok(Object.keys(MASTER).length === 6, 'masters'); ok(Object.keys(FIGHT).length === 6, 'pairs'); ok(mine.filter(a => a.kind === 'change').every(a => a.cost), 'a card that changes everything has no cost');
+  const mine = AUGMENTS.filter(a => !a.who); ok(mine.length === 69, mine.length + ' Augments'); ok(Object.keys(MASTER).length === 6, 'masters'); ok(Object.keys(FIGHT).filter(id => !AUG[id].who).length === 6, 'pairs'); ok(mine.filter(a => a.kind === 'change').every(a => a.cost), 'a card that changes everything has no cost');
   for (const a of mine) ok(a.keys.length < 3 && a.text && !/undefined/.test(a.text), a.id); for (const a of ABILITIES.filter(a => !a.who)) { ok(a.tags.some(t => ['proj', 'melee', 'cleave'].includes(t)), a.id + ' has no way to hit'); ok(a.tags.includes('phys') !== a.tags.includes('shock'), a.id + ' needs one kind of damage'); ok(AUG[ULT[a.id].link].keys.length, a.id + ' has no partner'); } });
 
 // ── levels
 test('levels: on Normal about half bring cards, a rank or stat card counts twice, and no Augment is lost', ok => {
   const to = (n, o) => { const w = new World({seed: 7, ...o}), got = []; while (w.level < n) { w.addXp(w.xpNeed); while (w.pending.length) got.push(w.pending.shift().level); } return [w, got]; };
   const [, got] = to(44); ok(got.length === 23, got.length + ' screens by level 44'); ok(TALUS_LEVELS.every(l => got.includes(l)), 'an Augment level has no screen');
-  ok(to(44, {hard: true})[1].length === 43 && to(44, {hero: 'nightveil'})[1].length === 43, 'Hard and Nightveil have cards on every level');
+  ok(to(44, {hard: true})[1].length === 43 && to(44, {hero: 'nightveil', hard: true})[1].length === 43 && to(44, {hero: 'nightveil'})[1].length < 30, 'Hard has cards on every level, and Nightveil on Normal has not');
   const take = (rank, o = {}) => { const w = new World({seed: 7, ...o}), ab = w.abilities[0]; for (let i = 1; i < rank; i++) w.rankUp(ab, 'b'); w.abilities = [ab]; let c; for (let i = 0; i < 200 && !c; i++) { const q = w.abilityChoice({level: 8}); if (q.options.some(x => x.type === 'rank')) c = q; } w.choice = {...c, level: 8}; w.choose(c.options.findIndex(x => x.type === 'rank')); const asked = w.choice?.kind === 'fork'; if (asked) w.choose(1); return ab.rank + (asked ? ' forked ' : ' ') + (ab.fork || ''); };
   for (const [r, want] of [[1, '3 forked b'], [2, '4 forked b'], [3, '5 b'], [4, '5 b']]) ok(take(r) === want, `from rank ${r}: ${take(r)}`); ok(take(1, {hard: true}) === '2 ', 'Hard: ' + take(1, {hard: true}));
   const w = new World({seed: 7}), might = w.H.body.find(b => b.id === 'might'); for (const want of [2, 4, 6, 8, 8]) { w.choice = {options: [{type: 'body', id: 'might', body: might}]}; w.choose(0); ok(w.body.might === want, 'might ' + w.body.might); } });
 
 const kit = (...ids) => { const w = new World({seed: 7}); w.stepSpawner = () => {}; w.xpNeed = 1e12; w.abilities = []; w.recount(); for (const id of ids) w.gain(id); w.p.inv = 1e9; w.level = 10; return w; };
 test('Talus on Normal: low ranks are weaker and slower, the street is tougher, and three abilities at most are Unleashed', ok => {
-  const w = new World({seed: 7}), h = new World({seed: 7, hard: true}), S = w.street, d = w.abilities[0].def; ok(!h.street && !new World({seed: 7, hero: 'nightveil'}).street, 'Hard or Nightveil has it too');
+  const w = new World({seed: 7}), h = new World({seed: 7, hard: true}), S = w.street, d = w.abilities[0].def; ok(!h.street && !new World({seed: 7, hero: 'nightveil', hard: true}).street, 'Hard has it too');
   const n = (v, r) => v.numbers(d, r, true); ok(near(n(w, 1).dmg / n(h, 1).dmg, S.weak) && near(n(w, 5).dmg, n(h, 5).dmg), 'damage'); ok(near(n(h, 1).cd / n(w, 1).cd, S.slow) && near(n(w, 5).cd, n(h, 5).cd), 'pace');
   const at = (v, t, type = 'husk') => { v.t = t; return v.spawn(type, 500, 0).maxHp; }; ok(near(at(w, 0) * 1.6, at(h, 0)), 'the first foes'); ok(near(at(w, 120) * 1.6 / at(h, 120), S.early), 'early'); ok(near(at(w, 700) * 1.6 / at(h, 700), S.early * S.late), 'late'); ok(near(at(w, 900, 'goliath') * 1.6, at(h, 900, 'goliath')), 'Goliath');
   const k = kit('piledriver', 'clothesline', 'crater', 'rubble', 'beatdown'); k.path = a => ({state: a.ult ? 'done' : 'ready', link: AUG.badbones, u: {}}); for (let i = 0; i < 6; i++) k.chest({odds: [0, 0]}); ok(k.abilities.filter(a => a.ult).length === S.forms, k.abilities.filter(a => a.ult).length + ' Unleashed'); });

@@ -5,7 +5,7 @@ import {ULT, WAKES, path} from '../data/unleashed.js';
 // Level-ups, augments, chests. The odds never change during a run: no pity, no ramps.
 //   Owned abilities get the source's own check (30% on odd levels, 60% on even, rolled twice), then the rest is drawn from
 //   everything you could still take. A new ability of a keyword you have counts 1.6 times; a stat
-//   of Talus's counts what its twin in Vampire Survivors does (`rarity`, 100 = 1, as much as an ability), one of Nightveil's 0.2. What leads to an Unleashed form counts
+//   counts what its twin in Vampire Survivors does (`rarity`, 100 = 1, as much as an ability). What leads to an Unleashed form counts
 //   for more: twice for a link that one of his abilities needs and for an ability whose link he holds, one and a half times for an ability whose link he could still get.
 //
 // What CAN be offered opens up as he does. Nothing is ever offered that names a keyword he does not have, with one exception: an
@@ -16,8 +16,8 @@ import {ULT, WAKES, path} from '../data/unleashed.js';
 //   three keywords        no new ones turn up, so the rest of the run goes into making those three work together
 //   from outside          on Normal, once he has three keywords or six abilities, one screen in three holds an ability from outside the build. With a free slot it
 //                         comes at the rank most of his have; with none it takes the place, and the rank, of one he gives up
-//   stats                 Talus's from the first level-up, Nightveil's once he carries three abilities (heroes.js, `statsFrom`)
-export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, body: .2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: 1 / 3, strayMax: 3, strayAt: 2};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
+//   stats                 from the first level-up (heroes.js, `statsFrom`)
+export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, stat: 1, fit: 2, near: 1.5, wake: 5, outside: 1 / 3, strayMax: 3, strayAt: 2};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
 export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
@@ -37,7 +37,7 @@ export function installOffers(W) {
     for (let i = 0; i < 2; i++) if (owned.length && this.rnd() < chance) add(as(this.rnd.pick(owned)));
     const pool = owned.map(a => [as(a), 1]);
     if (free) for (const d of this.H.abilities) if (!held.has(d.id) && this.open(d)) pool.push([this.fresh(d), (this.keys.has(d.home) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.night ? d.makes : [])])).state] || 1)]);
-    if (this.abilities.length >= this.H.statsFrom) for (const b of this.H.body) if ((this.body[b.id] || 0) < b.max) pool.push([{type: 'body', id: b.id, body: b}, this.night ? ODDS.body : ODDS.stat * b.rarity / 100]);
+    if (this.abilities.length >= this.H.statsFrom) for (const b of this.H.body) if ((this.body[b.id] || 0) < b.max) pool.push([{type: 'body', id: b.id, body: b}, ODDS.stat * b.rarity / 100]);
     while (out.length < most) { const left = pool.filter(([o]) => !used.has(o.id)); if (!left.length) break; let s = 0; for (const [, w] of left) s += w; let r = this.rnd() * s; for (const [o, w] of left) { r -= w; if (r <= 0) { add(o); break; } } }
     if (other) out.push(other); if (!out.length) out.push({type: 'rest', id: 'rest'});
     return {kind: 'ability', options: out};
@@ -46,12 +46,14 @@ export function installOffers(W) {
   // what a level-up would otherwise not offer him any more: abilities of a fourth keyword, or any at all once his six slots are taken
   P.outside = function () {
     if (!this.street || this.abilities.length < this.H.opening) return []; const full = this.abilities.length >= SLOTS; if (full && !this.spare().length) return [];
-    return this.H.abilities.filter(d => !this.abilities.some(a => a.id === d.id) && !this.banned.has(d.id) && d.needs.every(k => this.keys.has(k)) && (full || !this.open(d)));
+    return this.H.abilities.filter(d => !this.abilities.some(a => a.id === d.id) && !this.banned.has(d.id) && d.needs.every(k => this.keys.has(k)) && (full ? this.spareFor(d).length > 0 : !this.open(d)));
   };
   P.stray = function (d) { const l = this.abilities.map(a => a.rank).sort((a, b) => b - a); return {...this.fresh(d), type: this.abilities.length >= SLOTS ? 'swap' : 'new', outside: true, rank: Math.min(ODDS.strayMax, l[Math.min(ODDS.strayAt, l.length - 1)])}; };
   // the abilities he could give up: not his fists, and nothing that is Unleashed
   P.spare = function () { return this.abilities.filter(a => a.id !== this.H.first && !a.ult && !a.silent && !a.twice); };
-  P.swapChoice = function (o, back) { return {kind: 'swap', gives: o.def, back, level: back.level, options: this.spare().map(a => ({type: 'drop', id: a.id, ab: a}))}; };
+  // Nightveil: nor the only one that Marks, while anything he keeps or takes Detonates them
+  P.spareFor = function (d) { const all = this.abilities.filter(b => !b.silent), dets = d.needs.includes('mark') || this.keys.has('detonate'); return this.spare().filter(a => !this.night || !dets || a.def.makes.every(k => k !== 'mark') || d.makes.includes('mark') || all.some(b => b !== a && b.def.makes.includes('mark'))); };
+  P.swapChoice = function (o, back) { return {kind: 'swap', gives: o.def, back, level: back.level, options: this.spareFor(o.def).map(a => ({type: 'drop', id: a.id, ab: a}))}; };
   // what stops working without it: Augments, other abilities, and the keywords that go with it
   P.without = function (a, d) {
     const all = this.abilities, on = () => this.augs.filter(id => this.works(AUG[id])), was = on(), keys = this.keys, had = all.filter(b => b !== a && this.sound(b)); this.abilities = all.filter(b => b !== a); if (d) this.abilities.push({id: d.id, def: d, rank: a.rank, fork: null, st: {}}); this.derive();
@@ -63,6 +65,7 @@ export function installOffers(W) {
   P.open = function (d) {
     if (this.banned.has(d.id)) return false;
     if (this.abilities.length < this.H.opening && !d.first) return false;
+    if (this.night) return d.needs.every(k => this.keys.has(k)) && new Set([...this.keys, ...d.makes]).size <= this.H.keywords;          // two of Nightveil's bring two keywords at once
     return d.needs.every(k => this.keys.has(k)) && (this.keys.has(d.home) || this.keys.size < this.H.keywords);
   };
   // One Fist can silence the only ability that made a keyword. Whatever was living off that keyword is not offered again.
@@ -93,10 +96,10 @@ export function installOffers(W) {
   P.barred = function (id) { return this.banned.has(id) || AUG[id].kind === 'master' || !!FIGHT[id] && !!this.aug[FIGHT[id]] || !!AUG[id].burst && !!this.aug.holditin; };
   P.eligibleAugments = function () { return this.H.augments.filter(a => !this.aug[a.id] && !this.barred(a.id) && (this.works(a) || this.wakes(a))); };
   // a card he cannot use yet is still worth having if it Unleashes something he carries
-  P.wakes = function (a) { return !!WAKES[a.id] && a.keys.every(k => this.keys.has(k)) && this.fits(a.id).length > 0; };
+  P.wakes = function (a) { return !!WAKES[a.id] && (!this.night || this.nightWorks(a)) && a.keys.every(k => this.keys.has(k)) && this.fits(a.id).length > 0; };
   P.works = function (a) {
     const A = this.aug, T = this.tset, have = !!A[a.id], spares = this.keys.size <= this.H.keywords; if (!a.keys.every(k => this.keys.has(k) || !have && k === a.feeds && spares)) return false;
-    if (this.night) return !((a.id === 'pyre' || a.id === 'chainreaction') && !A.fuse && !A.massgrave && !A.hollowreckoning && !this.abilities.some(b => ['blackout', 'hollowcloak', 'grapple'].includes(b.id) || b.id === 'deathmark' && b.fork !== 'a'));          // with Grudge, Death Mark never Detonates anything
+    if (this.night) return this.nightWorks(a);
     if (a.burst && A.holditin) return false; const live = f => this.abilities.some(b => !b.silent && f(this.T[b.id]));
     if (a.id === 'throwstreet') return live(t => t.street) || this.abilities.some(b => !b.silent && b.def.home === 'crack' && this.T[b.id].melee); if (a.id === 'blunt') return have || live(t => t.proj);
     if (a.id === 'onetwo' && !this.abilities.some(b => !b.silent && b.id !== 'piledriver' && this.T[b.id].melee)) return false;
