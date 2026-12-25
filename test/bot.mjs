@@ -2,6 +2,7 @@ import {World} from '../src/sim/world.js';
 import {BY_ID} from '../src/data/abilities.js';
 import {AUG} from '../src/data/augments.js';
 import {ULT, WAKES} from '../src/data/unleashed.js';
+import {bondsOf, augmentBonds, scoreOf} from '../src/sim/bonds.js';
 // A player made of simple rules: keep moving, away from bodies, toward gems and gifts, out of the marks on the ground.
 export function steer(w, st) {
   const p = w.p; let bx = 0, by = 0, best = -1e9; st.a ??= 0; const list = w.grid.circle(p.x, p.y, 330, []);
@@ -33,6 +34,23 @@ export function pick(w, plan) {
   });
   if (plan.want && c.kind === 'ability' && bv < 1 && w.rerolls > 0) { w.reroll(); return; }
   w.choose(bi);
+}
+// A player who weighs every card by what it is worth right now, and reads the "With your build" line. With plan.want he has written down his abilities
+// before the run and takes no others: the two of them together say what adapting is worth. plan.deaf: he does not read the line
+const POWER = [0, .2, .46, .85, 1.8, 3.2];
+export function judge(w, plan = {}) {
+  const c = w.choice, bonds = (d, o) => plan.deaf ? 0 : Math.min(8, scoreOf(bondsOf(w, d, o))), way = s => ({ready: 2.5, held: 1.6, open: .5, done: 4})[s] || 0, own = new Set(plan.want ? [...plan.want, w.H.first] : []), mine = id => !plan.want || own.has(id);
+  const worth = (d, r, fork, o) => POWER[r] * (1 + .08 * bonds(d, {fork, ...o})) + way(w.path({id: d.id, rank: r}).state) * (.4 + .12 * r), has = a => a.ult ? 9 : worth(a.def, a.rank, a.fork), all = w.abilities.filter(a => !a.silent), sum = all.reduce((s, a) => s + Math.min(4, has(a)), 0);
+  const left = Math.max(0, 1 - w.t / 900), free = w.abilities.length < 6, swap = (d, a) => worth(d, a.rank, null, {off: a}) - has(a) - .15 * a.rank, v = c.options.map(o => {
+    if (o.type === 'rank') return worth(o.ab.def, o.rank, o.ab.fork) - has(o.ab) + (mine(o.id) ? 0 : -9);
+    if (o.type === 'new') return mine(o.id) ? worth(o.def, o.rank || 1) + (w.abilities.length < (plan.few ?? 4) ? plan.eager ?? .3 : o.rank > 2 ? 0 : -3) : -9;
+    if (o.type === 'swap') return mine(o.id) && !plan.want ? Math.max(...w.spare().map(a => swap(o.def, a))) : -9;
+    if (o.type === 'drop') return swap(c.gives, o.ab);
+    if (o.type === 'fork') return (plan.forks?.[o.ab.id] === o.fork ? 5 : 0) + bonds(o.ab.def, {fork: o.fork}) * .1;
+    if (o.type === 'augment') return w.fits(o.id).filter(a => mine(a.id)).reduce((n, a) => n + 2 + .5 * a.rank, 0) + (plan.augs?.includes(o.id) ? 3 : 0) + (plan.deaf ? 0 : .15 * scoreOf(augmentBonds(w, o.aug)));
+    if (o.type === 'body') return {might: .08, reach: .06, tempo: .05}[o.id] * sum * w.worth || .25;
+    return 0; });
+  let b = 0; for (let i = 1; i < v.length; i++) if (v[i] + w.rnd() * .01 > v[b]) b = i; if (c.kind === 'ability' && v[b] < .4 && w.rerolls > 0) return void w.reroll(); w.choose(b);
 }
 // react: how many steps he takes to notice something. 6 at 60 a second is far better than a person; 45 is a slow one
 export function play({seed = 1, plan = {}, until = 1200, each, god = false, hard = false, dt = 1 / 60, react = 6, hero = 'talus', w: given} = {}) {

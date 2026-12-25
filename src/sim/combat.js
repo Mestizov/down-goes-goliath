@@ -23,7 +23,8 @@ export function installCombat(W) {
     if (A.tunnelvision && t.cleave) { t.cleave = false; t.tunnel = true; }
     return this.tint(t);
   };
-  P.retag = function () { this.T = {}; for (const a of this.abilities) if (a.def.tags) this.T[a.id] = this.tagsFor(a.def, a.fork); this.M = {}; for (const [k, l] of Object.entries(MOMENTS)) this.M[k] = this.tag(...l); };
+  P.retag = function () { this.T = {}; for (const a of [...this.gone || [], ...this.abilities])          // what he gave up may still have a blow on its way
+    if (a.def.tags) this.T[a.id] = this.tagsFor(a.def, a.fork); this.M = {}; for (const [k, l] of Object.entries(MOMENTS)) this.M[k] = this.tag(...l); };
   // what a card or a Burst does by itself: it grows with his level, so it stays worth having
   Object.defineProperty(P, 'pow', {get() { return (9 + 1.5 * this.level) * this.mul.dmg; }});
   P.isUp = f => f.air > 0 && !f.fly;          // in the air. A Line Drive is a Projectile: it is not
