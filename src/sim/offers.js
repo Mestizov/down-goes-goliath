@@ -29,7 +29,7 @@ export function installOffers(W) {
   P.abilityChoice = function (q) {
     const out = [], used = new Set(), add = o => { if (o && !used.has(o.id)) { used.add(o.id); out.push(o); } };
     const owned = this.abilities.filter(a => a.rank < RANKS && this.sound(a)), held = new Set(this.abilities.map(a => a.id)), free = this.abilities.length < SLOTS;
-    const as = a => ({type: 'rank', id: a.id, ab: a, rank: a.rank + 1});
+    const as = a => ({type: 'rank', id: a.id, ab: a, rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + this.worth)});
     const chance = q.level % 2 ? ODDS.ownedOdd : ODDS.ownedEven;
     for (let i = 0; i < 2; i++) if (owned.length && this.rnd() < chance) add(as(this.rnd.pick(owned)));
     const pool = owned.map(a => [as(a), 1]);
@@ -98,7 +98,8 @@ export function installOffers(W) {
   // No new keyword can come once he has three, or once this ability has taken the last slot. An ability that cannot rank up any more never gets there either.
   P.path = function (a, keys = this.keys) { const full = keys.size >= this.H.keywords || this.abilities.length + (this.abilities.some(b => b.id === a.id) ? 0 : 1) >= SLOTS, p = path(a.id, a.rank, keys, this.aug, a.ult && (a.with || ULT[a.id].link), id => !this.barred(id), full); if (a.def && !a.ult && a.rank < RANKS && !this.sound(a)) p.state = 'never'; return p; };
   P.fits = function (link) { return (WAKES[link] || []).map(id => this.abilities.find(a => { if (a.id !== id || a.silent || a.ult) return false; const p = this.path(a); return !p.got && p.state !== 'never'; })).filter(Boolean); };
-  P.ripe = function () { return this.abilities.filter(a => !a.silent && !a.ult && this.path(a).state === 'ready'); };
+  P.full = function () { return this.abilities.filter(a => a.ult).length >= (this.street?.forms ?? SLOTS); };          // he has Unleashed all he may
+  P.ripe = function () { return this.full() ? [] : this.abilities.filter(a => !a.silent && !a.ult && this.path(a).state === 'ready'); };
   // Goliath carries nothing: once he is here, only a chest already on the street can still do it
   P.chestLeft = function () { return !this.over && (!this.finale || this.items.some(i => i.kind === 'chest') || this.pending.some(q => q.kind === 'chest')); };
   P.ready = function () { return this.chestLeft() ? this.ripe() : []; };
@@ -120,9 +121,9 @@ export function installOffers(W) {
   P.choose = function (i) {
     const c = this.choice, o = c?.options[i]; if (!o) return false; this.choice = null; this.p.inv = Math.max(this.p.inv, .8);
     if (o.type === 'new') this.gain(o.id);
-    else if (o.type === 'rank') { if (o.ab.rank === 2) { this.choice = this.forkChoice(o.ab); this.choice.level = c.level; } else this.rankUp(o.ab); }
-    else if (o.type === 'fork') { o.ab.wait = false; this.rankUp(o.ab, o.fork); }
-    else if (o.type === 'body') { this.body[o.id] = (this.body[o.id] || 0) + 1; this.bodyApplied([o]); this.recount(); }
+    else if (o.type === 'rank') { while (o.ab.rank < o.rank && o.ab.rank !== 2) this.rankUp(o.ab); if (o.ab.rank < o.rank) { this.choice = this.forkChoice(o.ab); this.choice.level = c.level; this.choice.to = o.rank; } }          // to: a card worth two ranks goes on after the fork
+    else if (o.type === 'fork') { o.ab.wait = false; this.rankUp(o.ab, o.fork); while (o.ab.rank < c.to) this.rankUp(o.ab); }
+    else if (o.type === 'body') { for (let i = 0; i < this.worth && (this.body[o.id] || 0) < o.body.max; i++) { this.body[o.id] = (this.body[o.id] || 0) + 1; this.bodyApplied([o]); } this.recount(); }
     else if (o.type === 'augment') this.takeAugment(o.id);
     else if (o.type === 'fist') { if (o.step) this.silence(o.ab); else o.ab.twice = true; this.recount(); if (o.step < 2) this.choice = this.fistChoice(o.step + 1); }
     else if (o.type === 'rest') this.heal(30);

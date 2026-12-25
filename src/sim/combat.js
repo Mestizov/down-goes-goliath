@@ -32,6 +32,7 @@ export function installCombat(W) {
   P.hit = function (f, dmg, o = {}) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
     if (f.rootT > 0 && f.pinned) dmg *= 1.35;
+    if (o.src && !f.final && this.street?.form > 1 && this.abilities.some(a => a.ult && a.id === o.src)) dmg *= this.street.form;
     if (this.night) dmg = this.nightIn(f, dmg, o);
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;

@@ -6,15 +6,15 @@ import {KW} from './keywords.js';
 // hold everybody's, and this says whose is whose.
 //   keywords   how many different ones a run may hold      opening   how many abilities before the rest of the deck opens up
 //   statsFrom  how many abilities before a level-up offers stats
-//   screens    the levels that bring a card screen (none given: all of them). On Normal every other level is a quiet one: no screen, he just grows by
-//   grow       dmg, a share of his damage, and hp. Hard has a screen on every level
+//   screens    the levels that bring a card screen (none given: all of them). On Normal every other level is a quiet one: no screen
+//              (world.js, STREET, says what makes up for it). Hard has a screen on every level
 //   levels     the levels that bring an Augment             words     how the screens talk about this character
 const own = who => {
   const abilities = ABILITIES.filter(a => (a.who || 'talus') === who), keys = Object.keys(KW).filter(k => (KW[k].who || 'talus') === who);
   return {abilities, keys, augments: AUGMENTS.filter(a => (a.who || 'talus') === who), forms: abilities.map(a => a.id).filter(id => ULT[id])};
 };
 export const HEROES = {
-  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), grow: {dmg: .06, hp: 4}, body: BODY, boon: 'Augment', boons: 'Augments', words: {
+  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: BODY, boon: 'Augment', boons: 'Augments', words: {
     line: 'Fifteen minutes, thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',
