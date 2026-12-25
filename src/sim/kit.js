@@ -21,7 +21,7 @@ export function installKit(W) {
   // everything derived from what you hold: live numbers, tags, what your kit can make and spend
   P.recount = function () {
     const b = this.body, m = this.mul;
-    m.dmg = 1 + .08 * (b.might || 0) + (this.grown ? this.H.grow.dmg * this.grown : 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = 1 + .053 * (b.tempo || 0); m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
+    m.dmg = 1 + .08 * (b.might || 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = 1 + .053 * (b.tempo || 0); m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
     this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.night) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; }
     this.derive();
@@ -31,6 +31,7 @@ export function installKit(W) {
   P.numbers = function (def, rank, live, ult) {
     const s = {...def.base}, add = l => { for (const [k, v] of Object.entries(l)) s[k] = typeof v === 'string' ? s[k] + +v : s[k] * v; };
     for (const n of [2, 4, 5]) if (rank >= n) add(def['r' + n][1]); if (ult) add(def.ult.set);
+    if (live && this.street) { const S = this.street, up = (rank - 1) / 4; if (s.dmg) s.dmg *= S.weak + (1 - S.weak) * up; if (s.cd) s.cd /= S.slow + (1 - S.slow) * up; }
     if (live) { if (s.dmg) s.dmg *= this.mul.dmg; for (const k of AREA) if (s[k]) s[k] *= this.mul.area; }
     return s;
   };

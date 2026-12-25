@@ -19,6 +19,12 @@ export const RUN = {length: 900, hp: 160, speed: 160, pickup: 70, iframe: .5, gr
 // They start at the source's pace and strength, and stay there for the first minutes. After that the street wakes up: by the last
 // minutes they walk a third faster and take two and a half times the punishment. (Ours: the source leaves this to its Curse stat.)
 const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+// Talus on Normal, so that good picks show from the first minutes: 2,000 simulated runs on 2026-12-25 tuned it to about 60% wins for a planned build and 20% for any card at all
+//   weak, slow   the damage and the pace of a rank 1 ability, as a share of what it has at rank 5. The ranks between climb evenly
+//   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
+//   early        how much more health the street has from 1:30 on            late   how much more on top of that, growing from 4:30 to 10:00
+//   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 2, form: 1.5, forms: 3};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2;
 
@@ -28,7 +34,7 @@ export class World {
     this.seed = seed; this.hard = hard; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
     this.p = {x: 0, y: 0, vx: 0, vy: 0, hp: RUN.hp, maxHp: RUN.hp, face: 0, side: 1, moving: false, inv: 0, guards: 0, air: 0, airT: 0, dead: false, walked: 0, anim: null, r: 15};
-    this.force = 0; this.kills = 0; this.level = 1; this.grown = 0; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
+    this.force = 0; this.kills = 0; this.level = 1; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
     this.abilities = []; this.aug = {}; this.augs = []; this.body = {}; this.res = Object.fromEntries(KEYS.map(k => [k, 0]));
     this.mul = {dmg: 1, area: 1, tempo: 1, speed: 1, magnet: 1, armor: 0, mend: 0};
     this.dealt = {}; this.bySrc = {}; this.fired = {}; this.raw = 0; this.lead = {k: 0, was: 0, dps: 0, sec: 12}; this.made = Object.fromEntries(KEYS.map(k => [k, 0])); this.paid = Object.fromEntries(KEYS.map(k => [k, 0]));
@@ -45,7 +51,8 @@ export class World {
   fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw}); }
 
   spawn(type, x, y, o = {}) {
-    const T = FOES[type], hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? 1.6 : 1) * (T.final ? 1 : tough(this.t));
+    const T = FOES[type]; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? 1.6 : 1) * (T.final ? 1 : tough(this.t)); const S = T.final ? null : this.street;
+    if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600));
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? 1.5 : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.night && !!T.armor, plated: !this.night && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
@@ -68,10 +75,11 @@ export class World {
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
   }
-  addXp(v) { this.xp += v * RUN.xp; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level); const quiet = this.quiet(this.level); if (quiet) this.growUp(); else this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level', quiet}); } }
-  // a level without a card screen: fewer choices, so each one counts, and he grows a little by himself instead
+  addXp(v) { this.xp += v * RUN.xp; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level); const quiet = this.quiet(this.level); if (!quiet) this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level', quiet}); } }
+  // a level without a card screen: fewer choices, so each one counts, and a card is worth more
   quiet(level) { return !this.hard && !!this.H.screens && !this.H.screens(level); }
-  growUp() { this.grown++; this.p.maxHp += this.H.grow.hp; this.heal(this.H.grow.hp); this.recount(); }
+  get street() { return !this.hard && this.hero === 'talus' ? STREET : null; }
+  get worth() { return this.street?.worth || 1; }          // how many ranks one card is worth
   heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {

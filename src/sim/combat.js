@@ -23,7 +23,8 @@ export function installCombat(W) {
     if (A.tunnelvision && t.cleave) { t.cleave = false; t.tunnel = true; }
     return this.tint(t);
   };
-  P.retag = function () { this.T = {}; for (const a of this.abilities) if (a.def.tags) this.T[a.id] = this.tagsFor(a.def, a.fork); this.M = {}; for (const [k, l] of Object.entries(MOMENTS)) this.M[k] = this.tag(...l); };
+  P.retag = function () { this.T = {}; for (const a of [...this.gone || [], ...this.abilities])          // what he gave up may still have a blow on its way
+    if (a.def.tags) this.T[a.id] = this.tagsFor(a.def, a.fork); this.M = {}; for (const [k, l] of Object.entries(MOMENTS)) this.M[k] = this.tag(...l); };
   // what a card or a Burst does by itself: it grows with his level, so it stays worth having
   Object.defineProperty(P, 'pow', {get() { return (9 + 1.5 * this.level) * this.mul.dmg; }});
   P.isUp = f => f.air > 0 && !f.fly;          // in the air. A Line Drive is a Projectile: it is not
@@ -32,6 +33,7 @@ export function installCombat(W) {
   P.hit = function (f, dmg, o = {}) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
     if (f.rootT > 0 && f.pinned) dmg *= 1.35;
+    if (o.src && !f.final && this.street?.form > 1 && this.abilities.some(a => a.ult && a.id === o.src)) dmg *= this.street.form;
     if (this.night) dmg = this.nightIn(f, dmg, o);
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
