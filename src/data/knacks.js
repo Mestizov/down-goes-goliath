@@ -10,7 +10,7 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 export const DEAL = {kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5]};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
-//   tag   he must have an ability with this tag      key   he must have this keyword      many   how many abilities he must have
+//   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
 const N = (id, name, text, v, o) => ({id, name, text, v, ...o});
 export const KNACKS = [
   N('underdog', 'Underdog', 'Your lowest-ranked ability does {v}% more damage.', [50, 75, 100, 160], {many: 3}),
@@ -41,4 +41,22 @@ export const KNACKS = [
   N('packedin', 'Packed In', 'When you Crush your Pile, it takes {v}% more damage.', [15, 23, 35, 55], {key: 'pile'}),
   N('shortfuse', 'Short Fuse', 'Your Force bar fills {v}% faster.', [15, 25, 40, 70], {key: 'force'}),
 ];
-export const KNACK = Object.fromEntries(KNACKS.map(k => [k.id, k]));
+// Nightveil's: the ones above that do not lean on Talus's tags and keywords, and nine more. For Nightveil "Attack" is a kind of ability, so the shared ones say it another way.
+// Left out because a Boon does the same: First Impression (Opening Move), Jack of All Trades (Many Faces).
+const same = (id, o) => ({...KNACKS.find(k => k.id === id), ...o});
+const OWN = [
+  N('steadyhand', 'Steady Hand', 'Your Attacks do {v}% more damage.', [8, 12, 18, 30], {type: 'blade'}),
+  N('homework', 'Homework', 'Your Traps do {v}% more damage.', [12, 18, 28, 45], {type: 'trap'}),
+  N('sharpcorners', 'Sharp Corners', 'Your Defenses do {v}% more damage.', [15, 23, 35, 55], {type: 'cover'}),
+  N('whetstone', 'Whetstone', 'Your keen Knives do {v}% more damage.', [15, 23, 35, 55], {key: 'knife'}),
+  N('widestance', 'Wide Stance', 'Your Slashes do {v}% more damage.', [10, 15, 23, 38], {key: 'slash'}),
+  N('badcompany', 'Bad Company', 'Everything your Shadows do hits {v}% harder.', [12, 18, 28, 45], {key: 'shadow'}),
+  N('coldcase', 'Cold Case', 'Your Marks do {v}% more damage when their time is up, or when the Marked foe dies.', [20, 30, 45, 75], {key: 'mark'}),
+  N('loudgoodbye', 'Loud Goodbye', 'Your Detonations do {v}% more damage.', [12, 18, 28, 45], {key: 'detonate'}),
+  N('streetlight', 'Out of the Streetlight', 'You do {v}% more damage while no foe is close to you.', [12, 18, 28, 45]),
+];
+export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abilities do {v}% more damage for each ability you have of your most common keyword. Only the first sign on a card counts.'}),
+  same('kickthem', {text: 'You do {v}% more damage to foes under 30% health.'}), same('notdone', {text: 'While you are under half health, you do {v}% more damage.'}),
+  same('thickofit', {text: 'You do {v}% more damage for each foe close to you, up to 10 foes.'}), same('grudge', {name: 'Old Scores'}),          // Grudge is what one side of Death Mark is called
+  ...['trophies', 'elbowroom', 'bigeater', 'goodwork', 'breather', 'oneround', 'quickstudy', 'goodeye'].map(id => same(id)), ...OWN];
+export const KNACK = Object.fromEntries([...KNACKS, ...OWN].map(k => [k.id, k]));

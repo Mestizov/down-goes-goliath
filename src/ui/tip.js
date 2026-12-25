@@ -1,20 +1,20 @@
 import {KW, mark, sign, esc, speak} from './words.js';
-import {makersOf, abilityTip} from './cards.js';
+import {makersOf, abilityTip, bonusOf} from './cards.js';
 // A small box beside what you point at: what a coloured word means and which of his attacks do it, or what an ability he carries does. With a mouse: point at the word, its sign or its chip. With a finger: hold it
 // for a moment on a card, where a tap would take the card, or tap it anywhere else. The texts are in keywords.js, `terms`.
 // fight() is the run on screen, or nothing on the title.
 const HOLD = 350, GAP = 9, EDGE = 8;
 export function installTips(root, box, fight) {
   const el = document.createElement('div'); el.className = 'tip on-dark'; el.hidden = true; el.setAttribute('role', 'tooltip'); box.append(el);
-  let at = null, timer = 0, held = false; const word = e => e.target.closest?.('.k,.sign,.chip') || e.target.closest?.('.icon[data-ab]:not(.pic .icon)');
+  let at = null, timer = 0, held = false; const word = e => e.target.closest?.('.k,.sign,.chip') || e.target.closest?.('.kws [data-kw]') || e.target.closest?.('.icon[data-ab]:not(.pic .icon)') || e.target.closest?.('.pips');
   const hide = () => { clearTimeout(timer); at = null; el.hidden = true; };
   const show = t => {
-    if (t === at) return; const w = fight(), k = [...t.classList].find(c => KW[c]); let html = ''; if (w) speak(w.hero);
+    if (t === at) return; const w = fight(), k = t.dataset.kw || t.closest('[data-kw]')?.dataset.kw || [...t.classList].find(c => KW[c]); let html = ''; if (w) speak(w.hero);
     if (t.dataset.ab) html = w ? abilityTip(w, t.dataset.ab) : '';
     else if (k) {
       const d = KW[k], said = t.textContent.trim(), term = t.matches('.k') && Object.keys(d.terms || {}).find(n => said.startsWith(n)) || d.name, mine = w ? makersOf(w, k) : '';
-      html = `<h4>${sign(k)} ${term}${term === d.name ? '' : ` <small>${d.name} keyword</small>`}</h4><p>${mark(d.terms?.[term] || d.short)}</p>${mine ? `<p class="mine">Your ${d.name}: ${esc(mine)}</p>` : ''}`;
-    }
+      html = `<h4>${sign(k)} ${term}${term === d.name ? '' : ` <small>${d.name} keyword</small>`}</h4><p>${mark(d.terms?.[term] || d.short)}</p>${mine ? `<p class="mine">Your ${d.name}: ${esc(mine)}</p>` : ''}${w ? bonusOf(w, k) : ''}`;
+    } else if (t.matches('.pips')) html = `<h4>Ranks</h4><p>Each diamond is a rank, up to 5. Filled ones you have.${t.querySelector('.new') ? ' The blinking ones are what this card gives you.' : ''} They say nothing about how rare a card is.</p>`;
     if (!html) return hide(); at = t; el.innerHTML = html; el.hidden = false;
     const r = t.getBoundingClientRect(), b = box.getBoundingClientRect(), wide = el.offsetWidth, h = el.offsetHeight, over = r.top - b.top - h - GAP;
     el.style.left = Math.max(EDGE, Math.min(b.width - wide - EDGE, r.left - b.left + r.width / 2 - wide / 2)) + 'px'; el.style.top = (over >= EDGE ? over : Math.min(b.height - h - EDGE, r.bottom - b.top + GAP)) + 'px';
