@@ -52,7 +52,7 @@ function way(w, o, out) {
 const brings = (w, d) => w.night ? d.makes.filter(k => !w.keys.has(k)) : [d.home];
 const LABEL = {link: 'Links two keywords', deep: 'Changes a rule', tag: 'Works on a tag', change: 'Changes everything', master: 'Master: one per run'};
 const costOf = (w, a) => a.costBare && !w.keys.has('force') ? a.costBare : a.cost, pair = a => `<div class="pair">${[...a.keys.map(k => sign(k)), ...(a.tags || []).map(t => `<i>${TAGS[t].name}</i>`)].join('') || '<s>◆</s>'}</div>`;
-const saying = (a, keys) => [a.text, ...Object.entries(a.also || {}).filter(([k]) => !keys || keys.has(k)).map(([, t]) => t)].join(' ');
+const saying = (a, keys) => [a.text, ...Object.entries(a.also || {}).filter(([k]) => !keys || keys.has(k)).map(([, t]) => `*${t}*`)].join(' ');
 // the middle and the foot of an Augment's card: what it does, what it costs, what stops working, and what in this build it works on
 function augment(w, o) {
   const a = o.aug, gone = a.kind === 'change' ? w.loses(a) : [], cost = costOf(w, a), need = a.need?.map(t => t.replace('ab:', '')) || [], own = w.abilities.filter(b => !b.silent && (need.length ? need.every(t => w.T[b.id][t]) : a.keys.length && keysOf(b.def, b.fork, w.keys).some(k => a.keys.includes(k)))), turned = a.kind === 'change' ? w.turns(a) : [], k = a.keys[0], n = !w.night && k && a.kind !== 'master' && !w.mastered() ? (w.belong[k] || 0) + 1 : 0;
