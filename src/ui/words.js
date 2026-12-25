@@ -2,10 +2,10 @@ import {KW, KEYS, TYPES, TAGS, RESONANCE} from '../data/keywords.js';
 import {BY_ID} from '../data/abilities.js';
 import {HEROES} from '../data/heroes.js';
 // Turning rules into card text: live numbers filled in, keywords marked, keyword signs drawn.
-const FORMS = {crack: 'Cracks|Cracked|Cracking|Crack|Shatters|Shattered|Shattering|Shatter', charge: 'Charges|Charged|Charge|Overloads|Overloaded|Overload', launch: 'Launches|Launched|Launch|Crashes|Crash', tremor: 'Tremors|Tremor|Quakes|Quake', pile: 'Piles|Piled|Pile|Crushes|Crush', force: 'Force|Bursts|Burst|Guards|Guard',
+const FORMS = {crack: 'Cracks|Cracked|Cracking|Crack|Shatters|Shattered|Shattering|Shatter', charge: 'Charges|Charged|Charge|Overloads|Overloaded|Overload', launch: 'Launches|Launched|Launch|Crashes|Crash', tremor: 'Tremors|Tremor|Quakes|Quake', pile: 'Piles|Piled|Pile(?! Driver)|Crushes|Crush', force: 'Force|Bursts|Burst|Guards|Guard',
   knife: 'Knives|Knife', slash: 'Slashes|Slashed|Slashing|Slash', shadow: 'Shadows|Shadow', mark: 'Marks|Marked|Mark', detonate: 'Detonates|Detonated|Detonating|Detonations|Detonation|Detonate'};
 // Each character has words of their own, so only the words of the one on screen are coloured. speak() says who that is; every screen calls it first.
-const WHO = {}, RES = {}; for (const k of KEYS) for (const f of FORMS[k].split('|')) WHO[f] = k; for (const h of Object.values(HEROES)) RES[h.id] = new RegExp('\\b(' + h.keys.map(k => FORMS[k]).join('|') + ')\\b', 'g');
+const WHO = {}, RES = {}; for (const k of KEYS) for (const f of FORMS[k].split('|')) WHO[f.replace('(?! Driver)', '')] = k; for (const h of Object.values(HEROES)) RES[h.id] = new RegExp('\\b(' + h.keys.map(k => FORMS[k]).join('|') + ')\\b', 'g');
 let RE = RES.talus; export const speak = id => { RE = RES[id] || RE; };
 export const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 export const mark = s => esc(s).replace(RE, m => `<b class="k ${WHO[m]}">${m}</b>`);
