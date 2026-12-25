@@ -19,6 +19,7 @@ export class Hud {
   // nothing is said while cards are up, and what they covered at once is said again afterwards
   tell(w) {
     const now = performance.now(); if (w.choice || w.over) { const l = this.last; this.last = null; if (l && now - l.at < 1500) { l.sound = null; this.wait.unshift(l); this.q.toasts.replaceChildren(); this.busy = 0; } return; }
+    if (w.litter.length && !this.was.litter) { this.was.litter = true; this.news('Waste Nothing', 'Walk over the chunks on the ground to throw them.'); }
     while (this.wait.length && now > this.busy) { const n = this.wait.shift(); if (n.of && state(w, n.of) !== 'is-ready') continue; n.at = now; this.last = n; this.toast(n.big, n.small, n.of ? 'news gold' : 'news'); if (n.sound) this.onNews?.(n.sound); }
   }
   // what has just come together since the last look: a keyword at 2 or 4, an ability that only needs a chest now

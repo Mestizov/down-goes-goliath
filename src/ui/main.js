@@ -54,7 +54,7 @@ addEventListener('pointermove', e => { if (!drag || e.pointerId !== drag.id) ret
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (drag && e.pointerId === drag.id) { drag = null; $('#stick').hidden = true; } });
 
 // ── screens
-const noTip = installTips(screen, game);
+const noTip = installTips(screen, game, () => w);
 const show = (html, m) => { noTip(); screen.innerHTML = html; mode = m; };
 const clear = () => { noTip(); screen.innerHTML = ''; mode = ''; back = null; };
 function title() {

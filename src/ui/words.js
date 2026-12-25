@@ -23,7 +23,7 @@ export const nameOf = a => a.ult ? a.def.ult.name : a.def.name;
 export const chip = k => `<span class="chip ${k}">${sign(k)}${KW[k].name}</span>`;
 // one sheet of icons for each character: Talus's is 6 by 5, Nightveil's 4 by 3
 const AT = {}, COLS = {talus: [6, 5], nightveil: [4, 3]}; for (const h of Object.values(HEROES)) h.abilities.forEach((a, i) => AT[a.id] = [i, h.id]);
-export const icon = (id, cls = '') => { const [i, who] = AT[id], [c, r] = COLS[who]; return `<span class="icon ${who === 'talus' ? '' : who} ${cls}" style="background-position:${i % c * 100 / (c - 1)}% ${Math.floor(i / c) * 100 / (r - 1)}%"></span>`; };
+export const icon = (id, cls = '') => { const [i, who] = AT[id], [c, r] = COLS[who]; return `<span data-ab="${id}" class="icon ${who === 'talus' ? '' : who} ${cls}" style="background-position:${i % c * 100 / (c - 1)}% ${Math.floor(i / c) * 100 / (r - 1)}%"></span>`; };
 export const pips = (n, next, max = 5) => `<span class="pips" aria-label="Rank ${n} of ${max}">${Array.from({length: max}, (_, i) => `<i class="${i < n ? 'on' : i < (next || 0) ? 'new' : ''}"></i>`).join('')}</span>`;
 export const typeName = d => TYPES[d.type];
 // the tags of an attack, in words: 'Melee, Cleave, Physical'. `t` is a list of them, or the set the fight uses
