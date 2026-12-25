@@ -2,6 +2,7 @@
 //   node tools/playtest.mjs [runs] [normal]         100 runs by each player on Hard: three to four minutes on four cores
 //   node tools/playtest.mjs 100 --against HEAD~3    the same again on an older version, side by side
 //   node tools/playtest.mjs --seeds 1000 100        from seed 1000: fresh runs, to check a change that was tuned on others
+//   node tools/playtest.mjs --only blind 200       one of the two players
 //   node tools/playtest.mjs logs.json               the same page for real runs, from "Copy run logs" on the end screen
 // Two players (test/bot.mjs): blind takes any card at all, planner ranks his cards up and builds toward Unleashed forms. Both look four times a second, about as a person does.
 // Runs are kept in .playtest/ under a fingerprint of the game's code, so a version is never played twice on the same seeds.
@@ -58,7 +59,7 @@ function page(groups) {
 }
 function verdict(groups, hard, tag = '') {
   const rows = GOALS.filter(g => !!g.hard === hard && groups[g.who + tag]?.length); if (!rows.length) return; console.log('\nGoals');
-  for (const g of rows) { const [what, f, show] = MEASURES[g.what], R = groups[g.who + tag], v = f(R), ok = v != null && v >= (g.min ?? -Infinity) && v <= (g.max ?? Infinity), plain = x => show(x, []).replace(' ±0', ''); line(`${ok ? 'met   ' : 'MISSED'} ${g.who}: ${what.toLowerCase()}`, [show(v, R), 'wanted ' + (g.min == null ? 'at most ' + plain(g.max) : g.max == null ? 'at least ' + plain(g.min) : plain(g.min) + ' to ' + plain(g.max))]); }
+  for (const g of rows) { const [what, f, show] = MEASURES[g.what], R = groups[g.who + tag], v = f(R), ok = v != null && v >= (g.min ?? -Infinity) && v <= (g.max ?? Infinity), plain = x => g.what === 'wins' ? pc(x) : show(x); line(`${ok ? 'met   ' : 'MISSED'} ${g.who}: ${what.toLowerCase()}`, [show(v, R), 'wanted ' + (g.min == null ? 'at most ' + plain(g.max) : g.max == null ? 'at least ' + plain(g.min) : plain(g.min) + ' to ' + plain(g.max))]); }
 }
 
 // ---- many runs at once, and none of them twice ----
@@ -81,12 +82,12 @@ async function runs(jobs) {
 
 if (process.argv[2] === 'worker') { process.on('message', j => play(j).then(r => process.send(r), e => process.send({error: e.stack}))); process.send(null); }
 else {
-  const args = process.argv.slice(2), take = k => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; }, ref = take('--against'), first = +(take('--seeds') || 1), log = args.find(a => a.endsWith('.json'));
+  const args = process.argv.slice(2), take = k => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; }, ref = take('--against'), first = +(take('--seeds') || 1), only = take('--only'), log = args.find(a => a.endsWith('.json'));
   if (log) { const R = [JSON.parse(fs.readFileSync(log, 'utf8'))].flat().filter(r => r.hero === 'talus').map(real).map(digest); page({'real runs': R}); }
   else {
     const n = +(args.find(a => /^\d+$/.test(a)) || 100), hard = !args.includes('normal'), jobs = [], roots = [['', ROOT]]; if (ref) roots.unshift([' before', older(ref)]);
-    for (let s = first; s < first + n; s++) for (const who of ['planner', 'blind']) for (const [tag, root] of roots) jobs.push({root, seed: s, who, hard, tag});
-    const R = await runs(jobs), groups = {}; for (const who of ['planner', 'blind']) for (const [tag] of roots) groups[who + tag] = R.filter(r => r.who === who && r.tag === tag);
+    const WHO = only ? [only] : ['planner', 'blind']; for (let s = first; s < first + n; s++) for (const who of WHO) for (const [tag, root] of roots) jobs.push({root, seed: s, who, hard, tag});
+    const R = await runs(jobs), groups = {}; for (const who of WHO) for (const [tag] of roots) groups[who + tag] = R.filter(r => r.who === who && r.tag === tag);
     console.log(`Talus on ${hard ? 'Hard' : 'Normal'}, seeds ${first} to ${first + n - 1}\n`); page(groups); verdict(groups, hard);
   }
 }
