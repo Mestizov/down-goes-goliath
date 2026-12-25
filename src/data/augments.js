@@ -14,7 +14,7 @@ export const AUGMENTS = [
   // ── cards that change everything
   C('throwstreet', 'Throw the Street', 'change', ['crack'], ['melee', 'proj'], 'Pile Driver, Crater and Beatdown *throw slabs of street from a distance* instead of hitting up close. They count as Projectiles, not Melee.', {cost: 'Melee Augments stop working on them, they no longer fill your Force, and Pile Driver hits 30% softer.', costBare: 'Melee Augments stop working on them, and Pile Driver hits 30% softer.'}),
   C('linedrive', 'Line Drive', 'change', ['launch'], ['proj'], 'When you Launch a foe, it *flies into the thickest crowd nearby and Crashes there*, instead of going up. It counts as a Projectile.', {cost: 'No foe is ever up in the air, so cards about foes in the air stop working.'}),
-  C('blunt', 'Blunt Instrument', 'change', [], ['proj', 'melee', 'cleave'], 'Abilities that throw something *swing it around you instead, and hit everyone close to you*. They count as Melee and Cleave, not Projectile.', {cost: 'They cannot reach foes far away, and Projectile Augments stop working on them.'}),
+  C('blunt', 'Blunt Instrument', 'change', [], ['proj', 'melee', 'cleave'], 'Your Projectile abilities no longer throw anything. *They swing it around you instead, and hit every foe close to you.* They count as Melee and Cleave, not Projectile.', {cost: 'They cannot reach foes far away, and Projectile Augments stop working on them.'}),
   C('tunnelvision', 'Tunnel Vision', 'change', [], ['cleave'], 'Your Cleave abilities *hit one foe instead of many*: the toughest one in reach, for double damage.', {need: ['ab:cleave'], cost: 'They no longer count as Cleave, and you clear crowds much more slowly.'}),
   C('thunderhands', 'Thunder Hands', 'change', [], ['phys', 'shock'], '*All your Physical damage becomes Shock*, so armor does not block it.', {need: ['phys'], cost: 'Those hits do 25% less damage, and Bad Bones and Can Opener stop working.'}),
   C('bareknuckles', 'Bare Knuckles', 'change', [], ['shock', 'phys'], '*All your Shock damage becomes Physical*, and hits 20% harder.', {need: ['shock'], cost: 'Armor blocks 60% of it, and Live Wire, Ringing Ears and Carry Through stop working.'}),
@@ -25,7 +25,7 @@ export const AUGMENTS = [
   C('rollingstone', 'Rolling Stone', 'change', ['pile'], ['cleave', 'phys'], 'Your Pile *becomes a ball of foes that rolls after you*. It hurts every foe it rolls over and adds them to your Pile.', {cost: 'Hitting one foe no longer Crushes the rest, and the ball rolls past bosses without picking them up.'}),
   C('mountain', 'Mountain', 'change', ['force'], [], '*You take half damage from every hit*, and your Force bar fills twice as fast.', {cost: 'You walk a third slower.'}),
   C('holditin', 'Hold It In', 'change', ['force'], [], '*The fuller your Force bar, the harder your attacks hit*, up to double damage. What your attacks set off is not stronger.', {cost: 'You never Burst, and you are no longer offered cards about your Burst.'}),
-  C('onefist', 'One Fist', 'change', [], [], 'Pick one ability. *It always goes off twice.*', {cost: 'Pick two others. They stop working for good.'}),
+  C('onefist', 'One Fist', 'change', [], [], 'Pick one of your abilities. *Every time that ability goes off, it goes off twice.*', {cost: 'Then pick two of your other abilities. They stop working for the rest of the run.'}),
 
   // ── Crack
   C('sorespot', 'Sore Spot', 'deep', ['crack'], [], 'Each time a foe Shatters, *its next Shatter needs one Crack less*, down to 2.'),
@@ -51,7 +51,7 @@ export const AUGMENTS = [
   // ── Tremor
   C('domino', 'Domino', 'deep', ['tremor'], [], 'When a Quake hits another foe that has a Tremor, *that foe Quakes too*.'),
   C('onetoomany', 'One Too Many', 'deep', ['tremor'], [], 'When a foe that has a Tremor gets a new one, *it Quakes at once and then keeps the new Tremor*.'),
-  C('walkaway', 'Walk Away', 'deep', ['tremor'], [], 'When a foe Quakes far from you, *the Quake hits twice as hard*.'),
+  C('walkaway', 'Walk Away', 'deep', ['tremor'], [], 'When a foe Quakes far from you, about half a screen away or more, *that Quake hits twice as hard*.'),
   C('rumble', 'Rumble', 'deep', ['tremor'], [], 'Every Quake *happens again a moment later*, half as strong.'),
   C('wobblyknees', 'Wobbly Knees', 'deep', ['tremor'], [], 'A foe with a Tremor *walks at half speed until it Quakes*.'),
   // ── Pile
@@ -77,7 +77,7 @@ export const AUGMENTS = [
   C('returntosender', 'Return to Sender', 'tag', [], ['melee', 'proj'], 'Your Melee attacks *send enemy shots near you back at the foe that fired them*. Those count as your own Projectiles.', {need: ['melee'], shots: true}),
   C('unsteady', 'Unsteady', 'tag', ['tremor'], ['cleave'], 'Every 3 seconds, your Cleave attacks *leave a Tremor in every foe they hit*. Cleaves hurt half as much, except Quakes.', {need: ['ab:cleave'], feeds: 'tremor'}),
   C('packedhouse', 'Packed House', 'tag', [], ['cleave'], 'When a Cleave hits 8 or more foes, *it goes off a second time in the same place*. At most once every 3 seconds.', {need: ['cleave']}),
-  C('standback', 'Stand Back', 'tag', [], ['cleave'], 'Everyone a Cleave hits *is pushed away from you*.', {need: ['cleave'], also: {pile: 'Your Pile stays where it is.'}}),
+  C('standback', 'Stand Back', 'tag', [], ['cleave'], 'Every foe hit by one of your Cleave attacks *is pushed away from you*.', {need: ['cleave'], also: {pile: 'Your Pile stays where it is.'}}),
   // ── Physical and Shock
   C('badbones', 'Bad Bones', 'tag', ['crack'], ['phys'], 'Every Physical hit *gives the foe 1 Crack*, but does a third less damage.', {need: ['phys'], feeds: 'crack'}),
   C('canopener', 'Can Opener', 'tag', [], ['phys', 'cleave'], 'Your third Physical hit on an Armored foe *breaks its armor for good*, and hurts everyone around it.', {need: ['phys'], armored: true}),

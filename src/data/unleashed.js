@@ -12,41 +12,41 @@ import {ULT as NIGHT} from './nightveil.js';
 //   set   its numbers on top of rank 5, written like a rank: '+2' adds, 1.5 multiplies
 export const ULT = {
   // Crack
-  piledriver: {link: 'livewound', any: 'crack', name: 'Jackhammer', text: '*Every blow is the big one*: both fists, 40% wider', by: {charge: 'and each leaves 2 Charge', tremor: 'and each leaves a Tremor', pile: 'and each sweeps whoever it hits into your Pile', force: 'and each fills 4 more Force'}, set: {r: 1.4, wave: 1.4}},
+  piledriver: {link: 'livewound', any: 'crack', name: 'Jackhammer', text: '*Every punch uses both fists*, not only the third, and reaches 40% wider', by: {charge: 'and each leaves 2 Charge', tremor: 'and each leaves a Tremor', pile: 'and each sweeps whoever it hits into your Pile', force: 'and each fills 4 more Force'}, set: {r: 1.4, wave: 1.4}},
   crater: {link: 'carom', name: 'Ground Zero', text: 'The blast is 50% wider and *Launches everyone it does not kill*.', set: {r: 1.5, dmg: 1.3}},
-  faultline: {link: 'shakenloose', name: 'Every Which Way', text: 'The street *splits in six directions at once*, and every split leaves Tremors.', set: {dmg: 1.4}},
-  rubble: {link: 'packedtight', name: 'Avalanche', text: 'He throws the whole wall: a fan of bigger stones that *sweeps everyone it hits into your Pile*.', set: {n: '+4', pierce: '+4', dmg: 1.7}},
+  faultline: {link: 'shakenloose', name: 'Every Which Way', text: 'The street *splits in six directions at once*, and every foe on a split gets a Tremor.', set: {dmg: 1.4}},
+  rubble: {link: 'packedtight', name: 'Avalanche', text: 'You throw bigger stones, in a fan, 4 more at a time. *Every foe they hit is Piled*.', set: {n: '+4', pierce: '+4', dmg: 1.7}},
   beatdown: {link: 'stressfracture', name: 'Free-for-All', text: 'Four more punches, and *every one hits everybody around its target too*. Each Shatter fills 4 more Force.', set: {blows: '+4', range: 1.2}},
   // Charge
-  overdrive: {link: 'rumble', name: 'Full Throttle', text: '*His arms never go out.* The waves are 60% wider and leave Tremors.', set: {w: 1.6}},
+  overdrive: {link: 'rumble', name: 'Full Throttle', text: '*It never ends: you keep throwing waves.* They are 60% wider, and give every foe they hit a Tremor.', set: {w: 1.6}},
   liveground: {link: 'comet', name: 'Eruption', text: 'Every patch is 40% wider and *erupts once a second*, Launching whoever stands on it.', set: {r: 1.4, dmg: 1.2}},
-  roar: {link: 'whitehot', name: 'Loudest Man Alive', text: 'The roar carries twice as far, and anyone in it *who was already burning with 6 Charge or more Overloads*.', set: {r: 2}},
+  roar: {link: 'whitehot', name: 'Loudest Man Alive', text: 'The roar reaches twice as far. *A foe it hits that already had 6 Charge or more Overloads*.', set: {r: 2}},
   flashpoint: {link: 'livewound', name: 'Chain Reaction', text: '*Goes off three times in a row*, each wider than the last, and every Overload leaves 2 Cracks.', set: {}},
   debris: {link: 'livepile', name: 'Scrapstorm', text: 'Twice the chunks, bigger and further out. *Whoever they touch is swept into your Pile.*', set: {n: 2, r: 1.4, orbit: 1.3, dmg: 1.4}},
   // Launch
-  thunderclap: {link: 'secondwind', name: 'Standing Ovation', text: '*Three claps, one after another, all the way round him*, 30% further. Each fills Force.', set: {r: 1.3, throw: 1.4, dmg: 1.2}},
-  skyvault: {link: 'hardlanding', name: 'Touchdown', text: 'Lands 60% wider, and *a ring rolls out from it that leaves a Tremor in everyone it passes*.', set: {r: 1.6}},
+  thunderclap: {link: 'secondwind', name: 'Standing Ovation', text: '*Three claps, one after another, all the way around you*, 30% further. Each one fills some of your Force bar.', set: {r: 1.3, throw: 1.4, dmg: 1.2}},
+  skyvault: {link: 'hardlanding', name: 'Touchdown', text: 'You land 60% wider, and *a ring spreads out from where you land. Every foe it passes gets a Tremor*.', set: {r: 1.6}},
   skyhook: {link: 'heave', name: 'Going Up', text: 'Each uppercut *takes everyone around the target up as well*, and they come down in your Pile.', set: {range: 1.3, dmg: 1.2}},
   upheaval: {link: 'cascade', name: 'Roadworks', text: '*Three times as many slabs*, 20% wider, all over the street. Each leaves 2 Cracks.', set: {n: 3, r: 1.2}},
-  swat: {link: 'comet', name: 'No-Fly Zone', text: 'Nobody stays up. *He throws a dozen up himself*, swats three times as many, 30% wider, and each blow leaves 4 Charge.', set: {n: 3, r: 1.3}},
+  swat: {link: 'comet', name: 'No-Fly Zone', text: 'If fewer than 10 foes are in the air, *you Launch 12 yourself*. You then hit three times as many foes, 30% wider, and each blow gives 4 Charge.', set: {n: 3, r: 1.3}},
   // Tremor
   groundpound: {link: 'shakenloose', name: 'Round Trip', text: 'The ring rolls out 60% further, *then comes all the way back*, and Cracks everyone it passes on the way home.', set: {r: 1.6}},
   hammerblow: {link: 'rollingthunder', name: 'Open Season', text: '*Six more blows, one after another*, each on the toughest foe not hit yet. Each fills 4 Force.', set: {n: '+6', r: 1.25}},
-  epicenter: {link: 'nextinline', name: 'Sinkhole', text: 'The hole *drags in everyone around it and heaps them into your Pile*. It hits twice as hard.', set: {dmg: 2, r: 1.2}},
-  pinball: {link: 'hardlanding', name: 'Multiball', text: 'Whoever it hits *goes flying as a ball of their own*, up to 6 a punch. Each is Launched out of it at the end.', set: {bounce: '+2', dmg: 1.9}},
-  earthquake: {link: 'wildfire', name: 'The Big One', text: 'It does not stop at one: *two more follow, a second apart*, at 30% strength. Each leaves 3 Charge on everyone in sight.', set: {cd: .8}},
+  epicenter: {link: 'nextinline', name: 'Sinkhole', text: 'Every pulse of the hole *drags in the foes around it and Piles them*. It hits twice as hard.', set: {dmg: 2, r: 1.2}},
+  pinball: {link: 'hardlanding', name: 'Multiball', text: 'Every foe that the flying foe hits *starts flying and bouncing too*, up to 6 for each punch. When one stops, it is Launched.', set: {bounce: '+2', dmg: 1.9}},
+  earthquake: {link: 'wildfire', name: 'The Big One', text: '*Two more earthquakes follow, a second apart*, at 30% strength. Each of the three gives every foe on screen 3 Charge.', set: {cd: .8}},
   // Pile
-  clothesline: {link: 'packedtight', name: 'Merry-Go-Round', text: '*He swings all the way round.* Everyone he catches takes 2 Cracks and joins your Pile.', set: {len: 1.1}},
-  undertow: {link: 'domino', name: 'Riptide', text: 'Hauls from 80% further and leaves Tremors, and *they all Quake the moment they arrive*.', set: {r: 1.8}},
-  ragdoll: {link: 'livepile', name: 'Wrecking Ball', text: 'What he swings *grows with every foe it hits*, up to twice the size and twice the damage, and leaves 1 Charge a hit.', set: {dur: 1.5}},
+  clothesline: {link: 'packedtight', name: 'Merry-Go-Round', text: '*You swing all the way around you.* Every foe you hit gets 2 Cracks and is Piled.', set: {len: 1.1}},
+  undertow: {link: 'domino', name: 'Riptide', text: 'Drags foes in from 80% further and gives each of them a Tremor. *When they reach you, they all Quake at once*.', set: {r: 1.8}},
+  ragdoll: {link: 'livepile', name: 'Wrecking Ball', text: 'The foe you swing *grows with every foe it hits*, up to twice the size and twice the damage. Each hit gives 1 Charge.', set: {dur: 1.5}},
   fastball: {link: 'deadlift', name: 'Batting Practice', text: '*Three rounds of throws, one after another*, each at wherever the crowd is thickest by then. Each round fills 6 Force.', set: {}},
-  breakapart: {link: 'heave', name: 'Human Fireworks', text: 'Everyone he tears loose is thrown up, and *bursts again where they land*, 40% wider. With nothing Piled he heaps up a full Pile first.', set: {r: 1.2, dmg: 1.3}},
+  breakapart: {link: 'heave', name: 'Human Fireworks', text: 'Every foe from your Pile is Launched after it explodes, and *explodes again where it lands*, 40% wider. If your Pile has fewer than 3 foes, more foes near you are Piled first.', set: {r: 1.2, dmg: 1.3}},
   // Force
-  flywheel: {link: 'backdraft', name: 'Twister', text: '*The spin never wears off*, and it is 50% wider. A touch leaves 1 Charge, and a foe with 6 or more Overloads.', set: {r: 1.5, dmg: 1.5}},
-  immovable: {link: 'rollingthunder', name: 'Unstoppable', text: '*He strikes every 2.5 seconds without being hit*, 50% wider, and leaves Tremors.', set: {r: 1.5}},
+  flywheel: {link: 'backdraft', name: 'Twister', text: '*You never stop spinning*, and the spin is 50% wider. Each hit gives 1 Charge. A burning foe with 6 Charge or more Overloads instead.', set: {r: 1.5, dmg: 1.5}},
+  immovable: {link: 'rollingthunder', name: 'Unstoppable', text: '*You also strike every 2.5 seconds without being hit.* Every strike is 50% wider, and gives each foe it hits a Tremor.', set: {r: 1.5}},
   haymaker: {link: 'personalspace', name: 'One Punch', text: 'It *goes through everything out to the edge of sight*, twice as wide, and Launches the whole line.', set: {len: 2.8, w: 2}},
-  payback: {link: 'stressfracture', name: 'Last Word', text: '*He hits back all the time, touched or not*, and always as if he were nearly dead. Each blow leaves 2 Cracks.', set: {r: 1.3, cd: .75}},
-  kineticburst: {link: 'deadlift', name: 'Critical Mass', text: 'Before every huge blast *he drags in everyone from twice as far*, and it is 40% wider.', set: {r: 1.4, dmg: 1.3}},
+  payback: {link: 'stressfracture', name: 'Last Word', text: '*You hit back all the time, even when nothing hurts you*, and always as hard as if you were almost dead. Each blow gives 2 Cracks.', set: {r: 1.3, cd: .75}},
+  kineticburst: {link: 'deadlift', name: 'Critical Mass', text: 'Just before every huge blast, *foes up to twice as far away are dragged to you*. The blast is 40% wider.', set: {r: 1.4, dmg: 1.3}},
 };
 Object.assign(ULT, NIGHT); for (const a of ABILITIES) a.ult = ULT[a.id];
 const LINKS = Object.values(AUG).filter(a => a.kind === 'link'), linksOf = u => u.any ? LINKS.filter(l => l.keys.includes(u.any)) : [AUG[u.link]];
