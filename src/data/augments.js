@@ -5,6 +5,7 @@ import {AUGMENTS as NIGHT, FIGHT as NIGHT_FIGHT} from './nightveil.js';
 //   tag     works on everything that is a Projectile, Melee, a Cleave, Physical or Shock, whatever it is
 //   master  the reward for four Augments of one keyword. One a run (6)
 // keys   the keywords it belongs to, first one first         tags   the other tags in its line of the design
+// tier   how rare it is, see RARE below
 // feeds  it puts this keyword on foes by itself, so it can also be how he gets that keyword
 // need   he must have something with each of these tags for it to do anything (offers.js, works). `stops`: a Projectile that stops at a foe
 const C = (id, name, kind, keys, tags, text, o) => ({id, name, kind, keys, tags, text, need: [], ...o});
@@ -94,6 +95,13 @@ export const AUGMENTS = [
   C('seeingred', 'Seeing Red', 'master', ['force'], [], '*Each Burst is 15% wider than the one before*, up to two and a half times as wide. It starts over when no foe has been near you for 5 seconds.', {burst: true}),
   ...NIGHT,
 ];
+// How rare each Augment is, one fixed rarity as a relic has (0 Common to 3 Legendary, `tier` on the card): the more it changes a run, the rarer. Cards that change a rule for the whole build are Rare or
+// Legendary, and so is what added most damage over 20 seconds against a full street, with against without it, in 12 random builds. Masters come by themselves. How much less often a rare one comes up is in DEAL.aug (knacks.js).
+const RARE = ['sorespot seeingstars toohot personalspace jugglingact onetoomany wobblyknees squeezein humanshield shorttemper secondwind handsup ricochet wastenothing outofmyway unsteady standback ringingears',
+  'cascade looseteeth packedtight shakenloose wildfire whitehot backdraft livewound livepile carom heavyweight comet hardlanding domino rumble heave stressfracture rollingthunder deadlift upyougo onetwo returntosender packedhouse canopener livewire',
+  'throwstreet linedrive blunt tunnelvision thunderhands bareknuckles stonebreaker meltdown raincheck walkaway deadweight sweepup badbones carrythrough',
+  'slowboil rollingstone mountain holditin onefist nextinline allfalldown nevercools everybodyup shakyground bigpile seeingred'];
+RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.id === id).tier = tier; });
 export const AUG = Object.fromEntries(AUGMENTS.map(a => [a.id, a]));
 export const MASTER = Object.fromEntries(AUGMENTS.filter(a => a.kind === 'master').map(a => [a.keys[0], a]));
 // Abilities come first. The first Augment waits until he carries a few of them, so there is something for it to change.

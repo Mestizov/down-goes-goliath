@@ -133,11 +133,12 @@ export function installOffers(W) {
     if (!have && (a.shots && this.t < SHOTS_FROM || a.armored && this.t < ARMOR_FROM)) return false;
     return a.need.every(t => T.has(t));
   };
-  P.show = function (a) { return {type: 'augment', id: a.id, aug: a, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
+  P.show = function (a) { return {type: 'augment', id: a.id, aug: a, tier: this.deal ? a.tier : undefined, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
   P.augmentChoice = function (q) {
     // Nightveil: while there is a free slot, one of the three opens a new keyword. The manifesto wants a way to turn in every offer, and it brings more Boons
     const l = this.night && this.abilities.length < SLOTS ? this.H.abilities.filter(d => d.first && !this.abilities.some(a => a.id === d.id) && this.open(d) && d.makes.some(k => !this.keys.has(k))) : [];
-    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.fits(a.id).length ? this.night ? ODDS.fit : ODDS.wake : 1; let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
+    // a rare Augment comes up less often (DEAL.aug), but never one that Unleashes something he carries
+    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.fits(a.id).length ? this.night ? ODDS.fit : ODDS.wake : this.deal?.aug?.[a.tier] ?? 1; let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
     let opens = false; while (out.length < 3 && l.length) { opens = true; out.push(this.fresh(l.splice(this.rnd.int(l.length), 1)[0])); }
     if (!out.length) return {...this.abilityChoice(q), gift: !!q.gift}; if (out.length < 3) for (const o of this.abilityChoice(q).options) if (out.length < 3 && o.type !== 'rest' && !out.some(p => p.id === o.id)) out.push(o);          // whatever is left of the screen is filled up
     return {kind: 'augment', gift: !!q.gift, options: out, opens};

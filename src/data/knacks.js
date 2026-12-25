@@ -7,8 +7,9 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 //   own, far   the odds of the four rarities, for what fits his build and for what comes from outside it
 //   luck    how much likelier Rare and Legendary get, each by its own share, with every screen that had neither. It starts again when one comes up
 //   ranks, start, boost, stat   what the four rarities are worth: ranks for an ability he has, the rank a fresh one starts at, extra damage for that ability, how many times a stat counts
+//   aug     how likely an Augment is to come up, by its own fixed rarity (augments.js, RARE)
 export const DEAL = {kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
-  ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5]};
+  ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
 //   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
 const N = (id, name, text, v, o) => ({id, name, text, v, ...o});
