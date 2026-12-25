@@ -7,6 +7,7 @@ const who = process.argv[2] || 'talus', H = HEROES[who], KEYS = H.keys, ABILITIE
 const words = h => bare(plain(h)), plain = h => h.replace(/<svg[^>]*?aria-label="([^"]*)"[\s\S]*?<\/svg>/g, ' $1 ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), bare = t => NAMES.reduce((s, n) => s.replaceAll(n, '').replaceAll(n.replaceAll("'", '&#39;'), ''), t);
 let masters = 0, forms = 0, could = 0, runs = 0, bad = 0, cards = 0, starts = 0, short = 0; const no = m => { if (bad++ < 12) console.log('  FAIL', m); }, seen = new Set(), took = new Set(), most = {};
 for (let seed = 1; seed <= 400; seed++) {
+  let far = 0;          // abilities he took from outside his build: each may bring a keyword more
   const w = new World({seed, hero: who}), wild = seed % 4 === 0;
   for (let level = 2; level <= 40; level++) {
     w.level = level; w.t = level * 24; const screens = [{kind: 'level', level}]; if (level % 3 === 0) screens.push({kind: 'chest', odds: [3, 10]}); if (level === 25 || level === 36) screens.push({kind: 'augment', gift: true}); let guard = 0;
@@ -18,9 +19,9 @@ for (let seed = 1; seed <= 400; seed++) {
       if (html.length !== c.options.length) no('cards missing at level ' + level);
       c.options.forEach((o, i) => {
         cards++; const text = w.augs.reduce((t, id) => t.replaceAll(AUG[id].name, ''), words(html[i])), name = o.type + ' ' + o.id + ' at level ' + level + ' with ' + [...keys]; seen.add(o.type === 'augment' ? 'aug ' + o.id : o.id);
-        const own = o.type === 'new' && o.starts ? o.def.home : o.type === 'fork' || o.type === 'augment' ? o.starts : o.type === 'rank' ? KEYS.find(k => !keys.has(k) && text.includes('New keyword: ' + k[0].toUpperCase() + k.slice(1))) : null; if (own) { starts++; if (!/New keyword/.test(text)) no(name + ' starts a keyword and does not say so'); if (o.type === 'new' && keys.size >= H.keywords || o.type === 'augment' && keys.size > H.keywords) no(name + ' is a fourth keyword'); }
+        const out = !!o.outside, own = (o.type === 'new' || o.type === 'swap') && o.starts ? o.def.home : o.type === 'fork' || o.type === 'augment' ? o.starts : o.type === 'rank' ? KEYS.find(k => !keys.has(k) && text.includes('New keyword: ' + k[0].toUpperCase() + k.slice(1))) : null; if (own) { starts++; if (!/new keyword/i.test(text)) no(name + ' starts a keyword and does not say so'); if (o.type === 'new' && !out && keys.size >= H.keywords || o.type === 'augment' && keys.size > H.keywords) no(name + ' is a fourth keyword'); }
         if (o.type === 'new' && o.starts) for (const k of o.def.makes) if (!keys.has(k) && k !== own && !text.slice(0, 60).toLowerCase().includes(k)) no(name + ' brings ' + k + ' and does not say so');
-        for (const k of KEYS) if (!keys.has(k) && k !== own && !(own && o.type === 'new' && o.def.makes.includes(k)) && FORMS[k].test(text)) no(name + ' names ' + k + ': ' + text.match(FORMS[k])[0]);
+        for (const k of KEYS) if (!keys.has(k) && k !== own && !(o.type === 'drop' && o.ab.def.home === k) && !(own && (o.type === 'new' || out) && o.def.makes.includes(k)) && FORMS[k].test(text)) no(name + ' names ' + k + ': ' + text.match(FORMS[k])[0]);
         if (o.type === 'new' && w.abilities.length < 3 && !o.def.first) no(name + ' is not a first ability');
         if (o.type === 'body' && w.abilities.length < H.statsFrom) no(name + ': a stat before ' + H.statsFrom + ' abilities');
         if ((o.type === 'new' || o.type === 'rank') && !/class="step/.test(html[i])) no(name + ' does not say how it is Unleashed'); if (/undefined|NaN|\{\w+\}/.test(html[i])) no(name + ' has a hole in its text');
@@ -30,8 +31,8 @@ for (let seed = 1; seed <= 400; seed++) {
       if (c.kind === 'master') { masters++; if (w.augs.some(id => AUG[id].kind === 'master')) no('a second Master was offered'); for (const o of c.options) if (w.augs.filter(id => AUG[id].keys[0] === o.aug.keys[0]).length < 4) no(o.id + ' was offered too soon'); }
       for (const a of w.abilities) if (w.path(a).state === 'shut' && w.abilities.length >= 6) no(a.id + ' waits for a keyword that cannot come');
       if (c.kind === 'augment' && c.options.length < 3) short++;
-      if (w.keys.size > H.keywords + (who === 'talus' ? 1 : 0)) no('too many keywords at level ' + level);
-      let i = w.rnd.int(c.options.length); if (!wild) { const n = c.options.findIndex(o => o.type === 'new'); if (n >= 0) i = n; } const o = c.options[i]; if (o.type === 'new') took.add(o.id); w.choose(i);
+      if (w.keys.size > H.keywords + (who === 'talus' ? 1 : 0) + far) no('too many keywords at level ' + level + ': ' + [...w.keys] + ' from ' + w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + a.with : '') + (a.silent ? '-' : '')) + ' | ' + w.augs + ' far ' + far);
+      let i = w.rnd.int(c.options.length); if (!wild) { const n = c.options.findIndex(o => o.type === 'new'); if (n >= 0) i = n; } const o = c.options[i]; if (o.type === 'new') took.add(o.id); if (o.outside && o.starts) far++; w.choose(i);
     }
     if (w.choice || screens.length) no('stuck at level ' + level); const list = words(buildHtml(w)); for (const k of KEYS) if (!w.keys.has(k) && !w.abilities.some(a => a.silent) && !w.augs.some(id => AUG[id].keys.includes(k)) && FORMS[k].test(list)) no('the pause list at level ' + level + ' names ' + k);
   }
