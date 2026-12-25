@@ -55,7 +55,7 @@ export const AUGMENTS = [
   C('rumble', 'Rumble', 'deep', ['tremor'], [], 'Every foe that Quakes does it again a moment later, half as hard.'),
   C('wobblyknees', 'Wobbly Knees', 'deep', ['tremor'], [], 'A foe with a Tremor walks at half speed until it Quakes.'),
   // ── Pile
-  C('nextinline', 'Next in Line', 'deep', ['pile'], [], 'When a foe in your Pile dies, the nearest foe outside is dragged in, up to 12 a second.'),
+  C('nextinline', 'Next in Line', 'deep', ['pile'], [], 'When a foe in your Pile dies, the farthest foe on screen is dragged in, up to 12 a second.'),
   C('squeezein', 'Squeeze In', 'deep', ['pile'], [], 'When a foe is dragged into your Pile, everyone in it gets hurt, once a second.'),
   C('deadweight', 'Dead Weight', 'deep', ['pile'], [], 'When a foe in your Pile dies, the rest get hurt. The bigger it was, the more.'),
   C('humanshield', 'Human Shield', 'deep', ['pile'], [], 'Your Pile stops enemy shots, and a foe in it takes the hit.', {shots: true}),
@@ -72,7 +72,7 @@ export const AUGMENTS = [
   C('sweepup', 'Sweep Up', 'tag', ['pile'], ['proj'], 'A foe outside your Pile that a Projectile hits is dragged into the Pile instead of hurt, as long as there is room.', {need: ['proj'], feeds: 'pile'}),
   C('wastenothing', 'Waste Nothing', 'tag', [], ['proj', 'phys'], 'Where a Projectile stops, it leaves a chunk of street for 3 seconds. Walk over it and you throw it. Chunks do not leave new chunks.', {need: ['proj']}),
   C('upyougo', 'Up You Go', 'tag', ['launch'], ['melee'], 'Every fifth Melee attack Launches everyone it hits instead of hurting them.', {need: ['melee'], feeds: 'launch'}),
-  C('onetwo', 'One-Two', 'tag', [], ['melee'], 'When a Melee attack hits only one foe, you hit it again at once.', {need: ['melee']}),
+  C('onetwo', 'One-Two', 'tag', [], ['melee'], 'When a Melee attack hits only one foe, you hit it again at once. Pile Driver does not count.', {need: ['melee']}),
   C('outofmyway', 'Out of My Way', 'tag', [], ['melee', 'proj', 'phys'], 'When a Melee attack kills a foe, its body flies into the next one.', {need: ['melee']}),
   C('returntosender', 'Return to Sender', 'tag', [], ['melee', 'proj'], 'When a Melee attack meets an enemy shot, the shot flies back as your own Projectile.', {need: ['melee'], shots: true}),
   C('unsteady', 'Unsteady', 'tag', ['tremor'], ['cleave'], 'A Cleave hurts half as much, but leaves a Tremor in every foe it hits. Quakes do not change.', {need: ['cleave'], feeds: 'tremor'}),
@@ -81,7 +81,7 @@ export const AUGMENTS = [
   // ── Physical and Shock
   C('badbones', 'Bad Bones', 'tag', ['crack'], ['phys'], 'A Physical hit hurts a third less, but gives the foe 1 Crack.', {need: ['phys'], feeds: 'crack'}),
   C('canopener', 'Can Opener', 'tag', [], ['phys', 'cleave'], 'Your third Physical hit on an Armored foe breaks its armor for good, and the pieces hit everyone around it.', {need: ['phys'], armored: true}),
-  C('livewire', 'Live Wire', 'tag', ['charge'], ['shock'], 'A Shock hit on a foe that is not burning gives it 2 Charge instead of hurting it.', {need: ['shock'], feeds: 'charge'}),
+  C('livewire', 'Live Wire', 'tag', ['charge'], ['shock'], 'A Shock attack on a foe that is not burning gives it 2 Charge instead of hurting it. What your attacks set off does not count.', {need: ['ab:shock'], feeds: 'charge'}),
   C('ringingears', 'Ringing Ears', 'tag', [], ['shock'], 'A foe hit by Shock cannot shoot or run for 1 second. Bosses for half as long.', {need: ['shock']}),
   C('carrythrough', 'Carry Through', 'tag', [], ['shock', 'cleave'], 'When a Shock hit lands on an Armored foe, the blow comes out the other side and hits everyone behind it.', {need: ['shock'], armored: true}),
 

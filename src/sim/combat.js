@@ -54,7 +54,7 @@ export function installCombat(W) {
     for (const f of list) if (!f.dead) this.strikeOne(f, deal(f), o);
     if (o.part) return n;
     if (t.melee) this.addForce(R.forceMelee);
-    if (t.melee && A.onetwo && n === 1 && !o.rep && !list[0].dead) { const f = list[0], d = deal(f); this.fire('onetwo'); this.later(.09, () => this.blow([f], d, {...o, at: null, rep: true, tuned: true, lift: false})); }
+    if (t.melee && A.onetwo && o.src !== 'piledriver' && n === 1 && !o.rep && !list[0].dead) { const f = list[0], d = deal(f); this.fire('onetwo'); this.later(.09, () => this.blow([f], d, {...o, at: null, rep: true, tuned: true, lift: false})); }
     if (t.cleave && A.packedhouse && n >= 8 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 3; this.fire('packedhouse'); const c = {x: 0, y: 0}; for (const f of list) { c.x += f.x / n; c.y += f.y / n; } this.later(.3, () => { this.boom('slam', c.x, c.y, 120, {small: true}); this.blow(target, dmg, {...o, at: null, rep: true}); }); }
     return n;
   };
@@ -64,7 +64,7 @@ export function installCombat(W) {
     if (A.holditin && !o.kw) d *= 1 + this.force / R.forceMax;          // his attacks, not what they set off: twice as hard at every step, a chain would never die out
     const full = d, leave = o.kw ? d * R.hand : d; let zero = !!o.lift || d <= 0, wired = false;
     if (A.sweepup && t.proj && !f.pile && !f.dead && this.room(f)) { this.pileAdd([f], {src}); this.fire('sweepup'); zero = true; }
-    if (A.livewire && t.shock && !was.burn) { wired = true; zero = true; this.fire('livewire'); }
+    if (A.livewire && t.shock && !o.kw && !was.burn) { wired = true; zero = true; this.fire('livewire'); }
     const shaken = A.unsteady && t.cleave && o.kw !== 'tremor'; if (shaken) d *= .5;
     if (A.badbones && t.phys) d *= 2 / 3;
     if (t.phys && f.armor) { if (!o.pierce) d *= R.armor; if (A.canopener && ++f.opened >= 3) this.openCan(f, src); }
@@ -95,6 +95,8 @@ export function installCombat(W) {
   P.flingBody = function (f, d, src) { const q = this.nearestFrom(f, 340, g => g !== f); if (!q) return; this.fire('outofmyway'); this.shoot({x: f.x, y: f.y, ang: Math.atan2(q.y - f.y, q.x - f.x), speed: 460, life: .8, r: 17, pierce: 1, src, kind: 'body', col: 'pile', art: f.art, size: f.size * f.T.scale, dmg: d * .8, t: this.tag('proj', 'phys')}); };
   P.nearestFrom = function (c, r, ok) { let b = null, bd = 1e12; for (const q of this.near(c.x, c.y, r)) { if (q.dead || ok && !ok(q)) continue; const d = d2(q, c); if (d < bd) { bd = d; b = q; } } return b; };
 
+  P.farthestSeen = function (c, ok) { let b = null, bd = 0; for (const q of this.near(c.x, c.y, 900)) { if (q.dead || !ok(q) || !this.inView(q)) continue; const d = d2(q, c); if (d > bd) { bd = d; b = q; } } return b; };
+
   // a card just did its work: counted for the pause list, and its name lights up beside the abilities
   P.fire = function (id) { this.fired[id] = (this.fired[id] || 0) + 1; };
   // at most n a second, with one second's worth in hand: for what a death sets off when it can bring the next death
@@ -111,7 +113,7 @@ export function installCombat(W) {
     if (f.pile) {
       const m = f.pile.m; this.unpile(f);
       if (A.deadweight && m.length) { this.fire('deadweight'); const d = f.maxHp * (f.boss ? R.bossPile : .25) * Math.min(1, R.pileMax / m.length), src = o.src; this.later(.04, () => { for (const q of m.slice()) this.hit(q, d, {src, kw: 'pile'}); }); }
-      if (A.nextinline && this.heap && this.ration('line', R.lineRate)) { const c = this.heap, q = this.nearestFrom(f, 420, q => !q.pile && !q.boss && !q.fixed && !q.held); if (q && this.pileAdd([q], {src: c.src})) this.fire('nextinline'); }
+      if (A.nextinline && this.heap && this.ration('line', R.lineRate)) { const c = this.heap, q = this.farthestSeen(f, q => !q.pile && !q.boss && !q.fixed && !q.held); if (q && this.pileAdd([q], {src: c.src})) this.fire('nextinline'); }
     }
     if (this.view) this.fx.push({k: 'die', x: f.x, y: f.y, r: f.r, art: f.art, big: f.boss, kw: o.kw, col: f.T.tint});
     this.drop(f);

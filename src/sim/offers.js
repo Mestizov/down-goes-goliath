@@ -77,6 +77,7 @@ export function installOffers(W) {
     if (this.night) return !((a.id === 'pyre' || a.id === 'chainreaction') && !A.fuse && !A.massgrave && !A.hollowreckoning && !this.abilities.some(b => ['blackout', 'hollowcloak', 'grapple'].includes(b.id) || b.id === 'deathmark' && b.fork !== 'a'));          // with Grudge, Death Mark never Detonates anything
     if (a.burst && A.holditin) return false; const live = f => this.abilities.some(b => !b.silent && f(this.T[b.id]));
     if (a.id === 'throwstreet') return live(t => t.street) || this.abilities.some(b => !b.silent && b.def.home === 'crack' && this.T[b.id].melee); if (a.id === 'blunt') return have || live(t => t.proj);
+    if (a.id === 'onetwo' && !this.abilities.some(b => !b.silent && b.id !== 'piledriver' && this.T[b.id].melee)) return false;
     if (a.id === 'onefist') return have || this.abilities.length >= 4; if (have && ['tunnelvision', 'thunderhands', 'bareknuckles'].includes(a.id)) return true;
     if (A.stonebreaker && (a.id === 'sorespot' || a.id === 'seeingstars') || A.linedrive && a.id === 'jugglingact') return false;          // nobody Shatters twice, or is ever in the air
     if (!have && (a.shots && this.t < SHOTS_FROM || a.armored && this.t < ARMOR_FROM)) return false;
