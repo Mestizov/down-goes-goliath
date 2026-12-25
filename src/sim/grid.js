@@ -1,4 +1,5 @@
 // A hash grid over the foes, rebuilt every step. Queries write into a reused list.
+import {len as dist} from './len.js';
 const C = 72, N = 64, M = N - 1;
 export class Grid {
   constructor() { this.head = new Int32Array(N * N).fill(-1); this.next = new Int32Array(2048); this.items = []; this.maxR = 0; }
@@ -23,7 +24,7 @@ export class Grid {
   }
   cone(x, y, ang, r, arc, out) {
     this.circle(x, y, r, out); if (arc >= 6.2) return out; let n = 0;
-    for (const f of out) { const dx = f.x - x, dy = f.y - y, d = Math.hypot(dx, dy) || 1; let a = Math.atan2(dy, dx) - ang; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) <= arc / 2 + Math.asin(Math.min(1, f.r / d))) out[n++] = f; }
+    for (const f of out) { const dx = f.x - x, dy = f.y - y, d = dist(dx, dy) || 1; let a = Math.atan2(dy, dx) - ang; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) <= arc / 2 + Math.asin(Math.min(1, f.r / d))) out[n++] = f; }
     out.length = n; return out;
   }
 }

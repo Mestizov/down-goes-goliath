@@ -3,3 +3,4 @@ node_modules/
 # the workshop the drawings were made in; the game does not need it
 tools/bake/
 tools/sheet/
+.playtest/

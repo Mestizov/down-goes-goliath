@@ -1,4 +1,5 @@
 import {R, MOMENTS} from '../data/keywords.js';
+import {len as dist} from './len.js';
 // The keyword engine. hit() is the only way a foe loses health. blow() is the only way Talus attacks: every punch, slab, landing foe, Quake and
 // Burst goes through it with its tags, so a card that works on a tag works on all of them. Nightveil uses hit() and the moving about, nothing else.
 //
@@ -192,7 +193,7 @@ export function installCombat(W) {
   P.drive = function (f, n, to) {
     if (!to) { const l = this.near(f.x, f.y, R.lineFar).slice(), tmp = []; let bn = 1; for (let i = 0; i < Math.min(12, l.length); i++) { const q = l[(this.rnd() * l.length) | 0]; if (q === f || d2(q, f) < 70 * 70) continue; const c = this.grid.circle(q.x, q.y, 70, tmp).length; if (c > bn) { bn = c; to = {x: q.x, y: q.y}; } } }
     if (!to) { const a = this.aim(f); to = {x: f.x + Math.cos(a) * 90, y: f.y + Math.sin(a) * 90}; } else if (!n) this.fire('linedrive');
-    const d = Math.hypot(to.x - f.x, to.y - f.y) || 1; f.fly = {n}; f.air = f.airT = Math.max(.12, d / R.lineSpeed); f.kx = (to.x - f.x) / f.airT; f.ky = (to.y - f.y) / f.airT; return true;
+    const d = dist(to.x - f.x, to.y - f.y) || 1; f.fly = {n}; f.air = f.airT = Math.max(.12, d / R.lineSpeed); f.kx = (to.x - f.x) / f.airT; f.ky = (to.y - f.y) / f.airT; return true;
   };
   P.crash = function (f, mul = 1) {
     const A = this.aug, x = f.x, y = f.y, src = f.crashSrc, fly = f.fly, burning = f.charge > 0, shaking = f.tremorT > 0; f.air = 0; f.z = 0; f.kx = f.ky = 0; f.bowl = 0; f.rain = false; f.fly = null; f.groundT = this.t + R.again; this.paid.launch++;
@@ -207,7 +208,7 @@ export function installCombat(W) {
     if (A.hardlanding && shaking && f.tremorAt !== this.t && this.quake(f, {died: f.dead, landed: true})) this.fire('hardlanding');
     if (!fly) return; const q = A.ricochet && !fly.n && this.nearestFrom(f, 340, q => q !== f && d2(q, f) > r * r);
     if (!q) { this.drop1(x, y); return; } this.fire('ricochet'); f.crashDmg = dmg / mul; if (!f.dead) { this.drive(f, 1, {x: q.x, y: q.y}); return; }
-    const d = Math.hypot(q.x - x, q.y - y); this.shoot({x, y, ang: Math.atan2(q.y - y, q.x - x), speed: R.lineSpeed, life: d / R.lineSpeed, r: 1, pierce: 999, src, kind: 'body', col: 'launch', art: f.art, size: f.size * f.T.scale, dmg: 0, clean: true, on() {}, end: h => { f.x = h.x; f.y = h.y; f.fly = {n: 1}; this.crash(f); }});          // dead, but still a body
+    const d = dist(q.x - x, q.y - y); this.shoot({x, y, ang: Math.atan2(q.y - y, q.x - x), speed: R.lineSpeed, life: d / R.lineSpeed, r: 1, pierce: 999, src, kind: 'body', col: 'launch', art: f.art, size: f.size * f.T.scale, dmg: 0, clean: true, on() {}, end: h => { f.x = h.x; f.y = h.y; f.fly = {n: 1}; this.crash(f); }});          // dead, but still a body
   };
 
   // ── Tremor
@@ -217,7 +218,7 @@ export function installCombat(W) {
   };
   P.quake = function (f, o = {}) {
     if (!(f.tremorT > 0) || !(o.died || f.dead) && f.quakeT > this.t) return false;
-    const A = this.aug, x = f.x, y = f.y, z = f.z, src = f.tremorSrc, r = R.quakeR * this.mul.area, loose = f.loose, loud = f.loudT > this.t ? f.loud : 1, far = A.walkaway && Math.hypot(x - this.p.x, y - this.p.y) > R.farAway;
+    const A = this.aug, x = f.x, y = f.y, z = f.z, src = f.tremorSrc, r = R.quakeR * this.mul.area, loose = f.loose, loud = f.loudT > this.t ? f.loud : 1, far = A.walkaway && dist(x - this.p.x, y - this.p.y) > R.farAway;
     const dmg = f.tremor * (o.mul || 1) * loud * (far ? 2 : 1); f.tremorT = 0; f.tremor = 0; f.loose = false; f.loudT = 0; f.quakeT = this.t + R.again; if (far) this.fire('walkaway');
     const go = (k, rep) => { const thin = Math.min(1, R.packedQuake / Math.max(1, this.near(x, y, r).length)); this.paid.tremor++; if (this.view) this.fx.push({k: 'quake', x, y: y - z * .5, r, kw: 'tremor', echo: rep});
       this.blow(() => this.near(x, y, r), q => k * dmg * (q === f ? R.quakeSelf * (o.landed ? R.landed : 1) : thin), {src, kw: 'tremor', t: this.M.quake, rep, on: (q, was) => { if (q === f || q.dead) return; if (loose) this.addCrack(q, 1, dmg * k * R.hand, {src, ready: true}); if (A.domino && was.tremor) this.later(.08, () => { if (!q.dead && this.quake(q)) this.fire('domino'); }); }}); };
@@ -247,12 +248,12 @@ export function installCombat(W) {
   P.stepPiles = function (dt) {
     const c = this.heap; if (!c) return; const b = c.boss; if (this.aug.rollingstone) return this.roll(c, dt); this.ball = null;
     if (b) { c.x = b.x; c.y = b.y; } else { let x = 0, y = 0; for (const f of c.m) { x += f.x; y += f.y; } c.x = x / c.m.length; c.y = y / c.m.length; }
-    for (const f of c.m) { if (f.boss || f.air > 0 || f.dragT > 0 || f.held) continue; const dx = c.x - f.x, dy = c.y - f.y, d = Math.hypot(dx, dy); if (d > 26 + Math.sqrt(c.m.length) * 12) { const v = R.pilePull * (b ? 3 : 1) * dt; f.x += dx / d * v; f.y += dy / d * v; } }
+    for (const f of c.m) { if (f.boss || f.air > 0 || f.dragT > 0 || f.held) continue; const dx = c.x - f.x, dy = c.y - f.y, d = dist(dx, dy); if (d > 26 + Math.sqrt(c.m.length) * 12) { const v = R.pilePull * (b ? 3 : 1) * dt; f.x += dx / d * v; f.y += dy / d * v; } }
   };
   // Rolling Stone: the Pile is a ball that rolls after him
   P.roll = function (c, dt) {
     const p = this.p; for (const f of c.m.slice()) if (f.boss) this.unpile(f); if (!c.m.length) return;
-    const B = this.ball ||= {x: c.x, y: c.y, a: 0, k: 0}, n = c.m.length, d = Math.hypot(p.x - B.x, p.y - B.y) || 1, go = Math.min(Math.max(0, d - 60), (this.rushT > this.t ? 1300 : d > 260 ? 330 : 210) * dt); B.r = Math.min(130, 26 + 10 * Math.sqrt(n)); B.x += (p.x - B.x) / d * go; B.y += (p.y - B.y) / d * go; B.a += go / 34; c.x = B.x; c.y = B.y;
+    const B = this.ball ||= {x: c.x, y: c.y, a: 0, k: 0}, n = c.m.length, d = dist(p.x - B.x, p.y - B.y) || 1, go = Math.min(Math.max(0, d - 60), (this.rushT > this.t ? 1300 : d > 260 ? 330 : 210) * dt); B.r = Math.min(130, 26 + 10 * Math.sqrt(n)); B.x += (p.x - B.x) / d * go; B.y += (p.y - B.y) / d * go; B.a += go / 34; c.x = B.x; c.y = B.y;
     c.m.forEach((f, i) => { if (f.air > 0 || f.held) { f.balled = false; return; } f.balled = true; const q = i * 2.4 + B.a, s = B.r * .8 * Math.sqrt((i + .5) / n); f.x = B.x + Math.cos(q) * s; f.y = B.y + Math.sin(q) * s * .8; f.z = 14 + s * .4 * (1 + Math.sin(q * 1.3 + i)); f.kx = f.ky = 0; f.dragT = 0; });
     if ((B.k -= dt) > 0) return; B.k = .4; const under = () => this.near(B.x, B.y, B.r).filter(f => !f.balled && !(f.air > 0)); const l = under(); if (!l.length) return;
     this.fire('rollingstone'); this.blow(under, this.pow * (.7 + .05 * Math.min(40, n)), {src: c.src, t: this.tag('cleave', 'phys')}); this.pileAdd(l.filter(f => !f.boss), {src: c.src});
@@ -277,7 +278,7 @@ export function installCombat(W) {
   P.guardMax = function () { return this.night ? 4 : R.guardMax; };
 
   // ── moving foes about
-  P.pull = function (f, x, y, time = .3, stop = 0) { if (f.boss || f.final || f.held || f.balled) return; const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy); if (d < 4) return; const go = Math.max(0, d - stop) * (f.weight >= 1 ? .5 : 1); f.kx = dx / d * go / time; f.ky = dy / d * go / time; f.dragT = time; };
+  P.pull = function (f, x, y, time = .3, stop = 0) { if (f.boss || f.final || f.held || f.balled) return; const dx = x - f.x, dy = y - f.y, d = dist(dx, dy); if (d < 4) return; const go = Math.max(0, d - stop) * (f.weight >= 1 ? .5 : 1); f.kx = dx / d * go / time; f.ky = dy / d * go / time; f.dragT = time; };
   P.push = function (f, ang, v) { if (f.boss || f.dragT > 0 || f.air > 0 || f.balled) return; const k = Math.max(.12, Math.min(1, f.kb)); f.kx += Math.cos(ang) * v * k; f.ky += Math.sin(ang) * v * k; };
 
   // ── things that fly
@@ -286,7 +287,7 @@ export function installCombat(W) {
   // Waste Nothing: a chunk of street where a Projectile stopped
   P.drop1 = function (x, y) { if (!this.aug.wastenothing) return; if (this.litter.length >= 40) this.litter.shift(); this.litter.push({x, y, t: 0}); };
   P.stepLitter = function (dt) {
-    const p = this.p; let n = 0; for (const c of this.litter) { c.t += dt; if (c.t > 3) continue; if (c.t > .15 && Math.hypot(c.x - p.x, c.y - p.y) < 44) { const f = this.nearest(460); if (f) { this.fire('wastenothing'); this.shoot({x: c.x, y: c.y, ang: Math.atan2(f.y - c.y, f.x - c.x), speed: 420, life: 1.2, r: 16, pierce: 1, src: null, kind: 'slab', dmg: this.pow * 1.4, clean: true, t: this.tag('proj', 'phys')}); continue; } } this.litter[n++] = c; } this.litter.length = n;
+    const p = this.p; let n = 0; for (const c of this.litter) { c.t += dt; if (c.t > 3) continue; if (c.t > .15 && dist(c.x - p.x, c.y - p.y) < 44) { const f = this.nearest(460); if (f) { this.fire('wastenothing'); this.shoot({x: c.x, y: c.y, ang: Math.atan2(f.y - c.y, f.x - c.x), speed: 420, life: 1.2, r: 16, pierce: 1, src: null, kind: 'slab', dmg: this.pow * 1.4, clean: true, t: this.tag('proj', 'phys')}); continue; } } this.litter[n++] = c; } this.litter.length = n;
   };
-  P.sendBack = function () { const p = this.p; let n = 0; for (const b of this.bullets) { if (Math.hypot(b.x - p.x, b.y - p.y) > 150 * this.mul.area) { this.bullets[n++] = b; continue; } this.fire('returntosender'); const f = b.from && !b.from.dead ? b.from : this.nearest(600); this.shoot({x: b.x, y: b.y, ang: f ? Math.atan2(f.y - b.y, f.x - b.x) : b.a + Math.PI, speed: 420, life: 1.8, r: 15, pierce: 1, src: null, kind: 'chunk', dmg: this.pow * 2.5, t: this.tag('proj', 'phys')}); } this.bullets.length = n; };
+  P.sendBack = function () { const p = this.p; let n = 0; for (const b of this.bullets) { if (dist(b.x - p.x, b.y - p.y) > 150 * this.mul.area) { this.bullets[n++] = b; continue; } this.fire('returntosender'); const f = b.from && !b.from.dead ? b.from : this.nearest(600); this.shoot({x: b.x, y: b.y, ang: f ? Math.atan2(f.y - b.y, f.x - b.x) : b.a + Math.PI, speed: 420, life: 1.8, r: 15, pierce: 1, src: null, kind: 'chunk', dmg: this.pow * 2.5, t: this.tag('proj', 'phys')}); } this.bullets.length = n; };
 }
