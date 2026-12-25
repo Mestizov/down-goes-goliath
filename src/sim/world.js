@@ -1,4 +1,5 @@
 import {rng} from './rng.js';
+import {len as dist} from './len.js';
 import {Grid} from './grid.js';
 import {installCombat} from './combat.js';
 import {installKit} from './kit.js';
@@ -46,10 +47,12 @@ export class World {
   spawn(type, x, y, o = {}) {
     const T = FOES[type], hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? 1.6 : 1) * (T.final ? 1 : tough(this.t));
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? 1.5 : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.night && !!T.armor, plated: !this.night && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
-      boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
+      flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
-      air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0};
+      air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0,
+      // Set later, by some foes only. They are named here so that every foe has the same shape: with a dozen shapes on the street, stepFoes took over twice as long.
+      barbT: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, spreadN: undefined, haul: undefined};
     this.foes.push(f); return f;
   }
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
@@ -70,7 +73,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night) dmg = this.nightHurt(dmg, f);
-    const A = this.aug; if (!this.night && f && !o.shot && A.personalspace && !f.dead && Math.hypot(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => this.launch(f, {dmg: this.pow * 1.5, ang: this.aim(f), throw: 90})); }
+    const A = this.aug; if (!this.night && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => this.launch(f, {dmg: this.pow * 1.5, ang: this.aim(f), throw: 90})); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
       if (this.view) this.fx.push({k: 'block', x: p.x, y: p.y});
@@ -89,12 +92,12 @@ export class World {
     if (this.pending.length) { this.openChoice(this.pending.shift()); if (this.choice) return; }
     this.t += dt; const p = this.p;
     // the player
-    const ml = Math.hypot(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
+    const ml = dist(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
     let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1); 
     if (go && !(p.air > 0)) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
-    p.vx = vx; p.vy = vy; p.x += vx * dt; p.y += vy * dt; p.walked += Math.hypot(vx, vy) * dt;
+    p.vx = vx; p.vy = vy; p.x += vx * dt; p.y += vy * dt; p.walked += dist(vx, vy) * dt;
     p.inv = Math.max(0, p.inv - dt); if (this.mul.mend) this.heal(this.mul.mend * dt);
     if (this.aug.meltdown && p.hp > p.maxHp * .25 && this.near(p.x, p.y, R.meltNear).some(f => f.charge > 0)) p.hp -= R.meltHurt * dt;
     if (this.aug.handsup && this.force > R.forceMax / 2 && this.t > (this.lwT || 0) && !p.guards) { this.lwT = this.t + 4; this.fire('handsup'); this.addGuard(1); }
@@ -113,7 +116,7 @@ export class World {
   stepFoes(dt) {
     const p = this.p, A = this.aug, frozen = this.frozen > 0; if (frozen) this.frozen -= dt;
     let hitBy = null, crowd = 0; const foes = this.foes, half = (this.frame = (this.frame || 0) + 1) & 1, wild = A.wildfire;
-    const lures = this.night && this.lures.length > 0, quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = Math.hypot(this.vw, this.vh) / 2 + 500;
+    const lures = this.night && this.lures.length > 0, quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500;
     for (let i = 0; i < foes.length; i++) {
       const f = foes[i]; if (f.dead) continue; if (f.held) { if (f.flash > 0) f.flash -= dt; f.kx = f.ky = 0; f.dragT = 0; continue; }          // in his hands, or on its way out of them
       if (f.flash > 0) f.flash -= dt; if (f.stunT > 0) f.stunT -= dt; if (f.rootT > 0) { f.rootT -= dt; if (f.rootT <= 0) { f.pinned = false; if (f.haul) { f.haul = false; this.drag(f, p.x, p.y, .4, 46); } } }
@@ -142,7 +145,7 @@ export class World {
       }
       if (f.dragT > 0) { f.dragT -= dt; f.x += f.kx * dt; f.y += f.ky * dt; if (f.dragT <= 0) { f.kx = f.ky = 0; } }
       else if (f.kx || f.ky) { f.x += f.kx * dt; f.y += f.ky * dt; const e = Math.exp(-7 * dt); f.kx *= e; f.ky *= e; if (Math.abs(f.kx) + Math.abs(f.ky) < 4) f.kx = f.ky = 0; }
-      const dx = p.x - f.x, dy = p.y - f.y, d = Math.hypot(dx, dy) || 1, bait = lures && this.lureFor(f, d);
+      const dx = p.x - f.x, dy = p.y - f.y, d = dist(dx, dy) || 1, bait = lures && this.lureFor(f, d);
       if (f.fixed) { f.x += f.fixed.vx * dt; f.y += f.fixed.vy * dt; f.face = f.fixed.vx > 0 ? 1 : -1; if (d > gone) { f.dead = true; this.unpile(f); continue; } }
       else if (f.wall) { const w = f.wall; w.k += 0; f.x += dx / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); f.y += dy / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); }
       else if (!(f.stunT > 0 || f.rootT > 0 || frozen) && f.dragT <= 0) {
@@ -150,7 +153,7 @@ export class World {
         if (!this.night) {
           if (f.T.runs) { if (f.sprint > 0) { f.sprint -= dt; s *= 1.8; } else if ((f.sprintK -= dt) <= 0 && f.deafT <= 0 && d < 620) { f.sprintK = 3.5 + this.rnd() * 2.5; f.sprint = 1; } }          // a Chaser: it runs you down
           if (f.T.shoots && f.deafT <= 0) { if ((f.shootK -= dt) <= 0 && d < 620 && this.bullets.length < 60) { f.shootK = 3 + this.rnd() * 2; this.enemyShot(f); } if (d < 330) s *= -.5; else if (d < 430) s = 0; }          // a Shooter: it stays back
-        } if (bait) { const u = bait.x - f.x, v = bait.y - f.y, l = Math.hypot(u, v) || 1; if (l > f.r + 14) { f.x += u / l * s; f.y += v / l * s; } } else if (d > f.r + 6) { f.x += dx / d * s; f.y += dy / d * s; } f.face = dx > 0 ? 1 : -1; f.ph += dt * (f.T.float || f.art.startsWith('skitter') ? .25 + f.slow * .95 : .2 + f.slow * .6 * quick * Math.min(1.25, f.T.speed / 130));          // legs keep step with the walk; wings and small legs stay quick
+        } if (bait) { const u = bait.x - f.x, v = bait.y - f.y, l = dist(u, v) || 1; if (l > f.r + 14) { f.x += u / l * s; f.y += v / l * s; } } else if (d > f.r + 6) { f.x += dx / d * s; f.y += dy / d * s; } f.face = dx > 0 ? 1 : -1; f.ph += dt * (f.flits ? .25 + f.slow * .95 : .2 + f.slow * .6 * quick * Math.min(1.25, f.T.speed / 130));          // legs keep step with the walk; wings and small legs stay quick
       }
       // shoulder room: half the crowd each step
       if ((i & 1) === half && !f.fixed && !f.final) {
@@ -169,7 +172,7 @@ export class World {
     let n = 0; const count = this.shots.length;
     for (let i = 0; i < count; i++) {
       const s = this.shots[i]; s.life -= dt; if (s.life <= 0) { if (!this.night && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
-      if (s.seek) { let g = s.target; if (!g || g.dead || s.seen.has(g.id)) { g = null; let bd = 1e9; for (const f of this.near(s.x, s.y, 340)) if (!s.seen.has(f.id)) { const d = (f.x - s.x) ** 2 + (f.y - s.y) ** 2 - (s.love && f.tremorT > 0 || s.wants === 'mark' && f.markT > 0 ? 9e4 : 0); if (d < bd) { bd = d; g = f; } } s.target = g; } if (g) { const a = Math.atan2(g.y - s.y, g.x - s.x), v = Math.hypot(s.vx, s.vy); const k = Math.min(1, dt * 14); s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; const l = Math.hypot(s.vx, s.vy) || 1; s.vx *= v / l; s.vy *= v / l; } else if (s.seen.size) { s.seen.clear(); if (s.own) s.seen.add(s.own); s.idle = (s.idle || 0) + 1; if (s.idle > 3) { s.end?.(s); continue; } } }
+      if (s.seek) { let g = s.target; if (!g || g.dead || s.seen.has(g.id)) { g = null; let bd = 1e9; for (const f of this.near(s.x, s.y, 340)) if (!s.seen.has(f.id)) { const d = (f.x - s.x) ** 2 + (f.y - s.y) ** 2 - (s.love && f.tremorT > 0 || s.wants === 'mark' && f.markT > 0 ? 9e4 : 0); if (d < bd) { bd = d; g = f; } } s.target = g; } if (g) { const a = Math.atan2(g.y - s.y, g.x - s.x), v = dist(s.vx, s.vy); const k = Math.min(1, dt * 14); s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; const l = dist(s.vx, s.vy) || 1; s.vx *= v / l; s.vy *= v / l; } else if (s.seen.size) { s.seen.clear(); if (s.own) s.seen.add(s.own); s.idle = (s.idle || 0) + 1; if (s.idle > 3) { s.end?.(s); continue; } } }
       s.x += s.vx * dt; s.y += s.vy * dt; let dead = false; if (s.body && !s.body.dead) { s.body.x = s.x; s.body.y = s.y; }
       for (const f of this.near(s.x, s.y, s.r).slice()) {
         if (f.dead || f.held || f.id === s.own || s.seen.has(f.id) || f.air > 0 && (this.night || f.fly)) continue; s.seen.add(f.id);
@@ -182,12 +185,12 @@ export class World {
   }
 
   // Ricochet: a Projectile that would stop at a foe goes on to one more
-  bounce(s) { if (!this.aug.ricochet || s.bounced) return false; const q = this.nearestFrom(s, 340, q => !s.seen.has(q.id) && q.id !== s.own && !q.held); if (!q) return false; s.bounced = true; s.pierce = 1; s.life = Math.max(s.life, .8); const v = Math.hypot(s.vx, s.vy) || 300, a = Math.atan2(q.y - s.y, q.x - s.x); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; if (s.seek) s.target = q; this.fire('ricochet'); return true; }
+  bounce(s) { if (!this.aug.ricochet || s.bounced) return false; const q = this.nearestFrom(s, 340, q => !s.seen.has(q.id) && q.id !== s.own && !q.held); if (!q) return false; s.bounced = true; s.pierce = 1; s.life = Math.max(s.life, .8); const v = dist(s.vx, s.vy) || 300, a = Math.atan2(q.y - s.y, q.x - s.x); s.vx = Math.cos(a) * v; s.vy = Math.sin(a) * v; if (s.seek) s.target = q; this.fire('ricochet'); return true; }
   // what a Shooter sends at you
   enemyShot(f) { const p = this.p, a = Math.atan2(p.y - f.y, p.x - f.x); this.bullets.push({x: f.x, y: f.y, a, vx: Math.cos(a) * 170, vy: Math.sin(a) * 170, r: 10, dmg: Math.min(16, f.dmg * .5), from: f, life: 5}); if (this.view) this.fx.push({k: 'spit', x: f.x, y: f.y}); }
   stepBullets(dt) {
     if (this.frozen > 0) return; const p = this.p, c = this.aug.humanshield && this.heap, landed = []; let n = 0;
-    for (const b of this.bullets) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life <= 0) continue; if (c) { const f = c.m.find(f => !f.dead && Math.hypot(f.x - b.x, f.y - b.y) < f.r + b.r + 4); if (f) { this.fire('humanshield'); this.hit(f, this.pow * 2, {src: c.src, kw: 'pile'}); continue; } } if (!(p.air > 0) && Math.hypot(p.x - b.x, p.y - b.y) < b.r + p.r) { landed.push(b); continue; } this.bullets[n++] = b; }
+    for (const b of this.bullets) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; if (b.life <= 0) continue; if (c) { const f = c.m.find(f => !f.dead && dist(f.x - b.x, f.y - b.y) < f.r + b.r + 4); if (f) { this.fire('humanshield'); this.hit(f, this.pow * 2, {src: c.src, kw: 'pile'}); continue; } } if (!(p.air > 0) && dist(p.x - b.x, p.y - b.y) < b.r + p.r) { landed.push(b); continue; } this.bullets[n++] = b; }
     this.bullets.length = n; for (const b of landed) this.hurt(b.dmg, b.from, {shot: true});          // only now: he may hit back, and Return to Sender takes shots off this list
   }
 
@@ -199,12 +202,12 @@ export class World {
   stepPickups(dt) {
     const p = this.p, R0 = RUN.pickup * this.mul.magnet; let n = 0;
     for (const g of this.gems) {
-      const dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy); if (!g.pull && d < R0) g.pull = 160;
+      const dx = p.x - g.x, dy = p.y - g.y, d = dist(dx, dy); if (!g.pull && d < R0) g.pull = 160;
       if (g.pull) { g.pull = Math.min(900, g.pull + 900 * dt); if (d < 16 || g.pull * dt >= d) { g.gone = true; this.addXp(g.v); if (this.view) this.fx.push({k: 'gem', v: g.v}); continue; } g.x += dx / d * g.pull * dt; g.y += dy / d * g.pull * dt; }
       this.gems[n++] = g;
     }
     this.gems.length = n; n = 0;
-    for (const it of this.items) { it.t += dt; if (Math.hypot(p.x - it.x, p.y - it.y) < 34) { this.take(it); continue; } this.items[n++] = it; } this.items.length = n;
+    for (const it of this.items) { it.t += dt; if (dist(p.x - it.x, p.y - it.y) < 34) { this.take(it); continue; } this.items[n++] = it; } this.items.length = n;
     n = 0; for (const l of this.lamps) { if (l.hp <= 0 || Math.abs(l.x - p.x) > this.vw / 2 + 900 || Math.abs(l.y - p.y) > this.vh / 2 + 900) continue; this.lamps[n++] = l; } this.lamps.length = n;
   }
   take(it) {

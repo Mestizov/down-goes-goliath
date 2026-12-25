@@ -1,3 +1,4 @@
+import {play} from './bot.mjs';
 import {World} from '../src/sim/world.js'; import {clock, rate, CAP} from '../src/data/waves.js';
 // Does the running game spawn what Mad Forest does? The rows below were read off the wikis on 22 December 2026, separately from
 // src/data/waves.js: minute, enemy minimum, seconds between spawns, kinds of enemy, bosses, events as [name, chance %, times].
@@ -28,4 +29,6 @@ for (const [vw, vh] of [[2390, 1410], [2300, 1295], [1500, 1410], [1100, 2560], 
   { const w = mk(3); w.runEvent({kind: 'wall', foe: 'thorn', n: 100, lasts: 30}); const l = w.foes.filter(f => f.wall); let gap = 0; l.forEach((f, i) => { const q = l[(i + 1) % l.length]; gap = Math.max(gap, Math.hypot(f.x - q.x, f.y - q.y) - f.r - q.r); }); if (l.length !== 100 || gap > w.p.r * 2) no(`${vw}x${vh}: the wall has a gap of ${gap.toFixed(0)}, he is ${w.p.r * 2} wide`); }
   { const w = mk(4); w.lamps = []; for (let i = 0; i < 8; i++) { const s = w.edge(.2); w.lamps.push({x: s.x, y: s.y, hp: 1, ph: 0}); } run(w, .2); if (w.lamps.length < 8) no(`${vw}x${vh}: street lamps vanish as they appear`); }
 }
+// every foe has the same shape from the start, or the street gets slow: a new property on a foe belongs in World.spawn too
+for (const hero of ['talus', 'nightveil']) { const late = new Set(); let own = null; play({seed: 5, hero, god: true, until: 420, each: (w, k) => { own ??= new Set(Object.keys(w.spawn('husk', 1e6, 1e6, {life: 1e-6}))); if (k % 30 === 0) for (const f of w.foes) for (const key in f) if (!own.has(key)) late.add(key); }}); if (late.size) no(`${hero}: foes get ${[...late].join(', ')} later on, which World.spawn does not name`); }
 if (process.argv[2] === 'v') console.log(out.join('\n')); console.log(bad ? bad + ' failures' : `spawns ok: 30 waves match; the clock opens at ${rate(0)}x and ends at ${rate(900).toFixed(2)}x`); if (bad) process.exitCode = 1;

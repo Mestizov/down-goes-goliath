@@ -1,6 +1,7 @@
 import {TABLE, rate, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
 import {FOES, AS_BOSS} from '../data/foes.js';
 import {RUN, PACE} from './world.js';
+import {len as dist} from './len.js';
 // Runs the Mad Forest table. `F` is the source's own clock, `k` how fast it is running just now.
 export const FINAL_ROW = {foes: ['husk', 'visor'], min: 45, every: 1.0};      // company for the last fight (not from the source)
 const SWARMED = 420;
@@ -29,7 +30,7 @@ export function installSpawner(W) {
       this.log?.tick(this.wave, now, made);
     }
     if (this.events.length) { let n = 0; for (const e of this.events) { if (e.at > F) { this.events[n++] = e; continue; } if (this.rnd() * 100 < e.chance) this.runEvent(e); } this.events.length = n; }
-    this.lampK -= dt * k; if (this.lampK <= 0) { this.lampK = 1; if (this.lamps.length < 10 && this.rnd() < .1) { const s = this.edge(.2); if (!this.lamps.some(l => Math.hypot(l.x - s.x, l.y - s.y) < 200)) this.lamps.push({x: s.x, y: s.y, hp: 1, ph: this.rnd() * 6}); } }
+    this.lampK -= dt * k; if (this.lampK <= 0) { this.lampK = 1; if (this.lamps.length < 10 && this.rnd() < .1) { const s = this.edge(.2); if (!this.lamps.some(l => dist(l.x - s.x, l.y - s.y) < 200)) this.lamps.push({x: s.x, y: s.y, hp: 1, ph: this.rnd() * 6}); } }
   };
   P.spawnRegular = function (type) { const s = this.edge(this.rnd()); return this.spawn(type, s.x, s.y); };
   P.startWave = function (m) {
