@@ -12,6 +12,8 @@ export class Hud {
     const q = s => el.querySelector(s); this.q = {xp: q('.xp i'), kit: q('.kit'), augs: q('.augs'), kws: q('.kws'), lead: q('.clock .lead'), leadT: q('.clock .lead b'), clock: q('.clock span'), wave: q('.clock small'), lv: q('.lv'), hp: q('.hp'), hpi: q('.hp i'), hpu: q('.hp u'), hpt: q('.hp b'), arms: q('.arms'), a: [...el.querySelectorAll('.arms i')], guards: q('.guards'), giant: q('.giant'), gi: q('.giant i'), toasts: q('.toasts'), fps: q('.fps')}; q('.stop').onclick = onPause; this.was = {};
   }
   reset() { this.was = {}; this.q.toasts.innerHTML = ''; this.wait = []; this.last = null; this.busy = 0; this.know = null; this.mood = {v: -1, next: -1, t: 0}; }
+  // a level without cards: a small word beside the level, so it still counts for something
+  grew(w) { const g = w.H.grow, d = document.createElement('small'); d.className = 'grew'; d.textContent = `+${Math.round(g.dmg * 100)}% damage, +${g.hp} health`; this.el.querySelector('.grew')?.remove(); this.q.lv.after(d); setTimeout(() => d.remove(), 2200); }
   on(key, val, fn) { if (this.was[key] !== val) { this.was[key] = val; fn(val); } }
   toast(big, small = '', cls = '') { const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = big + (small ? `<small>${small}</small>` : ''); this.q.toasts.replaceChildren(d); this.busy = performance.now() + (cls ? 2700 : 2000); setTimeout(() => d.remove(), cls ? 3000 : 2500); }
   // News about the build waits its turn, so a warning is never covered. onNews plays its sound. `of` is the ability it is about: gold, and dropped if it is no longer true

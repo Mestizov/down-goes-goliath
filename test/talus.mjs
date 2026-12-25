@@ -15,6 +15,12 @@ test('all: 69 Augments, a Master for each keyword, three pairs that undo each ot
   const mine = AUGMENTS.filter(a => !a.who); ok(mine.length === 69, mine.length + ' Augments'); ok(Object.keys(MASTER).length === 6, 'masters'); ok(Object.keys(FIGHT).length === 6, 'pairs'); ok(mine.filter(a => a.kind === 'change').every(a => a.cost), 'a card that changes everything has no cost');
   for (const a of mine) ok(a.keys.length < 3 && a.text && !/undefined/.test(a.text), a.id); for (const a of ABILITIES.filter(a => !a.who)) { ok(a.tags.some(t => ['proj', 'melee', 'cleave'].includes(t)), a.id + ' has no way to hit'); ok(a.tags.includes('phys') !== a.tags.includes('shock'), a.id + ' needs one kind of damage'); ok(AUG[ULT[a.id].link].keys.length, a.id + ' has no partner'); } });
 
+// ── levels
+test('levels: on Normal about half bring cards, the rest make him grow, and no Augment is lost', ok => {
+  const to = (n, o) => { const w = new World({seed: 7, ...o}), got = []; while (w.level < n) { w.addXp(w.xpNeed); while (w.pending.length) got.push(w.pending.shift().level); } return [w, got]; };
+  const [w, got] = to(44), g = w.H.grow; ok(got.length === 23, got.length + ' screens by level 44'); ok(TALUS_LEVELS.every(l => got.includes(l)), 'an Augment level has no screen'); ok(w.grown === 43 - got.length, w.grown + ' quiet levels'); ok(near(w.mul.dmg, 1 + g.dmg * w.grown), 'damage ' + w.mul.dmg);
+  ok(to(44, {hard: true})[1].length === 43 && to(44, {hero: 'nightveil'})[1].length === 43, 'Hard and Nightveil have cards on every level'); });
+
 // ── keywords
 test('crack: the fifth Shatters, and it starts again from zero', ok => { const w = world(), f = foe(w, 60), g = foe(w, 90); for (let i = 0; i < 4; i++) punch(w, f, 100, {cracks: 1}); run(w, .1); ok(f.crack === 4 && !w.paid.crack, 'four are not enough'); punch(w, f, 100, {cracks: 1}); run(w, .1); ok(w.paid.crack === 1 && f.crack === 0, 'five Shatter'); ok(lost(g) > 0, 'beside it'); run(w, 8); punch(w, f, 100, {cracks: 1}); run(w, 8); ok(f.crack === 1, 'Cracks stay'); });
 test('crack: armor does not stop a Shatter', ok => { const hit = armor => { const w = world(), f = foe(w, 60, 0, {armor}); w.addCrack(f, 5, 100, {src: 'piledriver'}); run(w, .1); return lost(f); }; ok(near(hit(true), hit(false)), 'armor took some'); });

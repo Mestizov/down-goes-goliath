@@ -27,7 +27,7 @@ export class World {
     this.seed = seed; this.hard = hard; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
     this.p = {x: 0, y: 0, vx: 0, vy: 0, hp: RUN.hp, maxHp: RUN.hp, face: 0, side: 1, moving: false, inv: 0, guards: 0, air: 0, airT: 0, dead: false, walked: 0, anim: null, r: 15};
-    this.force = 0; this.kills = 0; this.level = 1; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
+    this.force = 0; this.kills = 0; this.level = 1; this.grown = 0; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
     this.abilities = []; this.aug = {}; this.augs = []; this.body = {}; this.res = Object.fromEntries(KEYS.map(k => [k, 0]));
     this.mul = {dmg: 1, area: 1, tempo: 1, speed: 1, magnet: 1, armor: 0, mend: 0};
     this.dealt = {}; this.bySrc = {}; this.fired = {}; this.raw = 0; this.lead = {k: 0, was: 0, dps: 0, sec: 12}; this.made = Object.fromEntries(KEYS.map(k => [k, 0])); this.paid = Object.fromEntries(KEYS.map(k => [k, 0]));
@@ -65,7 +65,10 @@ export class World {
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
   }
-  addXp(v) { this.xp += v * RUN.xp; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level); this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level'}); } }
+  addXp(v) { this.xp += v * RUN.xp; while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level); const quiet = this.quiet(this.level); if (quiet) this.growUp(); else this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level', quiet}); } }
+  // a level without a card screen: fewer choices, so each one counts, and he grows a little by himself instead
+  quiet(level) { return !this.hard && !!this.H.screens && !this.H.screens(level); }
+  growUp() { this.grown++; this.p.maxHp += this.H.grow.hp; this.heal(this.H.grow.hp); this.recount(); }
   heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {

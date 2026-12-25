@@ -20,7 +20,7 @@ export function installKit(W) {
   // everything derived from what you hold: live numbers, tags, what your kit can make and spend
   P.recount = function () {
     const b = this.body, m = this.mul;
-    m.dmg = 1 + .08 * (b.might || 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = 1 + .053 * (b.tempo || 0); m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
+    m.dmg = 1 + .08 * (b.might || 0) + (this.grown ? this.H.grow.dmg * this.grown : 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = 1 + .053 * (b.tempo || 0); m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
     this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.night) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; }
     this.derive();
