@@ -1,0 +1,24 @@
+import {World} from '../src/sim/world.js'; import {KNACKS} from '../src/data/knacks.js'; import {play} from './bot.mjs';
+// Every knack does what its card says, at the number its rarity gives it, and nothing at all on Hard's cards.
+let bad = 0; const no = m => { bad++; console.log('  FAIL', m); }, near = (a, b, m) => { if (Math.abs(a - b) > 1e-6 * Math.max(1, Math.abs(b))) no(`${m}: ${a}, not ${b}`); };
+const fresh = (ids = ['groundpound', 'clothesline', 'haymaker']) => { const w = new World({seed: 3}); for (const id of ids) w.gain(id); return w; }, foe = (w, o) => w.spawn('husk', w.p.x + 60, w.p.y, {hp: 1000, ...o});
+const hurt = (id, tier, before, o) => { const r = []; for (const on of [0, 1]) { const w = fresh(); if (on) w.takeKnack(id, tier); const f = foe(w, o?.foe); before?.(w, f); r.push(w.hit(f, 10, o?.hit || {src: 'piledriver'})); } return r[1] / r[0]; };
+near(hurt('kickthem', 0, (w, f) => f.hp = f.maxHp * .2), 1.2, 'Kick Them'); near(hurt('kickthem', 3, (w, f) => f.hp = f.maxHp * .5), 1, 'Kick Them on a healthy foe');
+near(hurt('impression', 3), 2, 'First Impression'); near(hurt('impression', 3, (w, f) => f.hp *= .9), 1, 'First Impression on a hurt foe');
+near(hurt('notdone', 1, w => w.p.hp = w.p.maxHp * .4), 1.25, 'Not Done Yet'); near(hurt('notdone', 1), 1, 'Not Done Yet at full health');
+near(hurt('thickofit', 2, w => w.closeN = 25), 1.25, 'Thick of It, 10 foes at most'); near(hurt('grudge', 0, null, {foe: {boss: true}}), 1.1, 'Grudge'); near(hurt('grudge', 0), 1, 'Grudge on a foe');
+for (const [id, kw] of [['weakspots', 'crack'], ['kindling', 'charge'], ['kindling', 'burn'], ['hardstreet', 'launch'], ['packedin', 'pile']]) { near(hurt(id, 0, null, {hit: {src: 'piledriver', kw}}), 1.15, id + ' on ' + kw); near(hurt(id, 0), 1, id + ' on a plain attack'); } near(hurt('foundations', 0, null, {hit: {src: 'piledriver', kw: 'tremor'}}), 1.12, 'Bad Foundations');
+for (const [id, tag] of [['brass', 'melee'], ['goodarm', 'proj'], ['shoulders', 'cleave'], ['roughedges', 'phys'], ['wiring', 'shock']]) { const w = fresh(); w.takeKnack(id, 0); near(w.knackTag({[tag]: true}), 1 + KNACKS.find(k => k.id === id).v[0] / 100, id); near(w.knackTag({}), 1, id + ' without its tag'); }
+{ const w = fresh(), was = w.mul.dmg; w.takeKnack('jack', 0); near(w.mul.dmg, was * (1 + .03 * w.keys.size), 'Jack of All Trades'); }
+{ const w = fresh(['crater', 'beatdown']), was = w.mul.dmg; w.takeKnack('onetrack', 1); near(w.mul.dmg, was * 1.15, 'One-Track Mind'); }
+{ const w = fresh(), was = w.mul.dmg; w.takeKnack('trophies', 1); w.kill(foe(w, {boss: true}), {}); near(w.mul.dmg, was * 1.02, 'Trophy Hunter'); }
+{ const w = fresh(), a = w.abilities[1]; w.rankUp(w.abilities[0]); w.rankUp(w.abilities[2]); w.rankUp(w.abilities[3]); const was = a.s.dmg; w.takeKnack('underdog', 1); near(a.s.dmg, was * 1.75, 'Underdog'); }
+{ const w = fresh(); w.takeKnack('oneround', 1); w.p.hp = 1; w.hurt(50, foe(w)); near(w.p.hp, w.p.maxHp * .35, 'One More Round'); w.p.inv = 0; w.p.hp = 1; w.hurt(50, foe(w)); if (!w.p.dead) no('One More Round worked twice'); }
+{ const w = fresh(), f = foe(w); w.takeKnack('elbowroom', 1); w.grid.build(w.foes); w.hurt(5, f); if (!(f.stunT >= .8)) no('Elbow Room did not stun'); }
+{ const w = fresh(); w.takeKnack('breather', 0); w.p.hp = 50; w.t = 10; w.knackStep(1); near(w.p.hp, 50.8, 'Breather'); w.hurtAt = 9; w.knackStep(1); near(w.p.hp, 50.8, 'Breather just after a hit'); }
+{ const w = fresh(); w.takeKnack('goodwork', 1); w.p.hp = 50; w.kills = 99; w.kill(foe(w), {}); near(w.p.hp, 53, 'Good Work'); w.takeKnack('bigeater', 0); w.p.hp = 50; w.take({kind: 'bread', x: 0, y: 0}); near(w.p.hp, 110, 'Big Eater'); }
+{ const w = fresh(); w.takeKnack('quickstudy', 0); w.addXp(5); near(w.xp, 5.3, 'Quick Study'); w.takeKnack('goodeye', 0); near(w.rerolls, 5, 'Good Eye'); w.force = 0; w.takeKnack('shortfuse', 1); w.addForce(10); near(w.force, 12.5, 'Short Fuse'); }
+// rarity: a Legendary stat counts five times, and a rarer ability card stays with that ability
+{ const w = fresh(), b = w.H.body.find(b => b.id === 'might'); w.choice = {kind: 'ability', options: [{type: 'body', id: 'might', body: b, tier: 3, n: 5}]}; w.choose(0); near(w.body.might, 5, 'a Legendary stat'); const a = w.abilities[1], was = a.s.dmg; w.choice = {kind: 'ability', options: [{type: 'rank', id: a.id, ab: a, rank: 2, tier: 1, boost: .2}]}; w.choose(0); near(a.s.dmg / was, w.numbers(a.def, 2, true).dmg * 1.2 / was, 'an Uncommon rank'); }
+{ const w = play({seed: 4, hard: true, plan: {}, until: 240}); if (Object.keys(w.knack).length) no('a Knack on Hard'); if (new World({seed: 1, hero: 'nightveil'}).deal) no('Nightveil deals rarities without a table'); }
+console.log(bad ? bad + ' failures' : `knacks ok: ${KNACKS.length} of them do what they say`); if (bad) process.exitCode = 1;

@@ -7,7 +7,7 @@
 // w.runlog.report() is the finished log, small enough to keep and to paste somewhere.
 export const BIG = 10;          // a cascade with this many payoffs or kills is one a player sees
 const LEFT = {shatter: ['addCrack', 'crackSrc', 'crack'], overload: ['addCharge', 'burnSrc', 'charge'], crash: ['launch', 'crashSrc', 'launch'], quake: ['addTremor', 'tremorSrc', 'tremor'], burst: [null, null, 'force']};
-const name = o => o.type + ':' + o.id, bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+const name = o => o.type + ':' + o.id + (o.tier ? '^' + o.tier : ''), bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 
 export function startLog(w, clock = () => 0) {
   const from = new WeakMap(), left = new WeakMap(), ids = [], log = w.runlog = {picks: [], seconds: [], sets: {}, sizes: {}, big: [], byCards: {}, killsBy: {attack: 0, payoff: 0, pile: 0, burn: 0, pickup: 0}, payoffs: 0};
@@ -42,6 +42,6 @@ export function startLog(w, clock = () => 0) {
   wrap('banish', old => i => { const c = w.choice, o = c?.options[i], done = old(i); if (done) note(c, 'banish ' + name(o)); return done; });
 
   log.report = () => { close(true); const {report, ...rest} = log; return {hero: w.hero, seed: w.seed, hard: w.hard, end: w.over?.won ? 'won' : w.over?.quit ? 'quit' : w.over ? 'lost to ' + w.over.by : 'still going', t: Math.round(w.t), level: w.level, kills: w.kills, damage: Math.round(w.raw),
-    abilities: w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + Math.round(a.ultAt) : '')), augments: w.augs, stats: w.body, byAbility: Object.fromEntries(Object.entries(w.bySrc).map(([k, v]) => [k, Math.round(v)])), byKind: Object.fromEntries(Object.entries(w.dealt).map(([k, v]) => [k, Math.round(v)])), wentOff: w.fired, ...rest}; };
+    abilities: w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + Math.round(a.ultAt) : '')), augments: w.augs, stats: w.body, knacks: w.tiers, byAbility: Object.fromEntries(Object.entries(w.bySrc).map(([k, v]) => [k, Math.round(v)])), byKind: Object.fromEntries(Object.entries(w.dealt).map(([k, v]) => [k, Math.round(v)])), wentOff: w.fired, ...rest}; };
   return log;
 }
