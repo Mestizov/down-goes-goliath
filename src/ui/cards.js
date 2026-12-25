@@ -16,7 +16,8 @@ const mini = l => l.map(a => icon(a.id, 'mini')).join('');
 const padOn = () => !!globalThis.navigator?.getGamepads?.()?.find?.(Boolean);          // Banish and Skip are B and X on both; only Reroll differs
 // The line under a card that says what it does with the build he has: at most `most` bonds, the ones that matter most first. In a bond, *name* is another card
 const starred = t => t.split('*').map((x, i) => i % 2 ? `<b>${esc(x)}</b>` : mark(x)).join(''), bonded = l => l.map(b => starred(b.text)).join(' ');
-const withYours = (l, most = 2) => l.length ? `<div class="with"><small>With your build</small>${bonded(l.slice(0, most))}</div>` : '';
+// what the card does with the build he has. The card shows only a strip that says so; the text opens in the box beside it (tip.js)
+const withYours = (l, most = 2) => l.length ? `<div class="with"><small>With your build<i class="hint"> (${padOn() ? 'LB' : 'T'})</i></small><div hidden>${bonded(l.slice(0, most))}</div></div>` : '';
 // Talus's attacks have tags, as they are now: a card may have changed them. Nightveil's abilities have a kind
 const kindOf = d => d.who ? typeName(d) : tagNames(d.tags), tagRow = (w, d, fork) => w.night ? '' : `<div class="tags">${tagNames(w.tagsFor(d, fork))}</div>`;
 const and = (l, or = 'and') => l.length > 1 ? l.slice(0, -1).join(', ') + ` ${or} ` + l[l.length - 1] : l[0];

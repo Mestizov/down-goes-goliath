@@ -182,6 +182,10 @@ export const AUGMENTS = [
   change('closework', 'Close Work', ['slash'], 'Your Slashes hit twice as hard.', 'Your Slashes reach 25% less far.', {sure: true, also: {shadow: 'The cuts of your Shadows do too.'}}),
   change('unhooded', 'Unhooded', [], 'You hit 35% harder.', 'Every hit on you hurts 50% more.', {sure: true}),
 ];
+// One fixed rarity for each Boon, as relics have: 0 Common, 1 Uncommon, 2 Rare, 3 Legendary. The more it changes a run, or the more damage it added in the same
+// fights with and without it, the rarer it is. No link boon is Legendary, because an ability needs its own to be Unleashed.
+const RARE = ['followthrough honed goodarm pinpulled mirrorblades andagain markedmemory heavyconscience silentwitness chainreaction shellshock patience openingmove setup', 'brandingthrow openedup pressganged crossfire fuse crowdwork openwound flinch interest massgrave hollowreckoning pyre exitstrategy allangles', 'conjurersedge cutdeep afterimageedge countdown thelongdark standin restless manyfaces deadstop closework', 'legion onlyone openaccount unhooded'];
+RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.id === id).tier = tier; });
 
 // What each ability turns into. A link boon unleashes one of them, so each form asks for a choice of its own; Razor Knife, which every run starts with, takes any link with Knife in it.
 export const ULT = {
