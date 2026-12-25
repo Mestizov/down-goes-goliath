@@ -65,6 +65,8 @@ export function installOffers(W) {
     const on = () => this.augs.filter(id => this.works(AUG[id])), was = on(); this.aug[a.id] = true; this.derive(); const now = on(); delete this.aug[a.id]; this.derive();
     const out = was.filter(id => !now.includes(id)).map(id => AUG[id].name), b = this.abilities.find(x => x.id === 'beatdown' && !x.silent && x.fork); if (a.id === 'stonebreaker' && b) out.push(b.def[b.fork].name); return out;
   };
+  // the abilities it would give other tags, so its card can name them
+  P.turns = function (a) { if (this.night || this.aug[a.id]) return []; const tags = b => Object.keys(this.T[b.id]).filter(k => this.T[b.id][k] === true).sort().join(), l = this.abilities.filter(b => !b.silent), was = l.map(tags); this.aug[a.id] = true; this.retag(); const out = l.filter((b, i) => tags(b) !== was[i]); delete this.aug[a.id]; this.retag(); return out; };
   // three augments left and all three on the table: nothing to deal instead
   P.stuck = function (c) { return c.kind === 'augment' && c.options.length === 3 && c.options.every(o => o.type === 'augment') && this.eligibleAugments().length <= 3; };
   // never to be offered, whatever else he takes: banished, undone by a card he has, or a Master (that one comes by itself)

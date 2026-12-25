@@ -46,9 +46,9 @@ const costOf = (w, a) => a.costBare && !w.keys.has('force') ? a.costBare : a.cos
 const saying = (a, keys) => [a.text, ...Object.entries(a.also || {}).filter(([k]) => !keys || keys.has(k)).map(([, t]) => t)].join(' ');
 // the middle and the foot of an Augment's card: what it does, what it costs, what stops working, and what in this build it works on
 function augment(w, o) {
-  const a = o.aug, gone = a.kind === 'change' ? w.loses(a) : [], cost = costOf(w, a), need = a.need?.map(t => t.replace('ab:', '')) || [], own = w.abilities.filter(b => !b.silent && (need.length ? need.every(t => w.T[b.id][t]) : a.keys.length && keysOf(b.def, b.fork, w.keys).some(k => a.keys.includes(k)))), k = a.keys[0], n = !w.night && k && a.kind !== 'master' && !w.mastered() ? (w.belong[k] || 0) + 1 : 0;
+  const a = o.aug, gone = a.kind === 'change' ? w.loses(a) : [], cost = costOf(w, a), need = a.need?.map(t => t.replace('ab:', '')) || [], own = w.abilities.filter(b => !b.silent && (need.length ? need.every(t => w.T[b.id][t]) : a.keys.length && keysOf(b.def, b.fork, w.keys).some(k => a.keys.includes(k)))), turned = a.kind === 'change' ? w.turns(a) : [], k = a.keys[0], n = !w.night && k && a.kind !== 'master' && !w.mastered() ? (w.belong[k] || 0) + 1 : 0;
   return [`${w.night ? `<div class="pair">${a.keys.map(k => sign(k)).join('<s>+</s>')}</div>` : pair(a)}<h3>${esc(a.name)}</h3><div class="txt">${mark(saying(a, w.keys))}${o.starts ? `<div class="rule ${o.starts}">${mark(KW[o.starts].short)}</div>` : ''}${cost ? `<div class="cost">${mark(cost)}${gone.length ? ` <b>${esc(and(gone))} ${gone.length > 1 ? 'stop' : 'stops'} working.</b>` : ''}</div>` : ''}</div>`,
-    (n ? `<span class="lead">${KW[k].name} Augment ${n}${n < R.master ? ` of ${R.master} for its Master` : n === R.master ? ', which brings its Master' : ''}</span>` : '') + (own.length ? `<span class="lead">Works with</span>${mini(own)}` : '')];
+    (n ? `<span class="lead">${KW[k].name} Augment ${n}${n < R.master ? ` of ${R.master} for its Master` : n === R.master ? ', which brings its Master' : ''}</span>` : '') + (turned.length ? `<span class="lead">Changes your ${esc(and(turned.map(nameOf)))}</span>${mini(turned)}` : own.length ? `<span class="lead">Works with</span>${mini(own)}` : '')];
 }
 function card(w, o, i, out) {
   const wrap = (cls, tag, body, foot) => `<button class="card ${cls}${out && !['new', 'augment'].includes(o.type) ? ' off' : ''}" data-i="${i}"><div class="tag">${tag}</div>${body}${step(w, o, out)}${foot ? `<div class="foot">${foot}</div>` : ''}</button>`, pic = id => `<div class="pic">${icon(id)}<span class="key">${i + 1}</span></div>`;
@@ -72,10 +72,19 @@ export function choiceHtml(w, c, banishing) {
   <div class="acts">${redo ? `<button class="btn" data-act="reroll" ${w.rerolls > 0 && !w.stuck(c) ? '' : 'disabled'}><span>Reroll (${w.rerolls} left<i class="hint">, ${padOn() ? 'Y' : 'R'}</i>)</span></button><button class="btn ${banishing ? 'on' : ''}" data-act="banish" ${w.banishes > 0 && can ? '' : 'disabled'}><span>${banishing ? 'Keep them' : `Banish (${w.banishes} left<i class="hint">, B</i>)`}</span></button>` : ''}${['fork', 'fist'].includes(c.kind) ? '' : '<button class="btn" data-act="skip"><span>Skip, heal 15<i class="hint"> (X)</i></span></button>'}</div>
   <div class="hold">${held(w)}</div></div>`;
 }
-export const held = w => w.abilities.map(a => `<div class="slot ${state(w, a)}" title="${esc(nameOf(a))}">${icon(a.id)}${meter(w, a)}</div>`).join('');
+export const held = w => w.abilities.map(a => `<div class="slot ${state(w, a)}" aria-label="${esc(nameOf(a))}">${icon(a.id)}${meter(w, a)}</div>`).join('');
 // a slot: five ranks and the star of its link. When all six are lit, the next boss's chest does it
 export const state = (w, a) => { if (a.silent) return 'mute'; const s = w.path(a).state; return 'is-' + (s === 'ready' && !w.chestLeft() ? 'late' : s); };
 export const meter = (w, a) => a.ult ? `<span class="meter won">${star("on")}${star("on")}${star("on")}</span>` : `<span class="meter">${pips(a.rank)}${a.silent || w.path(a).state === 'never' ? '' : star(w.path(a).got ? 'on' : '')}</span>`;
+
+// ── for the box that opens when you point at something (tip.js)
+// what in this build puts a keyword on foes: 'Pile Driver, Crater'
+export const makersOf = (w, k) => [...w.abilities.filter(a => !a.silent && [...a.def.makes, ...(a.fork && a.def[a.fork].makes || [])].includes(k)).map(nameOf), ...w.augs.filter(id => AUG[id].feeds === k && w.works(AUG[id])).map(id => AUG[id].name)].join(', ');
+// an ability he carries, as it is now
+export function abilityTip(w, id) {
+  const a = w.abilities.find(b => b.id === id); if (!a) return ''; const d = a.def, f = a.fork && d[a.fork], tags = w.night ? typeName(d) : tagNames(w.T[id]);
+  return `<h4>${keysOf(d, a.fork, w.keys).map(k => sign(k)).join(' ')} ${esc(nameOf(a))}</h4><p><small>${tags}, rank ${a.rank}</small></p><p>${a.silent ? 'Silent: One Fist stopped it for good.' : a.ult ? mark(ultText(id, a.with)) : told(d, a.s, w.keys) + (f ? ` <b>${esc(f.name)}.</b> ${told(f, a.s, w.keys)}` : '')}</p>`;
+}
 
 // ── the move list
 const abil = d => `<div class="it">${icon(d.id)}<div><h4>${esc(d.name)} <small>${kindOf(d)}, ${d.shape} · ${keysOf(d).map(k => sign(k)).join(' ')}</small></h4><p>${told(d, d.base, null, true)}</p><p><b>${esc(d.a.name)}:</b> ${told(d.a, d.base, null, true)}</p><p><b>${esc(d.b.name)}:</b> ${told(d.b, d.base, null, true)}</p><p>Rank 5: ${mark(d.r5[0])}.</p><p class="ult">${star()} <b>${esc(ULT[d.id].name)}</b>, with ${ULT[d.id].any ? anyLink(HEROES[d.who || 'talus'], ULT[d.id].any) : esc(AUG[ULT[d.id].link].name)}. ${mark(ultText(d.id))}</p></div></div>`;

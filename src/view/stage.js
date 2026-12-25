@@ -31,7 +31,7 @@ export function drawFloorFx(r, w, t) {
 }
 
 export function drawPickups(r, w, t) {
-  for (const c of w.litter) if (r.vis(c)) { const left = 3 - (w.t - c.t); if (left < .8 && Math.floor(t * 12) % 2) continue; r.fx(K.light, c.x, c.y, 0, 34, 34, 0, 0, 0, 0, 0, PAL.force, .55, 0); r.shadow(c.x, c.y + 3, 13, .6); r.spr('chunk', c.x, c.y, 11, 36, c.x, WHITE, 1, 1, 0, 1); }          // Waste Nothing: walk over it and he throws it
+  for (const c of w.litter) if (r.vis(c)) { const left = 3 - (w.t - c.t), k = Math.min(1, left / .6), g = 56 + 8 * Math.sin(t * 6); r.fx(K.light, c.x, c.y, 0, g * k, g * k, 0, 0, 0, 0, 0, PAL.tremor, .75, 0); r.shadow(c.x, c.y + 3, 13 * k, .6); r.spr('chunk', c.x, c.y, 13 + Math.abs(Math.sin(t * 4 + c.x)) * 7, 40 * k, c.x, WHITE, 1, 1, 0, 1); }          // Waste Nothing: walk over it and he throws it. It hops in gold light like anything to pick up, and shrinks away: blinking looked like it was about to go off
   for (const q of w.gems) if (r.vis(q)) { const bank = q === w.bank, n = bank ? 'gem2' : q.v < 2.4 ? 'gem0' : q.v < 10 ? 'gem1' : 'gem2'; r.spr(n, q.x, q.y, 6 + (q.pull ? 0 : Math.sin(t * 3 + q.x) * 1.6), (bank ? 34 : n === 'gem2' ? 22 : n === 'gem1' ? 16 : 13) * LENS.small, 0, WHITE, 1, 1, 0, 1); }
   for (const it of w.items) { const b = Math.abs(Math.sin(it.t * 3)) * 5, s = SIZE[it.kind] * LENS.small; r.shadow(it.x, it.y + 4, s * .45, .8); if (it.kind === 'chest' || it.kind === 'augment') r.fx(K.light, it.x, it.y, 0, 90, 90, 0, 0, 0, 0, 0, it.kind === 'augment' ? PAL.force : PAL.tremor, .45 + .15 * Math.sin(t * 5), 0); r.spr(it.kind, it.x, it.y, 14 + b, s, 0, WHITE, 1, 1, 0, 1); }
   // something is ready to be Unleashed: whoever carries a chest shows it over its head, in gold light
