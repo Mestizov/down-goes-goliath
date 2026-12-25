@@ -14,10 +14,11 @@ import {ULT, WAKES, path} from '../data/unleashed.js';
 //   from the third        the rest of the keywords he has: what spends them, what feeds on them
 //   an Augment            five of Talus's bring a keyword of their own (`feeds`), which may be a fourth one
 //   three keywords        no new ones turn up, so the rest of the run goes into making those three work together
-//   from outside          on Normal, once he has three keywords or six abilities, one screen in three holds an ability from outside the build. With a free slot it
-//                         comes at the rank most of his have; with none it takes the place, and the rank, of one he gives up
+//   from outside          on Normal, once he has three keywords or six abilities, one screen in two holds an ability from outside the build. With a free slot it
+//                         comes at the rank of his best one, up to 4; with none it takes the place, and the rank, of one he gives up. On Normal the
+//                         source's own check for owned abilities works a third as often from his third ability on (`ownedLess`), so a plan made before the run is not enough
 //   stats                 from the first level-up (heroes.js, `statsFrom`)
-export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, stat: 1, fit: 2, near: 1.5, wake: 5, outside: 1 / 3, strayMax: 3, strayAt: 2};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
+export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
 export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
@@ -28,12 +29,35 @@ export function installOffers(W) {
     if (this.choice && !this.choice.options.length) this.choice = null;
   };
   P.forkChoice = function (ab) { return {kind: 'fork', ab, options: ['a', 'b'].map(k => ({type: 'fork', ab, fork: k, id: ab.id + ':' + k, starts: (ab.def[k].makes || []).find(x => !this.keys.has(x))}))}; };
+  // Normal: a kind of card for each slot, then a card of that kind, then its rarity (`tier`). The numbers are the character's own (heroes.js, `deal`)
+  P.dealt3 = function () {
+    const D = this.deal, L = this.lull, out = [], used = new Set(), held = new Set(this.abilities.map(a => a.id)), few = this.abilities.length < this.H.opening;
+    const one = (l, wt = () => 1) => { l = l.filter(d => !used.has(d.id)); let s = 0; for (const d of l) s += wt(d); let r = this.rnd() * s; for (const d of l) { r -= wt(d); if (r <= 0) return d; } return l[l.length - 1]; };
+    const tier = odds => { const up = 1 + this.dry * D.luck, w = odds.map((x, i) => i > 1 ? x * up : x); let r = this.rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < 3 && (r -= w[i]) > 0) i++; return i; };
+    const lists = {
+      rank: this.abilities.filter(a => a.rank < RANKS && this.sound(a)), fresh: this.abilities.length < SLOTS ? this.H.abilities.filter(d => !held.has(d.id) && this.open(d)) : [],
+      stat: this.abilities.length >= this.H.statsFrom ? this.H.body.filter(b => (this.body[b.id] || 0) < b.max) : [], knack: few ? [] : (this.H.knacks || []).filter(k => this.suits(k)), far: this.outside()};
+    const make = {
+      rank: (a, t) => ({type: 'rank', id: a.id, ab: a, tier: t, boost: D.boost[t], rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + D.ranks[t])}),
+      fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
+      stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t})};
+    const likes = {fresh: d => (this.keys.has(d.home) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.night ? d.makes : [])])).state] || 1), stat: b => b.rarity}, w = {}, got = new Set();
+    for (const k in make) w[k] = D.kinds[k] * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
+    while (out.length < 3) {
+      for (const k in w) if (!lists[k].some(d => !used.has(d.id))) w[k] = 0; let s = 0; for (const k in w) s += w[k]; if (!(s > 0)) break;
+      let r = this.rnd() * s, k; for (const x in w) if (w[x] > 0) { k = x; if ((r -= w[x]) <= 0) break; }
+      const d = one(lists[k], likes[k]), o = make[k](d, tier(k === 'far' ? D.far : D.own)); used.add(d.id); out.push(o); got.add(k); w[k] *= k === 'far' ? 0 : D.again;
+    }
+    for (const k in make) L[k] = got.has(k) ? D.after : Math.min(D.most, (L[k] || 1) * D.wait); this.dry = out.some(o => o.tier > 1) ? 0 : this.dry + 1;
+    if (!out.length) out.push({type: 'rest', id: 'rest'}); return {kind: 'ability', options: out};
+  };
   P.abilityChoice = function (q) {
+    if (this.deal) return this.dealt3();
     const out = [], used = new Set(), add = o => { if (o && !used.has(o.id)) { used.add(o.id); out.push(o); } };
     const owned = this.abilities.filter(a => a.rank < RANKS && this.sound(a)), held = new Set(this.abilities.map(a => a.id)), free = this.abilities.length < SLOTS;
     const as = a => ({type: 'rank', id: a.id, ab: a, rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + this.worth)});
     const far = this.outside(), other = far.length && this.rnd() < ODDS.outside ? this.stray(this.rnd.pick(far)) : null, most = other ? 2 : 3; if (other) used.add(other.id);
-    const chance = q.level % 2 ? ODDS.ownedOdd : ODDS.ownedEven;
+    const chance = (q.level % 2 ? ODDS.ownedOdd : ODDS.ownedEven) * (this.street && this.abilities.length >= this.H.opening ? ODDS.ownedLess : 1);
     for (let i = 0; i < 2; i++) if (owned.length && this.rnd() < chance) add(as(this.rnd.pick(owned)));
     const pool = owned.map(a => [as(a), 1]);
     if (free) for (const d of this.H.abilities) if (!held.has(d.id) && this.open(d)) pool.push([this.fresh(d), (this.keys.has(d.home) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.night ? d.makes : [])])).state] || 1)]);
@@ -48,12 +72,12 @@ export function installOffers(W) {
     if (!this.street || this.abilities.length < this.H.opening) return []; const full = this.abilities.length >= SLOTS; if (full && !this.spare().length) return [];
     return this.H.abilities.filter(d => !this.abilities.some(a => a.id === d.id) && !this.banned.has(d.id) && d.needs.every(k => this.keys.has(k)) && (full ? this.spareFor(d).length > 0 : !this.open(d)));
   };
-  P.stray = function (d) { const l = this.abilities.map(a => a.rank).sort((a, b) => b - a); return {...this.fresh(d), type: this.abilities.length >= SLOTS ? 'swap' : 'new', outside: true, rank: Math.min(ODDS.strayMax, l[Math.min(ODDS.strayAt, l.length - 1)])}; };
+  P.stray = function (d) { return {...this.fresh(d), type: this.abilities.length >= SLOTS ? 'swap' : 'new', outside: true, rank: Math.min(ODDS.strayMax, Math.max(...this.abilities.map(a => a.rank)))}; };
   // the abilities he could give up: not his fists, and nothing that is Unleashed
   P.spare = function () { return this.abilities.filter(a => a.id !== this.H.first && !a.ult && !a.silent && !a.twice); };
   // Nightveil: nor the only one that Marks, while anything he keeps or takes Detonates them
   P.spareFor = function (d) { const all = this.abilities.filter(b => !b.silent), dets = d.needs.includes('mark') || this.keys.has('detonate'); return this.spare().filter(a => !this.night || !dets || a.def.makes.every(k => k !== 'mark') || d.makes.includes('mark') || all.some(b => b !== a && b.def.makes.includes('mark'))); };
-  P.swapChoice = function (o, back) { return {kind: 'swap', gives: o.def, back, level: back.level, options: this.spareFor(o.def).map(a => ({type: 'drop', id: a.id, ab: a}))}; };
+  P.swapChoice = function (o, back) { return {kind: 'swap', gives: o.def, back, tier: o.tier, boost: o.boost || 0, level: back.level, options: this.spareFor(o.def).map(a => ({type: 'drop', id: a.id, ab: a}))}; };
   // what stops working without it: Augments, other abilities, and the keywords that go with it
   P.without = function (a, d) {
     const all = this.abilities, on = () => this.augs.filter(id => this.works(AUG[id])), was = on(), keys = this.keys, had = all.filter(b => b !== a && this.sound(b)); this.abilities = all.filter(b => b !== a); if (d) this.abilities.push({id: d.id, def: d, rank: a.rank, fork: null, st: {}}); this.derive();
@@ -62,6 +86,7 @@ export function installOffers(W) {
   P.giveUp = function (a) { this.silence(a); this.abilities.splice(this.abilities.indexOf(a), 1); (this.gone ||= []).push(a); this.banned.add(a.id); this.recount(); };
   // a new ability that starts above rank 1. At rank 3 he chooses its fork first
   P.raise = function (ab, to, level) { while (ab.rank < to && ab.rank !== 2) this.rankUp(ab); if (ab.rank < to) { this.choice = this.forkChoice(ab); this.choice.level = level; this.choice.to = to; } };
+  P.boost = function (ab, k) { if (k) { ab.boost = (ab.boost || 0) + k; this.recount(); } return ab; };
   P.open = function (d) {
     if (this.banned.has(d.id)) return false;
     if (this.abilities.length < this.H.opening && !d.first) return false;
@@ -108,11 +133,11 @@ export function installOffers(W) {
     if (!have && (a.shots && this.t < SHOTS_FROM || a.armored && this.t < ARMOR_FROM)) return false;
     return a.need.every(t => T.has(t));
   };
-  P.deal = function (a) { return {type: 'augment', id: a.id, aug: a, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
+  P.show = function (a) { return {type: 'augment', id: a.id, aug: a, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
   P.augmentChoice = function (q) {
     // Nightveil: while there is a free slot, one of the three opens a new keyword. The manifesto wants a way to turn in every offer, and it brings more Boons
     const l = this.night && this.abilities.length < SLOTS ? this.H.abilities.filter(d => d.first && !this.abilities.some(a => a.id === d.id) && this.open(d) && d.makes.some(k => !this.keys.has(k))) : [];
-    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.fits(a.id).length ? this.night ? ODDS.fit : ODDS.wake : 1; let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.deal(pool[i])); pool.splice(i, 1); }
+    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.fits(a.id).length ? this.night ? ODDS.fit : ODDS.wake : 1; let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
     let opens = false; while (out.length < 3 && l.length) { opens = true; out.push(this.fresh(l.splice(this.rnd.int(l.length), 1)[0])); }
     if (!out.length) return {...this.abilityChoice(q), gift: !!q.gift}; if (out.length < 3) for (const o of this.abilityChoice(q).options) if (out.length < 3 && o.type !== 'rest' && !out.some(p => p.id === o.id)) out.push(o);          // whatever is left of the screen is filled up
     return {kind: 'augment', gift: !!q.gift, options: out, opens};
@@ -130,7 +155,7 @@ export function installOffers(W) {
   // Masters: four Augments of one keyword bring its Master, as a choice of its own. Skipped, it comes back with the next Augment of that keyword. One a run
   P.mastered = function () { return this.augs.some(id => AUG[id].kind === 'master'); };
   P.earned = function () { return this.night || this.mastered() ? [] : Object.keys(MASTER).filter(k => (this.belong[k] || 0) >= R.master && this.keys.has(k) && !(MASTER[k].burst && this.aug.holditin)); };
-  P.masterChoice = function () { return {kind: 'master', options: this.earned().map(k => this.deal(MASTER[k]))}; };
+  P.masterChoice = function () { return {kind: 'master', options: this.earned().map(k => this.show(MASTER[k]))}; };
   // An ability that is ready is Unleashed by the chest's first item, one a chest, as in the source. Then
   // the source's chests: a chance at 5 items, else a chance at 3, else 1. Each item is a rank for something you carry, or a stat when nothing can rank up.
   P.chest = function (q) {
@@ -143,12 +168,13 @@ export function installOffers(W) {
 
   P.choose = function (i) {
     const c = this.choice, o = c?.options[i]; if (!o) return false; this.choice = null; this.p.inv = Math.max(this.p.inv, .8);
-    if (o.type === 'new') this.raise(this.gain(o.id), o.rank || 1, c.level);
+    if (o.type === 'new') this.raise(this.boost(this.gain(o.id), o.boost), o.rank || 1, c.level);
     else if (o.type === 'swap') this.choice = this.swapChoice(o, c);
-    else if (o.type === 'drop') { const to = o.ab.rank; this.giveUp(o.ab); this.raise(this.gain(c.gives.id), to, c.level); }
-    else if (o.type === 'rank') this.raise(o.ab, o.rank, c.level);          // to: a card worth two ranks goes on after the fork
+    else if (o.type === 'drop') { const to = o.ab.rank; this.giveUp(o.ab); this.raise(this.boost(this.gain(c.gives.id), c.boost), to, c.level); }
+    else if (o.type === 'knack') this.takeKnack(o.id, o.tier);
+    else if (o.type === 'rank') this.raise(this.boost(o.ab, o.boost), o.rank, c.level);          // to: a card worth two ranks goes on after the fork
     else if (o.type === 'fork') { o.ab.wait = false; this.rankUp(o.ab, o.fork); while (o.ab.rank < c.to) this.rankUp(o.ab); }
-    else if (o.type === 'body') { for (let i = 0; i < this.worth && (this.body[o.id] || 0) < o.body.max; i++) { this.body[o.id] = (this.body[o.id] || 0) + 1; this.bodyApplied([o]); } this.recount(); }
+    else if (o.type === 'body') { for (let i = 0; i < (o.n || this.worth) && (o.n || (this.body[o.id] || 0) < o.body.max); i++) { this.body[o.id] = (this.body[o.id] || 0) + 1; this.bodyApplied([o]); } this.recount(); }
     else if (o.type === 'augment') this.takeAugment(o.id);
     else if (o.type === 'fist') { if (o.step) this.silence(o.ab); else o.ab.twice = true; this.recount(); if (o.step < 2) this.choice = this.fistChoice(o.step + 1); }
     else if (o.type === 'rest') this.heal(30);
@@ -163,6 +189,6 @@ export function installOffers(W) {
   };
   const redo = c => c && (c.kind === 'ability' || c.kind === 'augment');
   P.reroll = function () { const c = this.choice; if (!redo(c) || this.rerolls <= 0 || this.stuck(c)) return false; this.rerolls--; const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
-  P.banish = function (i) { const c = this.choice, o = c?.options[i]; if (!redo(c) || !o || this.banishes <= 0 || !['new', 'swap', 'augment'].includes(o.type)) return false; this.banishes--; this.banned.add(o.id); const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
+  P.banish = function (i) { const c = this.choice, o = c?.options[i]; if (!redo(c) || !o || this.banishes <= 0 || !['new', 'swap', 'augment', 'knack'].includes(o.type)) return false; this.banishes--; this.banned.add(o.id); const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
   P.skip = function () { const c = this.choice; if (c?.kind === 'swap') { this.choice = c.back; return true; } if (!c || ['chest', 'fork', 'fist'].includes(c.kind)) return false; this.choice = null; this.heal(15); return true; };
 }

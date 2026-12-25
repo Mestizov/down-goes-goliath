@@ -34,7 +34,7 @@ export function installCombat(W) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
     if (f.rootT > 0 && f.pinned) dmg *= 1.35;
     if (o.src && !f.final && this.street?.form > 1 && this.abilities.some(a => a.ult && a.id === o.src)) dmg *= this.street.form;
-    if (this.night) dmg = this.nightIn(f, dmg, o);
+    dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o);
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
     f.hp -= dmg; f.flash = .09;
@@ -71,7 +71,7 @@ export function installCombat(W) {
     const soft = A.unsteady && t.cleave && o.kw !== 'tremor', shaken = soft && !o.kw && this.shaking(o.at); if (soft) d *= .5;
     if (A.badbones && t.phys) d *= 2 / 3;
     if (t.phys && f.armor) { if (!o.pierce) d *= R.armor; if (A.canopener && ++f.opened >= 3) this.openCan(f, src); }
-    if (o.airMul && was.up) d *= o.airMul;
+    if (o.airMul && was.up) d *= o.airMul; if (!o.kw && src) d *= this.knackTag(t);
     // Crush: the rest of the Pile takes 30% of the hardest hit this attack lands in it. Before armor, because it is not the armored one they feel
     if (was.pile && f.pile && !zero && !this.ball && !(o.at.crush >= full)) { const more = full - (o.at.crush || 0); o.at.crush = full; this.crush(f, more * R.pileShare, src); }
     if (!zero) this.hit(f, d, from);
@@ -109,7 +109,7 @@ export function installCombat(W) {
   P.kill = function (f, o) {
     f.dead = true; this.kills++; const A = this.aug, gen = (o.gen || 0) + 1;
     if (o.src && this.onKill[o.src]) this.onKill[o.src](f, o);
-    for (const fn of this.killHooks) fn(f, o); if (this.night) this.nightKill(f, o, gen);
+    for (const fn of this.killHooks) fn(f, o); if (this.night) this.nightKill(f, o, gen); this.knackKill(f);
     // a foe that dies burning Overloads, one that dies with a Tremor Quakes, and one that dies in the air still lands. A moment later, so a chain can be seen
     if (f.tremorT > 0) this.later(.05, () => this.quake(f, {died: true}));
     if (f.charge > 0) this.later(.07, () => this.overload(f, {died: true}));
@@ -262,7 +262,7 @@ export function installCombat(W) {
   };
 
   // ── Force and Guard
-  P.addForce = function (n) { if (n <= 0 || !this.keys.has('force')) return; const was = this.force; this.force = Math.min(R.forceMax, was + n * (this.aug.mountain ? 2 : 1)); this.made.force += this.force - was; if (was < R.forceMax && this.force >= R.forceMax && this.view) this.fx.push({k: 'full'}); };
+  P.addForce = function (n) { if (n <= 0 || !this.keys.has('force')) return; const was = this.force; this.force = Math.min(R.forceMax, was + n * (this.aug.mountain ? 2 : 1) * (1 + (this.knack.shortfuse || 0) / 100)); this.made.force += this.force - was; if (was < R.forceMax && this.force >= R.forceMax && this.view) this.fx.push({k: 'full'}); };
   P.stepForce = function (dt) {
     const p = this.p, near = this.near(p.x, p.y, R.forceNear).length > 0; if (near) this.nearT = this.t; else if (this.t - (this.nearT || 0) > 5) this.red = 0;
     if (!this.keys.has('force')) return; if (!near) this.force = Math.max(0, this.force - R.forceDrain * dt);

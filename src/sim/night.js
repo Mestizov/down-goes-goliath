@@ -166,7 +166,7 @@ export function installNight(W) {
     if (this.aug.openedup && !h.opened && this.t >= this.openT) { h.opened = true; this.openT = this.t + N.openGap; this.fire('openedup'); const r = N.openR * this.slashReach(); this.fxn('cut', x, y, {r, ang: atan(h.vy || 0, h.vx || 0), arc: TAU}); this.cut(this.near(x, y, r).slice(), h.dmg * N.open, {src: h.src}); }
     if (f.dead) return; if (this.aug.brandingthrow) { this.fire('brandingthrow'); this.addMark(f, h.dmg, {src: h.src}); }
   };
-  P.keenMul = function () { return this.aug.honed ? N.honed : N.keenMul; };
+  P.keenMul = function () { return (this.aug.honed ? N.honed : N.keenMul) * (1 + (this.knack.whetstone || 0) / 100); };
   P.goodArm = function (shade) { if (this.aug.goodarm && !shade && !this.sharp) { this.sharp = 1; this.fire('goodarm'); } };
   // o: x, y, ang, dmg, src, pierce · det (it Detonates whoever is Marked) · speed, range, r, kind, shade, kid (a splinter: not counted, not copied), grow (+share per foe passed), seek, hits, after
   P.knife = function (o) {
