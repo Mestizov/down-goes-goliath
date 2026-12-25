@@ -12,7 +12,7 @@ export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'ra
 
 export const AUGMENTS = [
   // ── cards that change everything
-  C('throwstreet', 'Throw the Street', 'change', ['crack'], ['melee', 'proj'], 'Your Melee Crack abilities throw slabs of street instead: they are Projectiles now. Crater\'s slab hits everyone around where it lands.', {cost: 'Melee Augments stop working on them, and they no longer fill your Force.', costBare: 'Melee Augments stop working on them.'}),
+  C('throwstreet', 'Throw the Street', 'change', ['crack'], ['melee', 'proj'], 'Your Melee Crack abilities throw slabs of street instead: they are Projectiles now. Crater\'s slab hits everyone around where it lands.', {cost: 'Melee Augments stop working on them, they no longer fill your Force, and Pile Driver hits 30% softer.', costBare: 'Melee Augments stop working on them, and Pile Driver hits 30% softer.'}),
   C('linedrive', 'Line Drive', 'change', ['launch'], ['proj'], 'Foes you Launch are Projectiles now. They fly into the thickest crowd instead of up, and Crash there.', {cost: 'Nobody is ever up in the air.'}),
   C('blunt', 'Blunt Instrument', 'change', [], ['proj', 'melee', 'cleave'], 'You keep hold of what you would throw, and swing it at everyone around you. Your Projectile abilities are Melee and Cleave now.', {cost: 'They cannot reach anyone far away, and Projectile Augments stop working on them.'}),
   C('tunnelvision', 'Tunnel Vision', 'change', [], ['cleave'], 'Your Cleave abilities hit only the toughest foe in reach, twice as hard.', {need: ['ab:cleave'], cost: 'They are not Cleaves any more, so you cannot clear a Swarm.'}),
@@ -75,7 +75,7 @@ export const AUGMENTS = [
   C('onetwo', 'One-Two', 'tag', [], ['melee'], 'When a Melee attack hits only one foe, you hit it again at once. Pile Driver does not count.', {need: ['melee']}),
   C('outofmyway', 'Out of My Way', 'tag', [], ['melee', 'proj', 'phys'], 'When a Melee attack kills a foe, its body flies into the next one.', {need: ['melee']}),
   C('returntosender', 'Return to Sender', 'tag', [], ['melee', 'proj'], 'When a Melee attack meets an enemy shot, the shot flies back as your own Projectile.', {need: ['melee'], shots: true}),
-  C('unsteady', 'Unsteady', 'tag', ['tremor'], ['cleave'], 'A Cleave hurts half as much, but leaves a Tremor in every foe it hits. Quakes do not change.', {need: ['cleave'], feeds: 'tremor'}),
+  C('unsteady', 'Unsteady', 'tag', ['tremor'], ['cleave'], 'Every 3 seconds, your Cleave attacks leave a Tremor in every foe they hit. Cleaves hurt half as much, except Quakes.', {need: ['ab:cleave'], feeds: 'tremor'}),
   C('packedhouse', 'Packed House', 'tag', [], ['cleave'], 'A Cleave that hits 8 or more foes goes off again in the same place, once every 3 seconds.', {need: ['cleave']}),
   C('standback', 'Stand Back', 'tag', [], ['cleave'], 'Everyone a Cleave hits is pushed away from you.', {need: ['cleave'], also: {pile: 'Your Pile stays where it is.'}}),
   // ── Physical and Shock

@@ -65,7 +65,7 @@ export function installCombat(W) {
     const full = d, leave = o.kw ? d * R.hand : d; let zero = !!o.lift || d <= 0, wired = false;
     if (A.sweepup && t.proj && !f.pile && !f.dead && this.room(f)) { this.pileAdd([f], {src}); this.fire('sweepup'); zero = true; }
     if (A.livewire && t.shock && !o.kw && !was.burn) { wired = true; zero = true; this.fire('livewire'); }
-    const shaken = A.unsteady && t.cleave && o.kw !== 'tremor'; if (shaken) d *= .5;
+    const soft = A.unsteady && t.cleave && o.kw !== 'tremor', shaken = soft && !o.kw && this.shaking(o.at); if (soft) d *= .5;
     if (A.badbones && t.phys) d *= 2 / 3;
     if (t.phys && f.armor) { if (!o.pierce) d *= R.armor; if (A.canopener && ++f.opened >= 3) this.openCan(f, src); }
     if (o.airMul && was.up) d *= o.airMul;
@@ -91,6 +91,8 @@ export function installCombat(W) {
     if (A.carrythrough && t.shock && f.armor && !o.thru) { this.fire('carrythrough'); const a = this.aim(f), x = f.x, y = f.y; this.blow(() => this.grid.line(x, y, a, 190, 80, []).filter(q => q !== f), full * .7, {src, t: this.tag('shock', 'cleave'), thru: true, kw: o.kw /* a Quake that comes out the other side is still that Quake */, ready: o.ready, rep: true}); if (this.view) this.fx.push({k: 'line', x, y, r: 190, ang: a, w: 70}); }
     o.on?.(f, was);
   };
+  // Unsteady: every few seconds his Cleave attacks leave Tremors for a moment, so all slabs of one Upheaval count. Decided once for each attack
+  P.shaking = function (at) { if (at.shaking === undefined) { if (!(this.shakeT > this.t - R.unsteadyGap)) this.shakeT = this.t; at.shaking = this.t - this.shakeT < R.unsteadyFor; } return at.shaking; };
   P.openCan = function (f, src) { f.armor = false; this.fire('canopener'); const x = f.x, y = f.y; if (this.view) this.fx.push({k: 'shatter', x, y, r: 100}); this.later(.03, () => this.blow(() => this.near(x, y, 100 * this.mul.area).filter(q => q !== f), this.pow * 1.5, {src, t: this.tag('phys', 'cleave')})); };
   P.flingBody = function (f, d, src) { const q = this.nearestFrom(f, 340, g => g !== f); if (!q) return; this.fire('outofmyway'); this.shoot({x: f.x, y: f.y, ang: Math.atan2(q.y - f.y, q.x - f.x), speed: 460, life: .8, r: 17, pierce: 1, src, kind: 'body', col: 'pile', art: f.art, size: f.size * f.T.scale, dmg: d * .8, t: this.tag('proj', 'phys')}); };
   P.nearestFrom = function (c, r, ok) { let b = null, bd = 1e12; for (const q of this.near(c.x, c.y, r)) { if (q.dead || ok && !ok(q)) continue; const d = d2(q, c); if (d < bd) { bd = d; b = q; } } return b; };

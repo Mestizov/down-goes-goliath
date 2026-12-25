@@ -1,5 +1,5 @@
 import {BY_ID, ABILITIES, RANKS} from '../data/abilities.js';
-import {KEYS} from '../data/keywords.js';
+import {KEYS, R} from '../data/keywords.js';
 import {otherKey} from '../data/unleashed.js';
 import {NK} from './night.js';
 // What each of Talus's thirty actually does (Nightveil's twelve are in night.js). K[id] may have: cast(w, ab, s) when its cooldown is up (return false to hold it),
@@ -87,9 +87,9 @@ export const K = {
   piledriver: {cast(w, ab, s) {
     const p = w.p, T = w.T.piledriver, reach = T.proj ? s.r * 2.3 : s.r, f = w.nearest(reach); if (!f) return false;
     const a = w.aim(f), n = ab.ult ? 2 : ab.st.n = ((ab.st.n ?? -1) + 1) % 3, by = ab.ult && otherKey(ab.id, ab.with), breaker = w.forkIs(ab, 'breaker'), o = {src: ab.id, push: 70, cracks: s.cracks + (breaker ? 1 : 0), charges: by === 'charge' ? 2 : 0, tremors: by === 'tremor', pile: by === 'pile'};
-    const land = (g, big) => {
-      const ang = w.aim(g), x = g.x, y = g.y; if (!big) { w.boom('jab', x, y - g.z, 24 + g.r * .5, {ang, x0: p.x, y0: p.y}); w.blow([g], s.dmg, {...o, ang}); w.strikeLamps(x, y, 40); return; }
-      const d = s.dmg * s.hammer; if (breaker) { w.boom('jab', x, y - g.z, 40 + g.r * .5, {ang, x0: p.x, y0: p.y}); w.blow([g], d, {...o, ang}); } else { w.boom('slam', x, y, s.wave, {small: true}); w.blow(() => { const l = w.near(x, y, s.wave).slice(); if (!l.includes(g)) l.push(g); return l; }, d, {...o, ang, push: 130}); }
+    const hurt = s.dmg * (T.street && T.proj ? R.street : 1), land = (g, big) => {
+      const ang = w.aim(g), x = g.x, y = g.y; if (!big) { w.boom('jab', x, y - g.z, 24 + g.r * .5, {ang, x0: p.x, y0: p.y}); w.blow([g], hurt, {...o, ang}); w.strikeLamps(x, y, 40); return; }
+      const d = hurt * s.hammer; if (breaker) { w.boom('jab', x, y - g.z, 40 + g.r * .5, {ang, x0: p.x, y0: p.y}); w.blow([g], d, {...o, ang}); } else { w.boom('slam', x, y, s.wave, {small: true}); w.blow(() => { const l = w.near(x, y, s.wave).slice(); if (!l.includes(g)) l.push(g); return l; }, d, {...o, ang, push: 130}); }
       if (w.forkIs(ab, 'longfault')) { const L = s.wave * 3.1; w.boom('line', x, y, L, {ang, w: s.wave * .62}); w.blow(() => w.grid.line(x, y, ang, L, s.wave * .62, []).filter(q => q !== g), d * .75, {...o, ang}); } if (by === 'force') w.addForce(4); w.strikeLamps(x, y, s.wave);
     };
     const go = (g, big) => { if (T.street && T.proj) w.slab(ab, g, q => land(q, big)); else land(g, big); }, big = n === 2;

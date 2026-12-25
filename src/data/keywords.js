@@ -38,7 +38,7 @@ export const R = {
   tremorTime: 3, tremorShare: .30, tremorSeed: .55, quakeR: 86, quakeSelf: .6, farAway: 300,
   pileMax: 12, pileShare: .30, pileSlow: .65, pilePull: 46, bossPile: .03, lineRate: 12,          // stoneRate, lineRate: how many dying foes a second Shatter under Stonebreaker, and how many Next in Line drags in
   forceMax: 100, forceMelee: 2.2, forceBlock: 25, forceHurt: 25, forceNear: 260, forceDrain: 4, burstGap: 2, burstR: 190, burstDmg: 5, guardMax: 1, redMax: 2.5,
-  armor: .4, thunder: .75, bare: 1.2, tunnel: 2,          // what is left of a Physical hit on armor · what the two damage swaps do to a hit · Tunnel Vision
+  armor: .4, thunder: .75, bare: 1.2, tunnel: 2, street: .7, unsteadyGap: 3, unsteadyFor: .5,          // what is left of a Physical hit on armor · what the two damage swaps do to a hit · Tunnel Vision · Pile Driver's slab under Throw the Street · Unsteady: how often, and for how long, Cleave attacks leave Tremors
   hand: .33,                 // what a payoff leaves behind on others is worth this much of it: each step of a chain is weaker, so none can grow by itself
   packed: 8, packedQuake: 6,          // a payoff's splash is shared out once it reaches more foes than this, so a packed street does not multiply it by itself
   master: 4,                 // this many Augments of one keyword and its Master is offered
