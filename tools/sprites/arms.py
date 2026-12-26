@@ -11,7 +11,7 @@ def su(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b*(1-h)+a*h-k*h*(1-h)
 def mesh(fn,pts,pad,st):
     lo=np.min(pts,0)-pad; hi=np.max(pts,0)+pad; n=np.ceil((hi-lo)/st).astype(int)+1; g=np.stack(np.meshgrid(*[lo[i]+st*np.arange(n[i]) for i in range(3)],indexing='ij'),-1).reshape(-1,3); s=np.concatenate([fn(c) for c in np.array_split(g,max(1,len(g)//200000))]).reshape(n)
     v,f,_,_=marching_cubes(s,0); return v*st+lo,[tuple(map(int,q[::-1])) for q in f]
-def arm(S,E,W,side,bend0,twist,fist=.27,k=1.):
+def arm(S,E,W,side,bend0,twist,fist=.27,k=1.,open_=0):
     # S shoulder, E elbow, W wrist; side is away from his body; bend0 where the elbow would point if the arm were straight; twist turns the fist: 0 thumb up, 90 palm down
     u=nv(E-S); w=nv(W-E); Lu=np.linalg.norm(E-S); Lf=np.linalg.norm(W-E); bend=np.arccos(np.clip(u@w,-1,1)); b=perp(w,u) if bend>.12 else perp(bend0,u); h=np.cross(u,b); lat=perp(side,u); flex=np.clip(bend/1.8,0,1)
     top=perp(-u,w) if bend>.12 else b; hh=np.cross(w,top); sg=np.sign(hh@side) or 1; out=hh*sg      # on the forearm: towards the thumb, and outward
@@ -28,6 +28,11 @@ def arm(S,E,W,side,bend0,twist,fist=.27,k=1.):
     parts=[('arm',*mesh(limb,np.array([S,E,W]),.24*k,.0075))]
     palm=lambda P:su(su(box(P,at(.40,.06,-.01),(w,back,tdir),np.array([.40,.25,.46])*F,.17*F),cone(P,W-w*.05,at(.25,.02,0),.066*k,.27*F),.05),ell(P,at(.30,-.22,.36),(w,back,tdir),np.array([.27,.18,.19])*F),.02)
     parts.append(('hand',*mesh(palm,np.array([W,at(.8,.3,.5),at(.8,-.4,-.5)]),.09,.0065)))
+    if open_:          # an open hand: the fingers a little bent and a little apart, the thumb out to the side
+        for i,z in enumerate((.36,.12,-.12,-.35)):
+            r=(.135,.140,.134,.118)[i]*F; l=(.92,1.,.94,.76)[i]; a_,b_,c_=at(.72,.08,z),at(.72+.52*l,.04,z*1.45),at(.72+.98*l,-.16,z*1.75)
+            fn=lambda P,a_=a_,b_=b_,c_=c_,r=r:su(cone(P,a_,b_,r*1.12,r),cone(P,b_,c_,r,r*.78),.010); parts.append((f'finger{i}',*mesh(fn,np.array([a_,b_,c_]),r*1.4,.006)))
+        t=[at(.12,-.06,.46),at(.42,-.16,.80),at(.74,-.22,.98)]; r=.142*F; parts.append(('thumb',*mesh(lambda P:su(cone(P,t[0],t[1],r*1.15,r*1.02),cone(P,t[1],t[2],r*1.02,r*.82),.012),np.array(t),r*1.5,.006))); return parts,(w,back,tdir)
     for i,z in enumerate((.36,.12,-.12,-.35)):
         x=(.0,.03,.0,-.06)[i]; r=(.142,.146,.140,.125)[i]*F; a_,b_,c_=at(.76+x,.21,z),at(.88+x,-.25,z*.97),at(.45,-.36,z*.95)
         fn=lambda P,a_=a_,b_=b_,c_=c_,r=r:su(su(cone(P,a_,b_,r*1.10,r),cone(P,b_,c_,r,r*.92),.008),np.linalg.norm(P-a_-back*.02*F,axis=1)-r*1.18,.01); parts.append((f'finger{i}',*mesh(fn,np.array([a_,b_,c_]),r*1.4,.006)))

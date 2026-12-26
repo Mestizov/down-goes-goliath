@@ -42,7 +42,7 @@ def lbs2(v,w,A): return np.einsum('ij,jab,ib->ia',w,A,np.c_[v,np.ones(len(v))])
 def figure(A,cl=None,p=None):
     o=[]; p=p or {}; at=lambda b,e=0:A[BI[b]]@np.r_[JZ[b][e],1]; mid=at('spine02')
     for S in 'LR':
-        a,b,c=(at(f'{n}.{S}') for n in('upperarm01','lowerarm01','wrist')); L,ax=arms.arm(a,b,c,a-mid,np.array(p.get('el'+S,(0,-1,.3)),float),p.get('ro'+S,60),fist=.27*p.get('big'+S,1)); kn=c+ax[0]*.21+ax[1]*.07
+        a,b,c=(at(f'{n}.{S}') for n in('upperarm01','lowerarm01','wrist')); L,ax=arms.arm(a,b,c,a-mid,np.array(p.get('el'+S,(0,-1,.3)),float),p.get('ro'+S,60),fist=.27*p.get('big'+S,1),open_=p.get('op'+S,0)); kn=c+ax[0]*.21+ax[1]*.07
         for nm,v,f in L:
             h=np.exp(-(np.linalg.norm(v-b,axis=1)/.07)**2)*.45+(.5*np.exp(-(np.linalg.norm(v-(v@ax[2]-kn@ax[2])[:,None]*ax[2]-kn,axis=1)/.05)**2) if nm!='arm' else 0); o.append((nm,v,f,C['skin']*(1-h[:,None])+C['skin2']*h[:,None],1,0,0,True))
     for g in OUT:
