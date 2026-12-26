@@ -108,7 +108,7 @@ export function installPool(W) {
     if (!part) return; const some = l => { l = l.slice(); const out = []; for (let n = Math.ceil(l.length * part); n > 0 && l.length; n--) out.push(l.splice(this.rnd.int(l.length), 1)[0]); return out; }, H = this.H, stay = new Set([H.first]);
     for (const k of H.keys) { const l = H.abilities.filter(a => a.home === k && a.id !== H.first), firsts = l.filter(a => a.first), two = []; while (two.length < 2 && firsts.length) two.push(firsts.splice(this.rnd.int(firsts.length), 1)[0]); for (const a of [...two, ...some(l).slice(0, Math.max(0, Math.ceil(l.length * part) - two.length))]) stay.add(a.id); }
     const links = new Set([...stay].map(id => ULT[id]?.link)); for (const kind of new Set(H.augments.map(a => a.kind))) for (const a of some(H.augments.filter(a => a.kind === kind))) stay.add(a.id); for (const a of H.augments) if (a.own || links.has(a.id)) stay.add(a.id);
-    for (const c of [...H.abilities, ...H.augments]) if (!stay.has(c.id)) this.banned.add(c.id);
+    for (const c of [...H.abilities, ...H.augments]) if (!stay.has(c.id)) this.banned.add(c.id); this.unseen = H.augments.filter(a => !stay.has(a.id)).map(a => a.id);
   };
   // ── using an ability. For Nightveil this stands in for the loop in kit.js
   P.nightKit = function (ab, k, s, dt, fast) {
@@ -188,6 +188,7 @@ export function installPool(W) {
     if (A.badmoment && t >= this.blinkT && p.hp < p.maxHp / 2 && this.hpWas >= p.maxHp / 2 && p.hp > 0) { if (this.useNow('fade', 2, NK2.kit.fade.cast)) { this.blinkT = t + 20; this.fire('badmoment'); } }
   };
   P.stepPool = function (dt) {
+    if (this.unseen && this.t > 420) { for (const id of this.unseen) this.banned.delete(id); this.unseen = null; }          // from minute 7 the Boons this run has not seen yet join in, so there is something new to find when the main abilities are done
     const A = this.aug, p = this.p; this.hpWas = p.hp; this.still = p.moving ? 0 : this.still + dt; if (A.slowexhale && this.veiled && !p.moving) this.veilT += dt / 2;
     if (A.waitforit && this.still >= .5) { this.calm = true; if (!this.veiled) this.fire('waitforit'); this.vanish(.3, true); this.calm = false; }
     if (A.paranoia && this.veiled && (this.mobT = (this.mobT || 0) - dt) <= 0) { this.mobT = 1; const d = this.boonDmg('mark') * 1.5; let n = 0; for (const f of this.foes.slice()) { if (f.dead || f.boss || f.final || !(f.markT > 0) || !this.inView(f)) continue; if (++n > 40) break; const q = this.nearestTo(f.x, f.y, 150, q => q !== f && !q.dead); if (q) { this.fire('paranoia'); f.face = q.x > f.x ? 1 : -1; this.fxn('tick', q.x, q.y - q.z, {ang: atan(q.y - f.y, q.x - f.x)}); this.hit(q, d, {src: f.markSrc || this.H.first, kw: 'mark', gen: 2}); } } }

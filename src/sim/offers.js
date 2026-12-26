@@ -19,16 +19,18 @@ import {ATTR} from '../data/ways.js';
 //                         comes at the rank of his best one, up to 4; with none it takes the place, and the rank, of one he gives up. On Normal the
 //                         source's own check for owned abilities works a third as often from his third ability on (`ownedLess`), so a plan made before the run is not enough
 //   stats                 from the first level-up (heroes.js, `statsFrom`)
-export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3, own: 1.5, ownMore: 2, fitDeck: 3.5};          // the last three: Nightveil's. own: a Boon made for one ability · fitDeck: a link that Unleashes one, which is harder to meet among a hundred Boons          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
+export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3, own: 1.5, ownMore: 2, fitDeck: 3.5, lateFrom: 420};          // the last three: Nightveil's. own: a Boon made for one ability · fitDeck: a link that Unleashes one, which is harder to meet among a hundred Boons          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
 export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
   const P = W.prototype;
   P.openChoice = function (q) {
-    if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
+    if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment || this.done()) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
     else if (q.kind === 'augment') { this.choice = this.augmentChoice({...q, level: this.level}); this.choice.level = this.level; } else if (q.kind === 'lean') this.choice = this.leanChoice(); else if (q.kind === 'master') this.choice = this.masterChoice(q); else if (q.kind === 'chest') this.choice = this.chest(q); else if (q.kind === 'fork') { if (q.ab.rank !== 2) return; this.choice = this.forkChoice(q.ab); }
     if (this.choice && !this.choice.options.length) this.choice = null;
   };
+  // Nightveil: with a full build that can hardly rank up any more, a level-up brings a Boon, not one more stat
+  P.done = function () { return !!this.H.deck && this.t > ODDS.lateFrom && this.abilities.length >= 5 && this.abilities.filter(a => a.rank < RANKS && this.sound(a)).length < 2; };
   P.forkChoice = function (ab) { return {kind: 'fork', ab, options: ['a', 'b'].map(k => ({type: 'fork', ab, fork: k, id: ab.id + ':' + k, starts: (ab.def[k].makes || []).find(x => !this.keys.has(x))}))}; };
   // Normal: a kind of card for each slot, then a card of that kind, then its rarity (`tier`). The numbers are the character's own (heroes.js, `deal`)
   P.dealt3 = function () {
@@ -145,14 +147,18 @@ export function installOffers(W) {
     if (!have && (a.shots && this.t < SHOTS_FROM || a.armored && this.t < ARMOR_FROM)) return false;
     return a.need.every(t => T.has(t));
   };
+  // a card about an ability he has comes up more often, and more often again once he holds another one about the same ability: whatever he found, he can make it the build (heroes.js, `funnel`)
+  P.funnel = function (a) { const F = this.H.funnel; if (!F || !a.needs) return 1; const same = this.augs.some(id => AUG[id].needs?.some(n => a.needs.includes(n))); return F.own * (same ? F.more : 1); };
   P.show = function (a) { return {type: 'augment', id: a.id, aug: a, tier: this.deal ? a.tier : undefined, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
   // a card made for one ability he has: more often than its rarity says, and twice as often again once he has another one for it
-  P.ownOdds = function (a) { return ODDS.own * (this.deal?.aug?.[a.tier] ?? 1) * (this.augs.some(id => AUG[id].own === a.own) ? ODDS.ownMore : 1) * (1 + (this.knack.trademark || 0) / 100); };
+  P.ownOdds = function (a) { return ODDS.own * this.rarely(a) * (this.augs.some(id => AUG[id].own === a.own) ? ODDS.ownMore : 1) * (1 + (this.knack.trademark || 0) / 100); };
+  // how often a card of its rarity comes up. With a deck, the rare ones come up as often as the rest once the main abilities are done (`lateFrom`)
+  P.rarely = function (a) { return this.H.deck && this.t > ODDS.lateFrom ? 1 : this.deal?.aug?.[a.tier] ?? 1; };
   P.augmentChoice = function (q) {
     // Nightveil and Oathless: while there is a free slot, one of the three opens a new keyword. The manifesto wants a way to turn in every offer, and it brings more Boons
     const l = this.kinds && this.abilities.length < SLOTS ? this.H.abilities.filter(d => d.first && !this.abilities.some(a => a.id === d.id) && this.open(d) && d.makes.some(k => !this.keys.has(k))) : [];
     // a rare Augment comes up less often (DEAL.aug), but never one that Unleashes something he carries
-    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => a.own ? this.ownOdds(a) : this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.H.deck ? ODDS.fitDeck : this.kinds ? ODDS.fit : ODDS.wake : this.deal?.aug?.[a.tier] ?? 1; let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
+    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => a.own ? this.ownOdds(a) : this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.H.deck ? ODDS.fitDeck : this.kinds ? ODDS.fit : ODDS.wake : this.rarely(a) * this.funnel(a); let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
     let opens = false; while (out.length < 3 && l.length) { opens = true; out.push(this.fresh(l.splice(this.rnd.int(l.length), 1)[0])); }
     if (!out.length) return {...this.abilityChoice(q), gift: !!q.gift}; if (out.length < 3) for (const o of this.abilityChoice(q).options) if (out.length < 3 && o.type !== 'rest' && !out.some(p => p.id === o.id)) out.push(o);          // whatever is left of the screen is filled up
     return {kind: 'augment', gift: !!q.gift, options: out, opens};
@@ -176,7 +182,7 @@ export function installOffers(W) {
   P.chest = function (q) {
     const n = this.rnd() * 100 < q.odds[0] ? 5 : this.rnd() * 100 < q.odds[1] ? 3 : 1, got = [], at = new Map(this.abilities.map(a => [a, a.rank])), ripe = this.ripe(); if (ripe.length) { const a = this.rnd.pick(ripe); this.unleash(a); got.push({type: 'ult', id: a.id, ab: a}); }
     for (let i = got.length; i < n; i++) { const ok = this.abilities.filter(a => this.sound(a) && at.get(a) < RANKS && !(at.get(a) === 2 && a.wait)); if (!ok.length) { const b = this.stats(); if (!b.length) break; const x = this.rnd.pick(b); this.body[x.id] = (this.body[x.id] || 0) + 1; got.push({type: 'body', id: x.id, body: x}); continue; }
-      const a = this.rnd.pick(ok); if (at.get(a) === 2) { a.wait = true; this.pending.unshift({kind: 'fork', ab: a}); got.push({type: 'fork?', id: a.id, ab: a, rank: 3}); continue; } at.set(a, at.get(a) + 1); a.rank++; got.push({type: 'rank', id: a.id, ab: a, rank: a.rank}); }
+      const a = this.rnd.pick(ok); if (at.get(a) === 2) { a.wait = true; this.pending.unshift({kind: 'fork', ab: a}); got.push({type: 'fork?', id: a.id, ab: a, rank: 3}); continue; } at.set(a, at.get(a) + 1); a.rank++; this.habit(a); got.push({type: 'rank', id: a.id, ab: a, rank: a.rank}); }
     this.bodyApplied(got); this.recount(); this.chests = (this.chests || 0) + 1; return {kind: 'chest', n, got, options: [{type: 'ok', id: 'ok'}]};
   };
   P.bodyApplied = function (list) { for (const g of list) if (g.type === 'body' && g.id === 'health') { this.p.maxHp += 20; this.heal(20); } };

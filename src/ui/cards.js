@@ -66,7 +66,7 @@ function way(w, o, out) {
 }
 // the keywords an ability would bring that he does not have yet. Talus's bring one each; two of Nightveil's bring two
 const brings = (w, d) => w.kinds ? d.makes.filter(k => !w.keys.has(k)) : [d.home];
-const LABEL = {link: 'Links two keywords', deep: 'Works on one keyword', type: 'Works on a kind of ability', tag: 'Works on a tag', change: 'Changes everything', own: 'Made for one ability', turn: 'Turns one power into another', master: 'Master, a bonus Augment'};
+const LABEL = {link: 'Links two keywords', deep: 'Works on one keyword', type: 'Works on a kind of ability', own: 'Works on one ability', tag: 'Works on a tag', change: 'Changes everything', own: 'Made for one ability', turn: 'Turns one power into another', master: 'Master, a bonus Augment'};
 const costOf = (w, a) => a.costBare && !w.keys.has('force') ? a.costBare : a.cost?.replaceAll('{line}', lineOf(a, w)), pair = a => `<div class="pair">${[...a.keys.map(k => sign(k)), ...(a.tags || []).map(t => `<i>${TAGS[t].name}</i>`)].join('') || '<s>◆</s>'}</div>`;
 const nth = w => ({3: '3rd', 5: '5th'}[w?.night && w.keenAt()] || '6th');          // {nth} in a text: which Knife is keen in this build
 const lineOf = (a, w) => Math.round(100 * (w?.oath ? w.line() + (a.id === 'shortwork' && !w.aug.shortwork ? OATH.lineMore : 0) : OATH.line + (a.id === 'shortwork' ? OATH.lineMore : 0)));          // {line} in a text: how much HP a foe may have left for a Cut to kill it
@@ -87,7 +87,7 @@ function rarityLine(o) {
   return l.length ? `<div class="gives"><b>${TIERS[o.tier]}:</b> ${l.join('. ')}</div>` : '';
 }
 const knackText = (k, tier) => mark(k.text.replaceAll('{v}', k.v[tier])), knackSign = k => k.key ? sign(k.key) : k.tag ? `<i>${TAGS[k.tag].name}</i>` : k.type ? `<i>${TYPES[k.type]}</i>` : '<s>◆</s>';
-const knackOn = (w, k) => k.type ? w.abilities.filter(a => a.def.type === k.type) : k.tag ? w.abilities.filter(a => !a.silent && w.T[a.id][k.tag]) : k.key ? w.abilities.filter(a => !a.silent && keysOf(a.def, a.fork, w.keys).includes(k.key)) : k.id === 'underdog' ? [w.lowest()].filter(Boolean) : [];
+const knackOn = (w, k) => k.needs ? w.abilities.filter(a => k.needs.includes(a.id)) : k.id === 'practice' ? [w.highest()].filter(Boolean) : k.type ? w.abilities.filter(a => a.def.type === k.type) : k.tag ? w.abilities.filter(a => !a.silent && w.T[a.id][k.tag]) : k.key ? w.abilities.filter(a => !a.silent && keysOf(a.def, a.fork, w.keys).includes(k.key)) : k.id === 'underdog' ? [w.lowest()].filter(Boolean) : [];
 // what a knack that counts things comes to right now
 const knackNow = (w, k, tier) => { const v = k.v[tier], live = w.abilities.filter(a => !a.silent), most = Math.max(0, ...live.map(a => live.filter(b => b.def.home === a.def.home).length)), n = {jack: w.keys.size, onetrack: most}[k.id]; return n ? `Right now that is ${+(v * n).toFixed(1)}% more damage.` : k.id === 'underdog' && w.lowest() ? `Right now that is ${esc(w.lowest().def.name)}.` : ''; };
 function card(w, o, i, out) {
