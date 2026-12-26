@@ -30,6 +30,7 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   flat, gap    levels stop getting dearer here, and every one after it brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels), every third an Augment. So the last minutes do not run dry. 2026-12-25: cards fell from 2 or 3 a minute to one in three minutes
 //   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00 (hit: from second `hitFrom` to `hitTo`, if they are given)
 //   blow         how much harder the street hits from 4:00 on, growing from 1:00. This is what random cards die of: good play loses little by it
+//   lateFrom     `late` grows from this second instead of 4:30      least   never fewer foes than this on the street after the first minute, so no wave is a rest
 //   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
 // 2026-12-26, tuned again for about 55% wins with good cards or a plan and very few with random ones: 56, 53 and 6 of 100 fresh runs each
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
@@ -63,7 +64,7 @@ export class World {
 
   spawn(type, x, y, o = {}) {
     const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
-    if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
+    if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, S.lateFrom ?? 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,

@@ -31,19 +31,21 @@ export function installOffers(W) {
   };
   P.forkChoice = function (ab) { return {kind: 'fork', ab, options: ['a', 'b'].map(k => ({type: 'fork', ab, fork: k, id: ab.id + ':' + k, starts: (ab.def[k].makes || []).find(x => !this.keys.has(x))}))}; };
   // Normal: a kind of card for each slot, then a card of that kind, then its rarity (`tier`). The numbers are the character's own (heroes.js, `deal`)
+  // Two abilities at rank 5: from then on a new ability comes at rank 3 or more, and screens hold more of what changes the build and less of what only adds to it (heroes.js, `grown`)
+  P.isGrown = function () { return !!this.H.grown && this.abilities.filter(a => a.rank >= RANKS).length >= this.H.grown.at; };
   P.dealt3 = function () {
-    const D = this.deal, L = this.lull, out = [], used = new Set(), held = new Set(this.abilities.map(a => a.id)), few = this.abilities.length < this.H.opening;
+    const D = this.deal, G = this.isGrown() ? this.H.grown : null, L = this.lull, out = [], used = new Set(), held = new Set(this.abilities.map(a => a.id)), few = this.abilities.length < this.H.opening;
     const one = (l, wt = () => 1) => { l = l.filter(d => !used.has(d.id)); let s = 0; for (const d of l) s += wt(d); let r = this.rnd() * s; for (const d of l) { r -= wt(d); if (r <= 0) return d; } return l[l.length - 1]; };
     const tier = odds => { const up = 1 + this.dry * D.luck, w = odds.map((x, i) => i > 1 ? x * up : x); let r = this.rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < 3 && (r -= w[i]) > 0) i++; return i; };
     const lists = {
       rank: this.abilities.filter(a => a.rank < RANKS && this.sound(a)), fresh: this.abilities.length < SLOTS ? this.H.abilities.filter(d => !held.has(d.id) && this.open(d)) : [],
-      stat: this.abilities.length >= this.H.statsFrom ? this.stats() : [], knack: few ? [] : (this.H.knacks || []).filter(k => this.suits(k)), far: this.outside()};
+      stat: this.abilities.length >= this.H.statsFrom ? this.stats() : [], knack: few ? [] : (this.H.knacks || []).filter(k => this.suits(k)), far: this.outside(), art: G ? this.eligibleAugments() : []};
     const make = {
       rank: (a, t) => ({type: 'rank', id: a.id, ab: a, tier: t, boost: D.boost[t], rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + D.ranks[t])}),
-      fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
-      stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t})};
-    const likes = {fresh: d => (this.H.focus ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => a.id === this.H.first ? D.first ?? this.H.firstLess ?? 1 : 1}, w = {}, got = new Set();
-    for (const k in make) w[k] = (k === 'rank' && D.each ? Math.min(D.kinds.rank, D.each * lists.rank.reduce((n, a) => n + likes.rank(a), 0)) : D.kinds[k]) * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
+      fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: G ? Math.max(G.start, D.start[t] + 1) : D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
+      stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t}), art: a => this.show(a)};
+    const likes = {art: a => this.artOdds(a), fresh: d => (this.H.focus ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => a.id === this.H.first ? D.first ?? this.H.firstLess ?? 1 : 1}, w = {}, got = new Set();
+    for (const k in make) w[k] = (k === 'rank' && D.each ? Math.min(D.kinds.rank, D.each * lists.rank.reduce((n, a) => n + likes.rank(a), 0)) : G?.kinds[k] ?? D.kinds[k] ?? 0) * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
     // what he leaned into at the start: until he has an ability that grows from it, the first card is one
     const L0 = this.lean && ATTR[this.lean].key, lean = L0 && few && !this.abilities.some(a => a.id !== this.H.first && a.def.home === L0) ? lists.fresh.filter(d => d.home === L0) : []; if (lean.length) { const d = this.rnd.pick(lean); used.add(d.id); got.add('fresh'); out.push(make.fresh(d, tier(D.own))); w.fresh *= D.again; }
     while (out.length < 3) {
@@ -147,12 +149,13 @@ export function installOffers(W) {
   };
   // a card about an ability he has comes up more often, and more often again once he holds another one about the same ability: whatever he found, he can make it the build (heroes.js, `funnel`)
   P.funnel = function (a) { const F = this.H.funnel; if (!F || !a.needs) return 1; const same = this.augs.some(id => AUG[id].needs?.some(n => a.needs.includes(n))); return F.own * (same ? F.more : 1); };
+  P.artOdds = function (a) { return this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.kinds ? ODDS.fit : ODDS.wake : (this.deal?.aug?.[a.tier] ?? 1) * this.funnel(a); };
   P.show = function (a) { return {type: 'augment', id: a.id, aug: a, tier: this.deal ? a.tier : undefined, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
   P.augmentChoice = function (q) {
     // Nightveil and Oathless: while there is a free slot, one of the three opens a new keyword. The manifesto wants a way to turn in every offer, and it brings more Boons
     const l = this.kinds && this.abilities.length < SLOTS ? this.H.abilities.filter(d => d.first && !this.abilities.some(a => a.id === d.id) && this.open(d) && d.makes.some(k => !this.keys.has(k))) : [];
     // a rare Augment comes up less often (DEAL.aug), but never one that Unleashes something he carries
-    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.kinds ? ODDS.fit : ODDS.wake : (this.deal?.aug?.[a.tier] ?? 1) * this.funnel(a); let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
+    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.artOdds(a); let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
     let opens = false; while (out.length < 3 && l.length) { opens = true; out.push(this.fresh(l.splice(this.rnd.int(l.length), 1)[0])); }
     if (!out.length) return {...this.abilityChoice(q), gift: !!q.gift}; if (out.length < 3) for (const o of this.abilityChoice(q).options) if (out.length < 3 && o.type !== 'rest' && !out.some(p => p.id === o.id)) out.push(o);          // whatever is left of the screen is filled up
     return {kind: 'augment', gift: !!q.gift, options: out, opens};
