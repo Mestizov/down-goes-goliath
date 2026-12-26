@@ -10,7 +10,7 @@ let bad = 0; if (Math.abs(clock(900) - 1800) > 1e-6 || clock(180) !== 180) { bad
 // 1. an empty street: every interval must bring exactly the minimum. 2. nobody dies: the street fills to 300 and stops. Events and bosses are counted over a dozen seeds.
 const seen = ROWS.map(() => ({ticks: 0, made: 0, boss: 0, ev: {}, kinds: new Set(), odd: 0}));
 for (let seed = 1; seed <= RUNS; seed++) {
-  const w = new World({seed}); w.abilities = []; w.log = {tick(m, now, made) { const s = seen[m]; s.ticks++; s.made += made; if (made !== Math.max(ROWS[m][0] - now, 0) && now < ROWS[m][0]) s.odd++; }, wave() {}, event(m, k) { const e = seen[Math.min(29, m)].ev; e[k] = (e[k] || 0) + 1; }};
+  const w = new World({seed}); w.street.packs = null; /* Talus's own extra foes, not the source's */ w.abilities = []; w.log = {tick(m, now, made) { const s = seen[m]; s.ticks++; s.made += made; if (made !== Math.max(ROWS[m][0] - now, 0) && now < ROWS[m][0]) s.odd++; }, wave() {}, event(m, k) { const e = seen[Math.min(29, m)].ev; e[k] = (e[k] || 0) + 1; }};
   const spawn = w.spawn.bind(w); let boss = 0; w.spawn = (t, x, y, o) => { const f = spawn(t, x, y, o); if (f.boss && w.wave < 30 && !f.final) seen[w.wave].boss++; else if (!f.fixed && !f.wall && !f.final) seen[w.wave].kinds.add(t); return f; };
   while (w.t < 900 - DT) { w.t += DT; w.stepSpawner(DT); w.foes.length = 0; w.p.hp = 1e9; }
 }

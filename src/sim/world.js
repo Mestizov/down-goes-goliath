@@ -14,6 +14,7 @@ import {installAttrs} from './attrs.js';
 import {installWays} from './ways.js';
 import {installBrawl} from './brawl.js';
 import {installBrawlCards} from './brawlcards.js';
+import {installBrawlTies} from './brawlties.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES, LATE} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -35,9 +36,11 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   least        never fewer foes than this on the street after the first minute, so no wave is a rest
 //   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
+//   packs        from second `from` to `to`, `n` of `foe` every `every` seconds on top of the waves, growing from the first number to the second. The late waves are slow foes that die before they get to him; a Gazebloom shoots from where it stands. They bring no XP
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 8, pool: 1,
-  hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 3.2], [600, 7], [900, 22]], hits: [[20, 1], [90, 1.6], [200, 2.05], [300, 2], [420, 1.65], [540, 2.5], [720, 3], [900, 3]]};
+  hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 2.9], [600, 4.7], [900, 16]], hits: [[20, 1], [90, 1.45], [200, 1.8], [300, 1.8], [420, 1.4], [540, 1.4], [660, 2.05], [780, 2.55], [900, 2.4]],
+  packs: {from: 450, to: 780, every: 5, n: [1, 6], foe: 'bloom'}};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
@@ -256,4 +259,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World); installBrawlTies(World);
