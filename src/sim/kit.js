@@ -174,7 +174,7 @@ export const K = {
     cast(w, ab, s) {
       const at = []; for (let i = 0; i < s.n; i++) { const c = w.thickest(330, s.r, at); if (c) at.push(c); } if (!at.length) return false; w.act('hammer', w.aim(at[0]), .45);
       for (const c of at) { w.boom('live', c.x, c.y, s.r); w.zone({x: c.x, y: c.y, r: s.r, life: s.life * (w.forkIs(ab, 'slowburn') ? 2 : 1), every: .5, k: .02, kind: 'live', end: z => { if (!z.gone && w.forkIs(ab, 'powderkeg')) ab.st.blow(z, 5); },
-        move: ab.rank >= 5 ? (z, dt) => { let g = null, bd = 260 ** 2; for (const f of w.near(z.x, z.y, 260)) { const d = (f.x - z.x) ** 2 + (f.y - z.y) ** 2; if (d < bd) { bd = d; g = f; } } if (g && bd > 100) { const d = Math.sqrt(bd); z.x += (g.x - z.x) / d * 70 * dt; z.y += (g.y - z.y) / d * 70 * dt; } } : null,
+        move: ab.rank >= 5 ? (z, dt) => { let g = null, bd = 260 ** 2; for (const f of w.near(z.x, z.y, 260)) { const d = (f.x - z.x) ** 2 + (f.y - z.y) ** 2; if (d < bd) { bd = d; g = f; } } if (g && bd > 100) { const d = Math.sqrt(bd); const v = 70 * w.fast * dt; z.x += (g.x - z.x) / d * v; z.y += (g.y - z.y) / d * v; } } : null,
         tick(z) { const down = () => w.near(z.x, z.y, z.r).filter(f => !(f.air > 0)); if (ab.ult && (z.n = (z.n || 0) + 1) % 2 === 0) { w.boom('upheave', z.x, z.y, z.r, {hot: true}); w.blow(down, s.dmg * 1.5, {src: ab.id, charges: 1, launch: f => ({dmg: s.dmg * 2, ang: Math.atan2(f.y - z.y, f.x - z.x), throw: 40})}); return; } w.blow(down().filter(f => w.touch(f, 'live', .4)), s.dmg, {src: ab.id, charges: 1}); }}); }
     }},
   roar: {cast(w, ab, s) {

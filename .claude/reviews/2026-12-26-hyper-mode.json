@@ -2,12 +2,51 @@
   "work": "Hyper, a switch on top of Normal and Hard that makes the player, the foes and every attack 65% faster",
   "team": "combat",
   "session": "cse_011fmBmEzWna6xfBmFWgHuxN",
-  "base": "25c7b7d", "head": "1d756b7",
+  "base": "a53a12c",
+  "head": "7527aa7",
   "rounds": [
     {
       "at": "2026-12-26T22:58:50Z",
-      "reviewer": {"agent": "acda81d8de94ed18d", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 5, "not_checked": ["how it looks and feels", "frame rate", "abilities above rank 1 or while walking, and 18 that never went off", "a real phone"]},
-      "monitor": {"agent": "ae41e3f99ed05dcf5", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+      "reviewer": {
+        "agent": "acda81d8de94ed18d",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 5,
+        "not_checked": [
+          "how it looks and feels",
+          "frame rate",
+          "abilities above rank 1 or while walking, and 18 that never went off",
+          "a real phone"
+        ]
+      },
+      "monitor": {
+        "agent": "ae41e3f99ed05dcf5",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-26T23:31:10Z",
+      "reviewer": {
+        "agent": "af30e758514eefe8a",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 4,
+        "not_checked": [
+          "the test page",
+          "how it feels to play",
+          "frame rate while drawing",
+          "a real phone",
+          "most Augments and Knacks one by one in Hyper"
+        ]
+      },
+      "monitor": {
+        "agent": "a95e4a0b98886c49e",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
     }
   ],
   "outcome": "open"
