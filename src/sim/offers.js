@@ -24,7 +24,7 @@ export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street sta
 export function installOffers(W) {
   const P = W.prototype;
   P.openChoice = function (q) {
-    if (q.kind === 'level') { if (this.H.levels.includes(q.level)) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
+    if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
     else if (q.kind === 'augment') { this.choice = this.augmentChoice({...q, level: this.level}); this.choice.level = this.level; } else if (q.kind === 'master') this.choice = this.masterChoice(q); else if (q.kind === 'chest') this.choice = this.chest(q); else if (q.kind === 'fork') { if (q.ab.rank !== 2) return; this.choice = this.forkChoice(q.ab); }
     if (this.choice && !this.choice.options.length) this.choice = null;
   };

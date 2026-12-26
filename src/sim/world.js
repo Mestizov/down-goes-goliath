@@ -24,8 +24,10 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   weak, slow   the damage and the pace of a rank 1 ability, as a share of what it has at rank 5. The ranks between climb evenly
 //   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
 //   early        how much more health the street has from 1:30 on            late   how much more on top of that, growing from 4:30 to 10:00
+//   flat, gap    levels stop getting dearer here, and every one after it brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels), every third an Augment. So the last minutes do not run dry. 2026-12-25: cards fell from 2 or 3 a minute to one in three minutes
+//   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 3, form: 1.5, forms: 3};
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 3, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.2};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2;
 
@@ -42,7 +44,7 @@ export class World {
     this.grid = new Grid(); this._l = []; this._s = [];
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = 3; this.banishes = 3; this.banned = new Set();
-    this.over = null; this.stormy = 0; this.frozen = 0;
+    this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
     if (this.night) this.initNight(); this.initSpawner(); this.gain(this.H.first);
   }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
@@ -53,7 +55,7 @@ export class World {
 
   spawn(type, x, y, o = {}) {
     const T = FOES[type]; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? 1.6 : 1) * (T.final ? 1 : tough(this.t)); const S = T.final ? null : this.street;
-    if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600));
+    if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? 1.5 : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.night && !!T.armor, plated: !this.night && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
@@ -76,9 +78,10 @@ export class World {
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
   }
-  addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level); const quiet = this.quiet(this.level); if (!quiet) this.pending.push({kind: 'level', level: this.level}); if (this.view) this.fx.push({k: 'level', quiet}); } }
+  addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
   quiet(level) { return !this.hard && !!this.H.screens && !this.H.screens(level); }
+  steady(level) { return level > (this.street?.flat || 1e9); }
   get street() { return this.hard ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
   get deal() { return !this.hard && this.H.deal || null; }
   get worth() { return this.street?.worth || 1; }          // how many ranks one card is worth
@@ -86,6 +89,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false;
+    const S = this.street; if (f && !f.final && S?.hit) dmg *= 1 + (S.hit - 1) * ramp(this.t, 600, 900);
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.night && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
@@ -236,6 +240,6 @@ export class World {
 // The source asks for 5, then 10 more a level. Ours asks for 10, then 10 more: he starts stronger than a source character and its
 // clock speeds up from the fourth minute on. The first level then comes after 15 to 40 seconds, level 10 around the third minute. From 20
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
-export function xpFor(level) { const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
+export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
 installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installKnacks(World);

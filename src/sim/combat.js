@@ -290,7 +290,7 @@ export function installCombat(W) {
 
   // ── things that fly
   // pieces of a foe: they go for the nearest foes, and what they Crack is only made ready
-  P.shards = function (x, y, n, dmg, src, not) { const l = this.near(x, y, 300).filter(q => q !== not && !q.dead).sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - (b.x - x) ** 2 - (b.y - y) ** 2), a0 = this.rnd() * TAU; for (let i = 0; i < n; i++) { const q = l[i % Math.max(1, l.length)]; this.shoot({x, y, ang: q ? Math.atan2(q.y - y, q.x - x) : a0 + i / n * TAU, speed: 360, life: .8, r: 12, dmg, pierce: 1, src, kind: 'shard', ready: true, own: not?.id, t: this.tag('proj', 'phys')}); } };
+  P.shards = function (x, y, n, dmg, src, not) { if (this.shots.length > 300) return; const l = this.near(x, y, 300).filter(q => q !== not && !q.dead).sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - (b.x - x) ** 2 - (b.y - y) ** 2), a0 = this.rnd() * TAU; for (let i = 0; i < n; i++) { const q = l[i % Math.max(1, l.length)]; this.shoot({x, y, ang: q ? Math.atan2(q.y - y, q.x - x) : a0 + i / n * TAU, speed: 360, life: .8, r: 12, dmg, pierce: 1, src, kind: 'shard', ready: true, own: not?.id, t: this.tag('proj', 'phys')}); } };
   // Waste Nothing: a chunk of street where a Projectile stopped
   P.drop1 = function (x, y) { if (!this.aug.wastenothing) return; if (this.litter.length >= 40) this.litter.shift(); this.litter.push({x, y, t: 0}); };
   P.stepLitter = function (dt) {

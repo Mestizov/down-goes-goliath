@@ -194,7 +194,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
     base: {cd: 8, dur: 2, dmg: 17, r: 84},
     r2: ['20% wider, +35% damage, ready a second sooner', {r: 1.2, dmg: 1.35, cd: '-1'}], r4: ['+60% damage, spins half a second longer', {dmg: 1.6, dur: '+.5'}], r5: ['The first Guard you lose after a spin starts *comes back at once*. Ready 1 second sooner', {cd: '-1'}],
     a: {id: 'perfectcatch', name: 'Perfect Catch', text: '*Hits blocked by your Guard give twice as much Force*.'},
-    b: {id: 'friction', name: 'Keep Spinning', text: '*Every spin lasts twice as long.*', also: {charge: 'Each hit of the spin also applies 1 Charge.'}}}),
+    b: {id: 'friction', name: 'Keep Spinning', text: '*Every spin lasts twice as long.*', also: {charge: 'Each hit of the spin also applies 1 Charge to the foe it hits.'}}}),
   A('immovable', 'Immovable', 'force', 'melee cleave phys', 'shield that answers', {vs: 'Laurel', first: true, makes: ['force'],
     text: 'Gives you a Guard every {grow} seconds. When any Guard blocks a hit, you strike back for AoE damage around you.',
     base: {grow: 10, dmg: 46, r: 142},
