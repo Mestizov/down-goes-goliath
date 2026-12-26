@@ -74,6 +74,7 @@ export function installKit(W) {
     const fast = this.mul.tempo * (this.oath ? this.hands() : 1);
     for (const ab of this.abilities) {
       if (ab.silent) continue; const k = K[ab.id], s = ab.s; this.cur = ab;
+      if (this.night) { this.nightKit(ab, k, s, dt, fast); continue; }
       k.step?.(this, ab, s, dt);
       if (!k.cast) continue;
       if (ab.cd > 0) { ab.cd -= dt * fast; if (ab.cd > 0) continue; }
