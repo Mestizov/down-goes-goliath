@@ -18,7 +18,7 @@ export const MORE = {
     const p = w.p, n = Math.min(12, Math.floor(ab.st.up || 0)), full = n >= Math.min(12, ab.s.n); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i - (n - 1) / 2) * Math.min(.3, 2.6 / n), q = 46 + (lv >= 4 && i % 2 ? 9 : 0); r.spr('bat', p.x + Math.cos(a) * q, p.y - 26 + Math.sin(a) * q * .8, 34, 19 + lv, a + Math.PI / 2, full && lv >= 3 ? KEEN : STEEL, 1, 1, full && Math.floor(t * 8) % 8 === 0 ? .5 : 0, 1); }
   },
   // Knives that stay in the ground
-  whatgoesup(r, fx, w, t, ab, lv) { let n = 0; for (const s of w.shots) if (s.stuck && s.src === ab.id && r.vis(s) && n++ < 40) { r.shadow(s.x, s.y + 2, 8, .5); dagger(r, s.x, s.y, 0, s.big ? 74 : 34 + lv, s.keen ? KEEN : STEEL); } },
+  whatgoesup(r, fx, w, t, ab, lv) { let n = 0; for (const s of w.shots) if (s.stuck && s.src === ab.id && r.vis(s) && n++ < 150) { if (n < 60) r.shadow(s.x, s.y + 2, 8, .5); dagger(r, s.x, s.y, 0, s.big ? 74 : 40 + lv + 3 * heap(w, ab.id), s.keen ? KEEN : STEEL); } },
   // a string from foe to foe with a pin at both ends. 2: doubled · 3: drawn tight and humming (a), or hung with notes (b) · 4: it shivers, and leaves its last place behind
   redstring(r, fx, w, t, ab, lv) {
     let n = 0, all = w.zones.filter(z => z.look === 'string'); if (ab.ult) { if (all.length) fx.strings = {at: fx.t, all}; else if (fx.strings && fx.t - fx.strings.at < .14 && fx.t >= fx.strings.at) all = fx.strings.all; }          // Unleashed, they are strung anew four times a second, with a gap that would flicker
@@ -52,12 +52,24 @@ export const MORE = {
   },
 };
 
+// how many cards he has put on this ability: what falls is longer and brighter for each
+const heap = (w, id) => Math.min(6, w.tiesOn(id).length);
+const PALE = [1.5, 1.42, 1.9];
 export const SHOW = {
   // up: a handful that shoots out of the picture. Down: a blade in the street, its fall drawn above it
-  whatgoesup(fx, e) {
-    const lv = lvOf(e); if (e.k === 'flick') { for (let i = 0; i < 4 + lv; i++) fx.p('bat', e.x + (i - 1.5 - lv / 2) * 9, e.y - 10, {z: 60, vx: (i - 1.5 - lv / 2) * 26, vz: 620 + R() * 260, rot: R() * 6, vr: 26, size: 26, life: .5, a: 1, end: .5, c: STEEL}); if (lv >= 2) stroke(fx, 'whatgoesup', lv, e.x, e.y - 70, 60, -Math.PI / 2, 170, lv >= 3 ? 60 : 38, PAL.steel, {life: .22}); return true; }
+  // Between the two they hang over the street, points down, so what is still to come can be seen: one use is a handful, a stacked build a whole sky of them
+  whatgoesup(fx, e, w) {
+    const lv = lvOf(e), q = heap(w, 'whatgoesup'); if (e.k === 'flick') { const n = Math.min(14, 4 + lv + 2 * q); for (let i = 0; i < n; i++) fx.p('bat', e.x + (i - (n - 1) / 2) * 9, e.y - 10, {z: 60, vx: (i - (n - 1) / 2) * 26, vz: 620 + R() * 260, rot: R() * 6, vr: 26, size: 26 + 2 * q, life: .5, a: 1, end: .5, c: STEEL}); if (lv >= 2) stroke(fx, 'whatgoesup', lv, e.x, e.y - 70, 60, -Math.PI / 2, 170, lv >= 3 ? 60 : 38, PAL.steel, {life: .22}); return true; }
+    if (e.k === 'aloft') {
+      const n = Math.min(26, e.n), at = Array.from({length: n}, () => [R() - .5, R(), R()]), T = e.t + .3;
+      fx.props.push({t: 0, life: T, draw: (r, k) => { const p = w.p, t = k * T, o = Math.min(1, Math.max(0, (t - .22) / .3)) * Math.min(1, (T - t) / .22); if (o < .05) return; for (const [a, b, c] of at) dagger(r, p.x + a * w.vw * .94, p.y - w.vh * (.3 + .2 * b) + 5 * Math.sin(t * 5 + c * 6), 60 + 90 * (1 - o), 32 + 4 * q + 8 * c, STEEL, .8 * o); }}); return true;
+    }
+    // the fall itself: a long streak from above the picture down to where each one lands
+    if (e.k === 'rain') {
+      const D = .3, S = Math.min(120, Math.max(38, e.r * 2.3)) + 3 * lv + 5 * q, c = q >= 3 ? PALE : STEEL; for (const a of e.at) { const from = a.t - D; fx.props.push({t: 0, life: a.t + .02, draw: (r, k) => { const t = k * (a.t + .02) - from; if (t < 0) return; const z = 640 * Math.max(0, 1 - t / D), L = 110 + 22 * q; r.spr('px', a.x, a.y, z + S + L * .5, 3 + .5 * q, Math.PI / 2, [.62, .5, 1], .7, 1, 0, L / (3 + .5 * q)); for (const g of [2, 1]) dagger(r, a.x, a.y, z + g * S * .62, S * (1.1 - .1 * g), PLUM, .75 - .2 * g); dagger(r, a.x, a.y, z, S * 1.15, c); }}); } return true;
+    }
     if (e.k !== 'strike' || !e.fall) return false; const S = Math.min(120, Math.max(38, e.r * 2.3)) + 3 * lv, x = e.x, y = e.y;
-    fx.props.push({t: 0, life: .42, draw: (r, k) => { const c = e.keen ? KEEN : STEEL; if (k < .4) { rope(r, x, y, x, y - 2, 60, 4, c); r.spr('spark', x, y, S * 1.5, 120 + 10 * lv, Math.PI / 2, e.keen ? WHITE : [.7, .62, .95], 0, 1, 0, .7); } if (lv >= 4 && k < .5) for (const i of [2, 1]) dagger(r, x, y, i * S * .55 * (1 - k), S, PLUM, .8); if (k < .85) dagger(r, x, y, 0, S, c); }});
+    fx.props.push({t: 0, life: .42, draw: (r, k) => { const c = e.keen ? KEEN : STEEL; if (k < .4 && !e.seen) { rope(r, x, y, x, y - 2, 60, 4, c); r.spr('spark', x, y, S * 1.5, 120 + 10 * lv, Math.PI / 2, e.keen ? WHITE : [.7, .62, .95], 0, 1, 0, .7); } if (lv >= 4 && k < .5 && !e.seen) for (const i of [2, 1]) dagger(r, x, y, i * S * .55 * (1 - k), S, PLUM, .8); if (k < .85) dagger(r, x, y, 0, S, c); }});
     fx.s('ground', K.dent, x, y, 0, S * .55, S * .55, {life: .8, pal: PAL.steel, minor: true}); if (lv >= 2) fx.s('ground', K.cracks, x, y, 0, S * .8, S * .8, {life: .7, pal: PAL.shade, p0: 6, minor: true}); if (lv >= 3 && R() < .5) cubes(fx, x, y, 2, S * .4, .5); if (lv >= 5 && every(fx, 'inkrain', .16)) rim(fx, 'whatgoesup', lv, x, y, S * .9, PAL.ink, {life: .22}); fx.sound.push(['tick', .7]);
     return true;
   },

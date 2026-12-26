@@ -29,6 +29,6 @@ export function installAttrs(W) {
   // For the cards: what an ability deals at this rank, with everything counted in full. o: fork, more (points a card would add), boost (extra damage the card gives)
   P.dmgAt = function (ab, rank, o = {}) {
     const fork = 'fork' in o ? o.fork : ab.fork, link = ab.ult ? ab.with : null, low = this.knack.underdog && this.lowest() === ab ? this.knack.underdog / 100 : 0, top = this.knack.practice && this.highest() === ab ? this.knack.practice / 100 : 0, s = this.numbers(ab.def, rank, true, ab.ult, (ab.boost || 0) + low + top + (o.boost || 0), {bare: true}), scale = this.scaleOf(ab.def, fork, link), flat = s.dmg || 0;
-    return {flat, scale, dmg: flat * this.growth(scale, this.points(o.more)), share: Object.fromEntries(Object.entries(scale).map(([k, w]) => [k, flat * w / PER]))};
+    const pts = this.points(o.more); return {flat, scale, pts, dmg: flat * this.growth(scale, pts), share: Object.fromEntries(Object.entries(scale).map(([k, w]) => [k, flat * w / PER]))};
   };
 }
