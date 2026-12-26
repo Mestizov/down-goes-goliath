@@ -9,6 +9,7 @@ def ink(b,smear=False):
         if m.sum()<40: continue
         zz=int(np.bincount(np.clip(z[m],0,15)).argmax()); s=wide.get(zz,7); ys,xs=np.where(m); y0,y1,x0,x1=max(0,ys.min()-30),ys.max()+31,max(0,xs.min()-30),xs.max()+31; q=m[y0:y1,x0:x1].astype(np.float32); w=nd.gaussian_filter(q,s)+1e-4; g=np.dstack([nd.gaussian_filter(N[y0:y1,x0:x1,e]*q,s)/w for e in range(3)]); mm=q>0; out[y0:y1,x0:x1][mm]=g[mm]
     out/=np.linalg.norm(out,axis=2,keepdims=True)+1e-6; N=out*.82+N*.18; N/=np.linalg.norm(N,axis=2,keepdims=True)+1e-6
+    path=(z==7)&solid; N[path]=(.0,.72,.69); ao=np.where(path,1.,ao)          # what a blade leaves behind it is flat light
     in_=nd.binary_erosion(solid,iterations=2); df=lambda x,s:np.maximum(np.abs(x-np.roll(x,s,0)),np.abs(x-np.roll(x,s,1)))
     step=np.abs(dep-nd.uniform_filter(dep,3)); part=(df(idm,1)>2)&in_; deep=(step>.030)&in_
     # small things keep a thin line, big overlaps get a thick one; specks go
@@ -18,5 +19,5 @@ def ink(b,smear=False):
     # sheltered places become one flat dark shape with a clean border
     sh=nd.gaussian_filter(np.where(solid,ao,1.),6); lap=nd.gaussian_filter(dep,2.4)-nd.gaussian_filter(dep,14); dark=np.clip((.60-sh)/.03,0,1); dark=np.maximum(dark,np.clip((lap-.022)/.006,0,1)*(z==1)*(0 if smear else 1)); dark=np.where(hair,dark*.6,dark)
     return col,N,1-dark*.72,al,line,np.zeros_like(al),z,dep
-def border(rgb,al):          # thin where the light comes from, heavy underneath and behind
-    A=al; o=rgb*al[...,None]; r=6; Y,X=np.mgrid[-r:r+1,-r:r+1]; thin=nd.maximum_filter(al,footprint=np.hypot(X,Y)<=3.2); fat=nd.maximum_filter(al,footprint=np.hypot(X+1.6,Y-2.2)<=1) ; fat=nd.shift(nd.maximum_filter(al,footprint=np.hypot(X,Y)<=3.6),(2.4,-1.6),order=1); B=np.maximum(thin,fat); return o+np.array((.05,.035,.10))*(B-al)[...,None],B
+def border(rgb,al,c=(.05,.035,.10)):          # thin where the light comes from, heavy underneath and behind
+    A=al; o=rgb*al[...,None]; r=6; Y,X=np.mgrid[-r:r+1,-r:r+1]; thin=nd.maximum_filter(al,footprint=np.hypot(X,Y)<=3.2); fat=nd.maximum_filter(al,footprint=np.hypot(X+1.6,Y-2.2)<=1) ; fat=nd.shift(nd.maximum_filter(al,footprint=np.hypot(X,Y)<=3.6),(2.4,-1.6),order=1); B=np.maximum(thin,fat); return o+np.array(c)*(B-al)[...,None],B

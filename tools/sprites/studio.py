@@ -25,5 +25,6 @@ def setup(inside):
     s=rn.reset(); s.world.node_tree.nodes['Background'].inputs[1].default_value=0; s.view_settings.view_transform='Raw'; s.cycles.max_bounces=0; s.cycles.pixel_filter_type='BOX'; s.render.image_settings.color_mode='RGBA'; s.render.image_settings.color_depth='8'; s.cycles.filter_width=.6; a,b=material(),material(inside); return s,(a[0],b[0]),lambda i:(a[1](i),b[1](i))
 def frame(s,mat,sel,L,half,out,side=SIDE):
     y=side*D; clear(); build(L,mat,np.array([[np.cos(y),-np.sin(y),0],[np.sin(y),np.cos(y),0],[0,0,1]]))
-    if not s.camera: c=int(half*2*PPM); rn.cam(0,PITCH,half*2,(0,0,.95),(c,c))
+    c=int(half*2*PPM)
+    if not s.camera or s.render.resolution_x!=c: rn.cam(0,PITCH,half*2,(0,0,.95),(c,c))
     for i,(n,sp) in enumerate((('col',4),('nrm',4),('aux',6),('id',1))): sel(i); s.cycles.samples=sp; rn.shot(f'{out}-{n}.png')

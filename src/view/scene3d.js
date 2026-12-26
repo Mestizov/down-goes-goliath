@@ -8,7 +8,7 @@ import {Oath} from './oath3d.js';
 import * as stage from './stage.js';
 import {moved} from './anime.js';
 import {THINGS, makeThing} from './things.js';
-import {town, signs, palette, ASIS} from './neon.js';
+import {town, signs, palette} from './neon.js';
 import {Drawn, DRAWN} from './sprites3.js';
 // The 3D view. Same fight, same effects and the same calls as the flat one (scene.js): draws a World and never changes it.
 const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1]; let PITCH = 1, FOV = .5;
@@ -17,7 +17,7 @@ const SOLID = {boulder: 'boulder', slab: 'slab', chunk: 'chunk', chest: 'chest',
 // Nightveil is nearly black and so is the street, so the outline is the lilac the sheet edges the cloak with instead of ink
 export const LOOK = {talus: {}, nightveil: {tint: .62, lining: [.115, .09, .17], ink: [.50, .41, .78], ghost: [.36, .27, .62, .5]}, oathless: {lining: [.62, .10, .17], ink: [.045, .03, .05], ghost: [.62, .12, .18, .5]}};
 const ECHO = {talus: {line: [1, .62, .2], dye: [2.7, 1.15, .62]}, nightveil: {line: [.55, .42, .95], dye: [1.4, 1.2, 1.5]}, oathless: {line: [.9, .92, 1], dye: [2.9, 3.9, 1.85]}};
-const TIP = .5, OTIP = .42;
+const GHOST = {talus: [.85, .42, .10], nightveil: [.42, .28, .80], oathless: [.42, .56, .86]}, TIP = .5, OTIP = .42;
 // a plain block, for what a giant blow throws up: the baked models have none. Added behind the others: 24 corners, on the frame that never moves
 function withCube(buf, meta) {
   const nv = meta.verts * 20, ni = meta.index * 4, T = buf.byteLength - nv - ni, out = new ArrayBuffer(buf.byteLength + 24 * 20 + 36 * 4), S = new Uint8Array(buf), O = new Uint8Array(out); O.set(S.subarray(0, nv)); O.set(S.subarray(nv, nv + ni), nv + 480); O.set(S.subarray(nv + ni), nv + 480 + ni + 144); const v = new DataView(out, nv, 480), ix = new DataView(out, nv + 480 + ni, 144), rock = meta.models.rock; let i = 0;
@@ -68,8 +68,13 @@ export class Scene3D {
   // Oathless's giants: the sword, turned so that it points down, 100 long, and the jaws in it
   arms() { const m = this.heroes.oathless.m, blade = m.verts.filter(v => v.bone === 13), tip = Math.max(...blade.map(v => v.p[2])), Q = 100 / (tip - Math.min(...blade.map(v => v.p[2]))), mid = blade.reduce((a, v) => [a[0] + v.p[0] / blade.length, a[1] + v.p[1] / blade.length], [0, 0]), turn = v => v.bone === 13 ? {...v, p: [(v.p[0] - mid[0]) * Q, (tip - v.p[2]) * Q, (v.p[1] - mid[1]) * Q], n: [v.n[0], -v.n[2], v.n[1]]} : v; this.parts.blade = this.g.part({m: {...m, still: null, verts: m.verts.map(turn)}}, [0, 0, 0], v => v.bone === 13); const J = makeJaw(); this.parts.jaw = this.g.part({m: J}, [0, 0, 0], () => true); }
   partOf(n) { return n && (this.parts[n] ||= THINGS.includes(n) ? this.g.part({m: makeThing(n)}, [0, 0, 0], () => true) : null); }
+  // a giant of the fighter while he is drawn: the blow he is in the middle of, in one colour, turned over if it goes to the left
+  tall(s, q) {
+    const D = this.drawn, C = D.m.clips, i = D.m.poses[this.src], m = q.m, k = Math.hypot(m[4], m[5], m[6]), a = 1 - q.gone, c = GHOST[this.who]; s.pic ||= i === undefined ? ['punch', 3] : ['move', i * 3 + 2]; if (a < .04 || !C) return;
+    const f = D.at(...s.pic, m[8] < 0), b = f.box; this.g.card({...f, box: [b[0] * k, b[1] * k + m[13], b[2] * k, b[3] * k + m[13]]}, m[12], m[14], {shade: [...c.map(v => v * a * .62), .62 * a]});
+  }
   // the giants of anime.js, where they are now
-  giantsOf() { const l = [], m = this.hero.m, P = this.poses || this.runs || {}; for (const s of this.fxs.stands) { const part = this.partOf(s.part); if (part) l.push({...s, ...part}); } for (const s of this.fxs.giants) { const q = s.at(s.t); if (!q) continue; const part = this.partOf(s.part), e = s.pose === 'echo' ? s.body ||= this.echo.length ? this.echo[this.echo.length - 1].b : null : null, pose = s.pose && (P[s.pose] || P.cut || P.stand); if (part) l.push({...s, ...part, ...q}); else if (s.pose === 'echo' ? false : pose) l.push({...s, v: pose[0], solid: m.solid, sheet: m.sheet, ...q}); } return l; }
+  giantsOf(card) { const l = [], m = this.hero.m, P = this.poses || this.runs || {}; for (const s of this.fxs.stands) { const part = this.partOf(s.part); if (part) l.push({...s, ...part}); } for (const s of this.fxs.giants) { const q = s.at(s.t); if (!q) continue; if (card && s.pose) { this.tall(s, q); continue; } const part = this.partOf(s.part), e = s.pose === 'echo' ? s.body ||= this.echo.length ? this.echo[this.echo.length - 1].b : null : null, pose = s.pose && (P[s.pose] || P.cut || P.stand); if (part) l.push({...s, ...part, ...q}); else if (s.pose === 'echo' ? false : pose) l.push({...s, v: pose[0], solid: m.solid, sheet: m.sheet, ...q}); } return l; }
   // a pose held at rank 4 and up leaves its last drawings standing behind it, one more for each step. `echo` is the ring of bodies they are kept in
   echoes(w) {
     const p = w.p, a = p.anim, l = [], n = a?.ult ? 4 : a?.rk >= 5 ? 3 : a?.rk >= 4 ? 2 : 0, H = this.hero; if (this.echoOf !== this.who) { this.echo = []; this.echoOf = this.who; }
@@ -84,7 +89,8 @@ export class Scene3D {
   }
   // the same Shadows and afterimages when the fighter is drawn: his own pictures in one colour
   behind(l, c) {
-    const P = this.poses, R = this.runs, D = this.drawn, n = D.m.clips.punch.n >> 1; for (const s of l) { const i = P ? (s.v === P.cut[0] || s.v === P.back[0] || s.v === P.throw[0] ? n : s.v === P.dash[0] ? -1 : -2) : s.v === R.cut[0] ? n : -1, k = 1 - s.gone, f = i >= 0 ? ['punch', i] : i === -1 ? ['run', Math.max(0, [0, 1, 2, 3].findIndex(q => R?.['run' + q][0] === s.v)) * 4] : ['idle', 0]; if (k > .02) this.g.card(D.at(...f, Math.sin(s.yaw) < 0), s.x, s.y, {shade: [...c.map(v => v * k), .72 * k]}); }
+    const P = this.poses, R = this.runs, D = this.drawn, n = D.m.clips.punch.n >> 1, put = []; for (const s of l.slice().reverse()) { if (put.some(q => Math.abs(q.x - s.x) < 58 && Math.abs(q.y - s.y) < 40)) continue; put.push(s);          // never two on one spot: they would add up to one white shape and hide who is under them
+      const i = P ? (s.v === P.cut[0] || s.v === P.back[0] || s.v === P.throw[0] ? n : s.v === P.dash[0] ? -1 : -2) : s.v === R.cut[0] ? n : -1, k = 1 - s.gone, f = i >= 0 ? ['punch', i] : i === -1 ? ['run', Math.max(0, [0, 1, 2, 3].findIndex(q => R?.['run' + q][0] === s.v)) * 4] : ['idle', 0]; if (k > .02) this.g.card(D.at(...f, Math.sin(s.yaw) < 0), s.x, s.y, {shade: [...c.map(v => v * k * .46), .5 * k]}); }
   }
   shadesOf(w, dt) {
     const l = [], t = this.t, P = this.poses; if (!P) return l;
@@ -122,7 +128,7 @@ export class Scene3D {
     const h = FOV / 2, up = 30 + dist * Z * Math.sin(PITCH), back = dist * Z * Math.cos(PITCH), far = up / Math.tan(PITCH - h) - back, near = back - up / Math.tan(PITCH + h), wide = up / Math.sin(PITCH - h) * Math.sin(h) * this.VW / this.VH; w.vw = wide * 2; w.vh = far * 2; this.box = [cx - wide - 90, cx + wide + 90, cy - far - 60, cy + near + 130];
     const dim = 1 - .72 * Math.min(1, fx.dark * 1.6), H = stage.hour(w), hue = (w.frozen > 0 ? [.62, .82, 1.12] : H.hue).map(v => v * dim * (this.pale || 1)); g.castOff = this.lean; /* a phone that can't keep up draws small round shadows instead of the long ones */ g.air = H.air; g.dusk = H.dusk;
     const T = this.neon ? town(w) : null; if (T) { g.air = T.air.map(v => v * dim); g.dusk = [.004, .004, .02, .62]; hue.forEach((_, i) => hue[i] = (w.frozen > 0 ? [.75, 1, 1.35] : T.hue)[i] * dim); g.signs = signs(cx, cy, T, t); for (const s of g.signs) g.glow.add(s.x, s.y, 120, 300, s.c, .5 * s.a); for (const l of w.lamps) if (this.vis(l)) g.glow.add(l.x, l.y, 90, 250, [1, .72, .34], .85); if (!p.dead) g.glow.add(p.x + 40, p.y + 90, 150, 300, [.72, .82, 1], this.drawn?.id === this.who ? .3 : .5); g.glow.settle(cx, cy, dt); }
-    const card = T && this.drawn?.id === this.who && this.want === this.who ? this.drawn.pick(w, t) : null, P = !T ? null : this.who === 'talus' ? palette(w) : {...ASIS, pt: DRAWN[this.who]?.pt || ASIS.pt, glow: DRAWN[this.who]?.glow || 0}; if (card && P.lv !== this.lv) { if (P.lv > (this.lv ?? 9)) { this.shift = 1; this.gained = P; } this.lv = P.lv; } this.shift = Math.max(0, (this.shift || 0) - dt * 1.6);
+    const card = T && this.drawn?.id === this.who && this.want === this.who ? this.drawn.pick(w, t) : null, P = T && this.drawn ? palette(w, this.who) : null; if (card && P.lv !== this.lv) { if (P.lv > (this.lv ?? 9)) { this.shift = 1; this.gained = P; } this.lv = P.lv; } this.shift = Math.max(0, (this.shift || 0) - dt * 1.6);
     g.floor([cx - wide * 1.3, cy - far * 1.3, cx + wide * 1.3, cy + near * 1.4], TILE, hue, 1 / stage.LENS.high);
     stage.drawFloorFx(this, w, t); fx.drawShapes(fx.ground); g.flush('S', false);
     for (const f of w.foes) if (!f.held && this.vis(f)) this.shadow(f.x, f.y, f.r * (f.final ? 1.3 : 1.05) * (f.z > 0 ? Math.max(.6, 1 - f.z / 200) : 1), f.z > 0 ? .45 : .7); this.shadow(p.x, p.y, 30, .85); stage.drawPickups(this, w, t); g.flush('P', false);
@@ -139,7 +145,7 @@ export class Scene3D {
     stage.drawMarks(this, w, t); stage.drawFlying(this, w, t); fx.drawProps(); fx.drawParts();
     this.hero.update(w, fx.freeze > 0 ? dt * .1 : dt); const ink = Math.max(.9, this.canvas.height / 563 * .72); card ? g.card(card, p.x, p.y, 0, true) : g.castHero(); g.flushModels(this.inkOff ? 0 : ink); if (w.night) { const l = this.shadesOf(w, dt); if (card) this.behind(l, [.30, .20, .62]); else g.drawShades(l, ink * 1.1, this.heroes.nightveil || this.hero); } if (card && w.oath) this.behind(this.trailOf(w, dt), [.30, .50, .80]); const wink = p.inv > 0 && !p.dead && fx.red > .02 && Math.floor(t * 18) % 2, force = Math.min(1, w.force / 100); if (card) g.card(card, p.x, p.y, {...P, sky: T.air, flash: p.inv > 0 && !p.dead ? fx.red * .16 : 0 /* no strobe: a drawn fighter who blinks white looks like a broken screen */, seen: DRAWN[this.who].pt?.map(v => v * .38), glow: Math.max(P.glow, force * .5, this.shift * 1.4), veil: w.night && w.veiled ? 1 : 0}); else g.drawHero(ink * 1.25, w.force >= 100 ? .95 + .05 * Math.sin(t * 16) : force * .9, wink ? .6 : 0, w.night && w.veiled ? 1 : 0); if (w.oath && !card) g.drawShades(this.trailOf(w, dt), ink * 1.1, this.hero, [.5, .78, 1], [1.1, 2.2, 1.9]);
 
-    const E = card ? [] : this.echoes(w), C = ECHO[this.who]; if (E.length) g.drawShades(E, ink * 1.1, this.hero, C.line, C.dye); g.drawGiants(this.giantsOf(), ink * 1.7, .35);
+    const E = card ? [] : this.echoes(w), C = ECHO[this.who]; if (E.length) g.drawShades(E, ink * 1.1, this.hero, C.line, C.dye); g.drawGiants((this.src = p.anim?.src, this.giantsOf(card)), ink * 1.7, .35);
     // ── light, blows and dust
     stage.drawFists(this, w, fx, this.hero.hands.map(h => [h[0], h[2], h[1]]), stage.overdriven(w)); fx.drawShapes(fx.air); g.flush('S', true); g.flush('P', true); if (T) g.finish(T, wide * 2, far * 2, this.lean); fx.drawNums(); stage.drawArrows(this, w); g.flush('P', false); fx.drawShapes(fx.top); g.flush('S', false);
   }

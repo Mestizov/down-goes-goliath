@@ -4,10 +4,10 @@ const img = async s => { const i = new Image(); i.src = s; await i.decode(); ret
 // how long the wind-up and the smear are still seen once a blow has landed, and how long before it he starts to gather himself, in seconds
 const WIND = .034, SMEAR = .068, LEAD = .09;
 // Every ability has three drawings of its own, called by the ability's name: wind-up, smear, hit (tools/sprites/handmoves.py). These use the one big punch for some of their blows as well, so that two in a row are never the same picture
-const TURNS = new Set(['beatdown', 'piledriver', 'seeingdouble', 'drumroll', 'punchingbag']), PLAIN = {piledriver: /left|right/, compactcar: /right/, volley: /dive/};
-// how big each is drawn (k), the colour and strength of the light along their edge, and for the slim two: when each picture of their one attack ends, as a part of the whole. "hes a bit too big still" (Christan,
+const MEANT = {land: 'land', devour: 'openjaws'}, TURNS = new Set(['beatdown', 'piledriver', 'seeingdouble', 'drumroll', 'punchingbag']), PLAIN = {piledriver: /left|right/, compactcar: /right/, volley: /dive/};
+// how big each is drawn (k), and the colour of the slim two where something stands in front of them. "hes a bit too big still" (Christan,
 // 26 December 2026) took Talus from 142 to 114; the other two stand a little under him
-export const DRAWN = {talus: {file: 'talus-hand', k: 114}, nightveil: {file: 'nightveil-drawn', k: 92, pt: [.62, .42, 1], glow: 1, blow: [.03, .07, .13, .30, .40, .62, .78, .90]}, oathless: {file: 'oathless-drawn', k: 96, pt: [1, .22, .30], glow: .4, blow: [.03, .07, .13, .30, .40, .62, .78, .90]}};
+export const DRAWN = {talus: {file: 'talus-hand', k: 114}, nightveil: {file: 'nightveil-hand', k: 92, pt: [.62, .42, 1]}, oathless: {file: 'oathless-hand', k: 96, pt: [1, .22, .30]}};
 export class Drawn {
   static async load(g, base, id) { const d = new Drawn(), q = DRAWN[id], n = base + q.file, [m, a, b, c] = await Promise.all([fetch(n + '.json').then(r => r.json()), img(n + '-a.webp'), img(n + '-b.webp'), img(n + '-c.webp')]); if (Math.max(m.w, m.h) > g.gl.getParameter(g.gl.MAX_TEXTURE_SIZE)) throw new Error('the pictures are too big for this device'); d.m = m; d.tex = [g.texture(9, a), g.texture(10, b), g.texture(11, c)]; d.W = m.w; d.H = m.h; d.k = q.k; d.q = q; return d; }
   // which picture he is in: a blow while one is being thrown, else running, else standing. As in a fighting game there is one side of him, and it is turned over when he looks the other way.
@@ -16,13 +16,14 @@ export class Drawn {
   busy(w) { for (const b of w.abilities) if (b.def.id === 'ragdoll' && b.st.on > 0) { this.left = Math.cos(b.st.a) < 0; return 'ragdoll'; } else if (b.def.id === 'headlock' && b.st.arms?.length && !w.p.moving) return 'headlock'; return null; }
   wear(g) { this.tex.forEach((t, i) => g.use(9 + i, t)); }
   pick(w, t) {          // a very short blow is still seen for a quarter of a second, or its hit would be gone before it could be read
-    const p = w.p, C = this.m.clips, a = p.anim, dur = a && C.move ? Math.max(a.dur, .26) : a?.dur, blow = a && !p.dead && w.t - a.t < dur, c = Math.cos(blow && a.ang !== undefined ? a.ang : p.face); if (Math.abs(c) > (this.left === undefined ? 0 : .2)) this.left = c < 0;
+    const p = w.p, C = this.m.clips, a = p.anim, dur = a && Math.max(a.dur, .26), blow = a && !p.dead && w.t - a.t < dur, c = Math.cos(blow && a.ang !== undefined ? a.ang : p.face); if (Math.abs(c) > (this.left === undefined ? 0 : .2)) this.left = c < 0;
     if (blow && a !== this.last) { this.last = a; this.turn = !this.turn; } const u = blow ? w.t - a.t : 0, P = this.m.poses;
-    if (C.move) {          // Talus: his attacks are timed as if animated by hand
-      const name = blow ? a.name === 'land' ? 'land' : a.src : this.busy(w), own = P[name] !== undefined && !(blow && (PLAIN[name]?.test(a.name) || TURNS.has(name) && this.turn && a.name !== 'hammer'));
+    if (C.move) {          // attacks are timed as if animated by hand
+      const name = blow ? MEANT[a.name] || a.src : this.busy(w), own = P[name] !== undefined && !(blow && (PLAIN[name]?.test(a.name) || TURNS.has(name) && this.turn && a.name !== 'hammer'));
       if (blow) { this.led = undefined; this.ended = w.t; return this.blow(own ? P[name] * 3 : -1, u, dur); } if (own) return this.at('move', P[name] * 3 + 2, this.left, 1, 1 + .008 * Math.sin(t * 9));
       const n = this.due(w); if (n) return n[1] ? this.at('punch', 1, this.left) : this.at('move', P[n[0]] * 3, this.left);
-    } else if (blow) { const i = this.q.blow.findIndex(e => u / a.dur < e); return this.at('punch', i < 0 ? C.punch.n - 1 : i, this.left); }
+      if (!p.moving && !p.dead && P.badfeeling !== undefined && w.abilities.some(b => b.id === 'badfeeling') && w.near(p.x, p.y, 130).length) return this.at('move', P.badfeeling * 3 + 2, this.left, 1, 1 + .008 * Math.sin(t * 5));          // this one is never thrown: he looms over whoever stays near
+    }
     return p.moving ? this.at('run', Math.floor((p.walked || 0) / (this.k * .0986)) % C.run.n, this.left) : this.at('idle', Math.floor(t * 9) % C.idle.n, this.left);
   }
   // one blow, from few drawings: a last glimpse of the wind-up, one smear, then the hit, which lands a little too far, gives, and is held; only then does he let go.

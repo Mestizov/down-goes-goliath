@@ -11,7 +11,7 @@ def clean(b):
     line=nd.gaussian_filter(e.astype(np.float32),1.05)*2.1; line=np.clip(line,0,1)
     head=i[...,2]>.5; hz=np.isin(np.round((i[...,0]-.03)*16),[2]); zz=np.round((i[...,0]-.03)*16); skin=zz==1; ao=np.where(skin,.35+.65*ao,np.where(hz,.6+.4*ao,ao)); line=np.where(hz,line*.55,line)
     return col,N,ao,al,line,groove,np.round((i[...,0]-.03)*16).astype(int),dep
-def half(x): return (x[::2,::2]+x[1::2,::2]+x[::2,1::2]+x[1::2,1::2])/4
+def half(x): x=x[:x.shape[0]//2*2,:x.shape[1]//2*2]; return (x[::2,::2]+x[1::2,::2]+x[::2,1::2]+x[1::2,1::2])/4
 def shade(r,L=(-.45,.62,.64),lights=(),amb=(.36,.33,.62),key=(1.04,1.,.97)):
     col,N,ao,al,line,gr,z,dep=r; L=np.array(L)/np.linalg.norm(L); d=(N@L)*1.0-(1-ao)*.5-gr*.3; st=lambda x,t,w=.03:np.clip((x-t)/w,0,1)[...,None]
     sh=col*np.array(amb); mid=col*np.array([.66,.56,.80]); lit=col*np.array(key); o=sh+(mid-sh)*st(d,.0)+(lit-mid)*st(d,.36)
