@@ -47,6 +47,8 @@ const K0 = {
   },
 };
 const swingIt = (w, ab, dmg, o) => { if (!w.nearest(130 * w.mul.area)) return false; w.swing(ab, dmg, o); };          // Blunt Instrument: it stays in his hand
+// Volley's smack. A function of its own, not one kept on the ability: the last ones are still on their way when he has given Volley up
+const smack = (w, ab, f, d) => { const p = w.p, s = ab.s, to = w.farthestSeen(p, q => q !== f && !q.held && !(q.air > 0)); if (!to) return false; const a = Math.atan2(to.y - f.y, to.x - f.x); w.act('right', a, .3, true); w.boom('hook', f.x, f.y, 44, {ang: a}); w.throwBody(f, to.x, to.y, {src: ab.id, speed: s.speed, dmg: d, hits(q, h) { w.blow([q], d * .7, {src: ab.id, at: h.at, ang: a, push: 160, part: true}); }, end(h, f) { w.landHard(f, d * 2.4, ab.id, w.forkIs(ab, 'serve') ? 1 + .15 * h.n : 1); if (!f.dead) w.hit(f, d, src(ab.id)); }}); return true; };
 
 export const BK = {
   // ═════════ CRACK
@@ -117,11 +119,10 @@ export const BK = {
     }, .55);
   }},
   volley: {
-    own(w, ab) { ab.st.smack = (f, d) => { const p = w.p, s = ab.s, to = w.farthestSeen(p, q => q !== f && !q.held && !(q.air > 0)); if (!to) return false; const a = Math.atan2(to.y - f.y, to.x - f.x); w.act('right', a, .3, true); w.boom('hook', f.x, f.y, 44, {ang: a}); w.throwBody(f, to.x, to.y, {src: ab.id, speed: s.speed, dmg: d, hits(q, h) { w.blow([q], d * .7, {src: ab.id, at: h.at, ang: a, push: 160, part: true}); }, end(h, f) { w.landHard(f, d * 2.4, ab.id, w.forkIs(ab, 'serve') ? 1 + .15 * h.n : 1); if (!f.dead) w.hit(f, d, src(ab.id)); }}); return true; }; },
     cast(w, ab, s) {
       if (!w.T.volley.proj) return swingIt(w, ab, s.dmg * (1 + .4 * (s.n - 1)), {launch: {dmg: s.dmg, throw: 70}}); const seen = new Set(), got = []; for (let i = 0; i < s.n; i++) { const f = w.nearest(150, q => !seen.has(q.id) && w.canGrab(q)) || w.nearest(150, q => !seen.has(q.id) && !q.held && !(q.air > 0)); if (!f) break; seen.add(f.id); got.push(f); } if (!got.length) return false; w.act('dive', w.aim(got[0]), .4);
-      got.forEach((f, i) => { const heavy = !w.canGrab(f) || f.armor && !w.aug.heavyweight; w.blow([f], s.dmg, {src: ab.id, part: i > 0, launch: {dmg: s.dmg, ang: w.aim(f), throw: 0, time: .55}}); if (heavy) return; w.later(.42 + i * .1, () => { if (!f.held && !f.fly && !f.rain) ab.st.smack(f, s.dmg); }); }); },
-    step(w, ab, s, dt) { const all = ab.ult, set = w.forkIs(ab, 'setup'); if (!all && !set || !w.T.volley.proj) return; if ((ab.st.k = (ab.st.k || 0) - dt) > 0) return; ab.st.k = .05; for (const f of w.near(w.p.x, w.p.y, 185).slice()) if (w.isUp(f) && f.air < .14 && !f.held && !f.boss && !f.rain && f.crashSrc !== ab.id && w.ration('volley', all ? 6 : 4)) ab.st.smack(f, s.dmg); }},
+      got.forEach((f, i) => { const heavy = !w.canGrab(f) || f.armor && !w.aug.heavyweight; w.blow([f], s.dmg, {src: ab.id, part: i > 0, launch: {dmg: s.dmg, ang: w.aim(f), throw: 0, time: .55}}); if (heavy) return; w.later(.42 + i * .1, () => { if (!f.held && !f.fly && !f.rain) smack(w, ab, f, s.dmg); }); }); },
+    step(w, ab, s, dt) { const all = ab.ult, set = w.forkIs(ab, 'setup'); if (!all && !set || !w.T.volley.proj) return; if ((ab.st.k = (ab.st.k || 0) - dt) > 0) return; ab.st.k = .05; for (const f of w.near(w.p.x, w.p.y, 185).slice()) if (w.isUp(f) && f.air < .14 && !f.held && !f.boss && !f.rain && f.crashSrc !== ab.id && w.ration('volley', all ? 6 : 4)) smack(w, ab, f, s.dmg); }},
   longtoss: {cast(w, ab, s) {
     const p = w.p; if (!w.T.longtoss.proj) return swingIt(w, ab, s.dmg * s.n, {}); let to = null; for (const f of w.foes) if (!f.dead && !f.held && w.inView(f) && (!to || f.hp > to.hp)) to = f; if (!to || dist(to.x - p.x, to.y - p.y) < 90 && w.foes.length < 2) return false; const seen = new Set([to.id]), skip = w.forkIs(ab, 'skippingstones'), head = w.forkIs(ab, 'aimforthehead'); w.act('hammer', w.aim(to), .5, true);
     for (let i = 0; i < s.n; i++) w.later(i * .18, () => {
@@ -181,7 +182,7 @@ export const BK = {
     const p = w.p, st = ab.st, seen = new Set(); if (st.on > 0 || p.air > 0) return false; const pick = () => { let b = null; for (const f of w.near(p.x, p.y, 185)) if (!seen.has(f.id) && !f.held && (f.boss || w.canGrab(f)) && (!b || f.hp > b.hp)) b = f; return b; }; if (!pick()) return false; const n = ab.ult ? 6 : 1, turns = w.forkIs(ab, 'germansuplex') ? 3 : 1, top = w.forkIs(ab, 'offthetoprope'), T = ab.ult ? .2 : .34;
     let dir = w.aim(pick()); st.on = T * n * turns + 1; ab.cd = 0;
     const slam = (f, x, y, k) => { const boss = f?.boss, d = s.dmg * k * (boss ? 2 : 1), pct = f && !boss ? f.maxHp * s.share / 100 * k : 0; if (f && !boss) { w.drop0(ab, f); f.x = x; f.y = y; } w.boom('slam', x, y, s.r, {links: true}); w.act('hammer', undefined, .25, true); w.blow(() => { const l = w.near(x, y, s.r).filter(q => !q.held); if (f && !f.dead && !l.includes(f)) l.push(f); return l; }, d + pct, {src: ab.id, pile: true, cracks: ab.ult ? 1 : 0}); w.strikeLamps(x, y, s.r); };
-    const one = i => { const f = pick(); if (!f) return; seen.add(f.id); if (ab.ult) dir += 1.05; else dir = w.aim(f); if (!f.boss) w.hold(ab, f, st.on); w.boom('grab', f.x, f.y, 44); w.act('right', w.aim(f), T, true);
+    const one = i => { if (st !== ab.st) return; /* he gave it up between two throws */ const f = pick(); if (!f) return; seen.add(f.id); if (ab.ult) dir += 1.05; else dir = w.aim(f); if (!f.boss) w.hold(ab, f, st.on); w.boom('grab', f.x, f.y, 44); w.act('right', w.aim(f), T, true);
       for (let t = 0; t < turns; t++) w.later(T * (t + 1), () => { if (st !== ab.st) return; const a = dir + Math.PI + t * Math.PI, x = p.x + Math.cos(a) * 70, y = p.y + Math.sin(a) * 70, k = t ? .6 : 1; if (f.boss) { slam(f, f.x, f.y, k); return; } slam(f, x, y, k); if (t + 1 < turns && !f.dead && w.canGrab(f)) w.hold(ab, f, .1); });
       if (!f.boss) for (let q = 1; q < 6; q++) w.later(T * q / 6, () => { if (f.held === st && !f.dead) { f.x += (p.x - f.x) * .35; f.y += (p.y - f.y) * .35; } }); };
     const go = () => { for (let i = 0; i < n; i++) w.later(i * T * turns, () => one(i)); };
