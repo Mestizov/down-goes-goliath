@@ -80,7 +80,7 @@ export function installNight(W) {
     return dmg;
   };
   P.nightOut = function (f, real, o) {
-    if (o.src && !o.echo) this.tieHit(f, o);
+    if (o.src && !o.echo) this.tieHitNight(f, o);
     if (o.src && !o.kw && !o.shade) f.meAt = this.t;
     if (f.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo) { const n = real * (o.cut && this.aug.openwound ? (this.fire('openwound'), 1) : this.markShare()) * f.markK * this.storeMul(f, o); f.markDmg = Math.min(this.markCap(f), f.markDmg + n); this.shareMark(f, n); }
     if (this.aug.onename && this.named && f !== this.named && this.named.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo && (f.x - this.named.x) ** 2 + (f.y - this.named.y) ** 2 < 240 ** 2) this.named.markDmg = Math.min(this.markCap(this.named), this.named.markDmg + real * .6);
