@@ -8,10 +8,12 @@ const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), WHIT
 // one straight stroke: thin, white, there at once and gone
 const stroke = (fx, x, y, z, a, L, o = {}) => { fx.p('spark', x, y, {z, rot: a, size: L * .3, stretch: 4, life: o.life || .13, c: o.c || PALE, a: 0}); fx.p('spark', x, y, {z, rot: a, size: L * .16, stretch: 6, life: (o.life || .13) * 1.5, c: WHITE, a: o.solid ?? .3}); };
 // a ring of fangs round a place, k: 0 wide open, 1 shut
-const teeth = (r, x, y, q, k, size, c = WHITE, a = 1) => { const n = Math.max(8, Math.round(q / 13)); for (let i = 0; i < n; i++) { const u = i / n * TAU + .2, d = q * (1 - .52 * k); r.spr('fang', x + Math.cos(u) * d, y + Math.sin(u) * d, 5, size * (i % 2 ? .8 : 1.1), u + Math.PI / 2, c, a, 1, 0, 1); } };
+// lv: the level of what bites. The fangs grow with it, and from 4 on there is a second row inside the first
+const teeth = (r, x, y, q, k, size, c = WHITE, a = 1, lv = 1) => { size *= .84 + .08 * lv; if (lv >= 4) teeth(r, x, y, q * .74, k, size * .5, [c[0] * .9, c[1] * .86, c[2] * .95], a); const n = Math.max(8, Math.round(q / 13)); for (let i = 0; i < n; i++) { const u = i / n * TAU + .2, d = q * (1 - .52 * k); r.spr('fang', x + Math.cos(u) * d, y + Math.sin(u) * d, 5, size * (i % 2 ? .8 : 1.1), u + Math.PI / 2, c, a, 1, 0, 1); } };
 // two jaws that close, from above and below
 const jaws = (fx, at, size, life = .3) => fx.props.push({t: 0, life, draw: (r, k) => { const o = k < .35 ? 1 - (k / .35) ** 2 : 0, q = k > .7 ? 1 - (k - .7) / .3 : 1, h = size * (.2 + .42 * o); if (q > .05) { r.spr('maw', at.x, at.y - 30 - h * .6, H + h * .5, size * q, 0, WHITE, 1, 1, k > .3 && k < .45 ? .7 : 0, 1); r.spr('maw', at.x, at.y - 30 + h * .6, H - h * .5, size * q, Math.PI, WHITE, 1, 1, k > .3 && k < .45 ? .7 : 0, 1); } }});
 
+const lvOf = e => e.ult ? 6 : e.rk || 1;
 export function oathEvent(fx, e, w) {
   const S = fx.sound, c = e.ang !== undefined ? Math.cos(e.ang) : 1, s = e.ang !== undefined ? Math.sin(e.ang) : 0;
   switch (e.k) {
@@ -31,8 +33,8 @@ export function oathEvent(fx, e, w) {
     case 'bite': fx.props.push({t: 0, life: .32, draw: (r, k) => teeth(r, e.x, e.y, e.r, Math.min(1, k * 2.6) ** 2, 30, WHITE, k > .75 ? (1 - k) * 4 : 1)}); fx.s('ground', K.slam, e.x, e.y, 0, e.r, e.r, {life: .32, pal: PAL.maw, key: true}); S.push(['snapjaw', 1]); return true;
     case 'heavy': { const q = 1 + .12 * e.n; fx.s('air', K.cut, e.x, e.y, H, e.r * 1.08, e.r * 1.08, {life: .36, rot: e.ang, p0: Math.min(3.1, e.arc / 2), p2: 1, pal: PAL.maw, key: true}); fx.s('ground', K.slam, e.x + c * e.r * .45, e.y + s * e.r * .45, 0, e.r * .6 * q, e.r * .6 * q, {life: .36, pal: PAL.maw}); fx.rocks(e.x + c * e.r * .5, e.y + s * e.r * .5, 3 + e.n, e.r * .5, .9); fx.shake(.1 + .05 * e.n, c * 5, s * 5); S.push(['heavy', Math.min(1.3, .8 + .15 * e.n)]); return true; }
     case 'beckon': fx.s('ground', K.swirl, e.x, e.y, 0, e.r, e.r, {life: .42, pal: PAL.maw, key: true}); fx.s('ground', K.seismic, e.x, e.y, 0, e.r * .6, e.r * .6, {life: .3, pal: PAL.blade, p0: 1, minor: true}); S.push(['howl', 1]); return true;
-    case 'jawsopen': fx.props.push({t: 0, life: e.t, draw: (r, k) => teeth(r, e.x, e.y, e.r, 1 - k, 26, WHITE, k)}); S.push(['growl', .8]); return true;
-    case 'snapshut': fx.props.push({t: 0, life: .26, draw: (r, k) => teeth(r, e.x, e.y, e.r, Math.sin(Math.min(1, k * 1.5) * Math.PI), 30)}); fx.s('ground', K.slam, e.x, e.y, 0, e.r * .8, e.r * .8, {life: .24, pal: PAL.maw, minor: true}); S.push(['snapjaw', .6]); return true;
+    case 'jawsopen': fx.props.push({t: 0, life: e.t, draw: (r, k) => teeth(r, e.x, e.y, e.r, 1 - k, 26, WHITE, k, lvOf(e))}); S.push(['growl', .8]); return true;
+    case 'snapshut': fx.props.push({t: 0, life: .26, draw: (r, k) => teeth(r, e.x, e.y, e.r, Math.sin(Math.min(1, k * 1.5) * Math.PI), 30, WHITE, 1, lvOf(e))}); fx.s('ground', K.slam, e.x, e.y, 0, e.r * .8, e.r * .8, {life: .24, pal: PAL.maw, minor: true}); S.push(['snapjaw', .6]); return true;
     // Rush
     case 'rush': if (e.on) { fx.s('ground', K.slam, e.x, e.y, 0, 92, 92, {life: .3, pal: PAL.haste, key: true}); fx.sparks(e.x, e.y, 26, 8, 460, BLUE); S.push(['rush', 1]); } return true;
     case 'howl': fx.s('ground', K.slam, e.x, e.y, 0, 56, 56, {life: .22, pal: PAL.haste, minor: true}); S.push(['howl', Math.min(.8, .3 + e.n * .08)]); return true;
@@ -56,7 +58,7 @@ export function oathFloor(r, w, t) {
 }
 export function oathFlying(r, w, t) {
   const p = w.p;
-  for (const z of w.zones) if (r.vis(z)) { if (z.kind === 'jaws') teeth(r, z.x, z.y, z.r * Math.min(1, z.t * 5), .06 + .05 * Math.sin(t * 3 + z.id), 26); else if (z.kind === 'fire') for (let i = 0; i < 2; i++) r.fx(K.aura, z.x + Math.cos(z.id + i * 2.9) * z.r * .4, z.y + Math.sin(z.id * 1.7 + i * 2.9) * z.r * .4, z.r * .4, z.r * .34, z.r * (z.hot ? .62 : .46) * Math.min(1, (1 - z.t / z.life) * 4), 0, 0, z.id * 1.3 + i, 0, 0, z.cold ? PAL.launch : PAL.haste, .9, 0); }
+  for (const z of w.zones) if (r.vis(z)) { if (z.kind === 'jaws') teeth(r, z.x, z.y, z.r * Math.min(1, z.t * 5), .06 + .05 * Math.sin(t * 3 + z.id), 26, WHITE, 1, z.ult ? 6 : w.rank('wolftrap')); else if (z.kind === 'fire') for (let i = 0; i < 2; i++) r.fx(K.aura, z.x + Math.cos(z.id + i * 2.9) * z.r * .4, z.y + Math.sin(z.id * 1.7 + i * 2.9) * z.r * .4, z.r * .4, z.r * .34, z.r * (z.hot ? .62 : .46) * Math.min(1, (1 - z.t / z.life) * 4), 0, 0, z.id * 1.3 + i, 0, 0, z.cold ? PAL.launch : PAL.haste, .9, 0); }
   for (const s of w.shots) if (s.kind === 'crescent' && r.vis(s)) { const a = Math.atan2(s.vy, s.vx), q = s.r * 1.5, rk = w.rank(s.src); if (rk >= 2) r.fx(K.smear, s.x - Math.cos(a) * q * .9, s.y - Math.sin(a) * q * .9, 20, q * (.6 + .16 * rk), s.r * .7, a, .16, s.id, 0, 0, s.shade ? PAL.haste : PAL.blade, 1, 0); r.fx(K.cut, s.x - Math.cos(a) * q * .6, s.y - Math.sin(a) * q * .6, 26, q, q, a, .24 + (Math.floor(t * 20) % 2) * .03, s.id, 1.05, 0, s.shade ? PAL.haste : PAL.blade, 1, 1); }
   for (const s of w.wolves) if (r.vis(s)) { const q = (s.big ? 96 : 52) * Math.min(1, s.t * 8 + .3) * (1 + (LENS.small - 1) * .35); r.shadow(s.x, s.y + 4, q * .3, .5); r.fx(K.light, s.x, s.y, 0, q * .8, q * .8, 0, 0, 0, 0, 0, PAL.haste, .5, 0); r.spr('wolf' + (Math.floor(s.t * 9 + s.id) & 1), s.x, s.y, 18, q, s.a, WHITE, .92, 1, 0, 1); }
   if (p.dead) return;

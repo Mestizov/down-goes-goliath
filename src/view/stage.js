@@ -1,3 +1,4 @@
+import {drawLasting} from './lasting.js';
 import {SHAPE as K, PAL} from './gl.js';
 import {nightFloor, nightMarks, nightFlying} from './fxnight.js';
 import {oathFloor, oathFlying} from './fxoath.js';
@@ -63,7 +64,7 @@ export function drawMarks(r, w, t) {
 }
 
 export function drawFlying(r, w, t) {
-  const p = w.p; if (w.night) nightFlying(r, w, t); else if (w.oath) oathFlying(r, w, t);
+  const p = w.p; drawLasting(r, w, t); if (w.night) nightFlying(r, w, t); else if (w.oath) oathFlying(r, w, t);
   // what an Unleashed ability throws, swings or spins has no blast to edge in gold, so gold light goes under it
   const won = new Set(); for (const ab of w.abilities) if (ab.ult) { won.add(ab.id); const o = !(ab.st.on > 0) ? 0 : ab.id === 'debris' ? ab.s.orbit * 1.6 : ab.id === 'ragdoll' ? ab.st.o : ab.id === 'flywheel' ? ab.s.r : ab.id === 'overdrive' ? 90 : 0; if (o) r.fx(K.light, p.x, p.y, 0, o * 1.45, o * 1.45, 0, 0, 0, 0, 0, PAL.tremor, .42, 0); }
   if (won.size) for (const s of w.shots) if (won.has(s.src) && r.vis(s)) r.fx(K.light, s.x, s.y, 0, s.r * 2.6, s.r * 2.6, 0, 0, 0, 0, 0, PAL.tremor, .6, 0);
@@ -73,7 +74,7 @@ export function drawFlying(r, w, t) {
     else if (s.kind === 'boulder') { r.shadow(s.x, s.y + 4, s.r, .9); r.spr('boulder', s.x, s.y, s.r, s.r * 2.3, s.x * .02, WHITE, 1, 1, 0, 1); }
     else if (s.kind === 'body') { r.shadow(s.x, s.y + 3, 15, .7); r.fx(K.aura, s.x - c * 24, s.y - q * 24, 24, 17, 36, an - Math.PI / 2, 0, s.id, 0, 0, PAL[s.col || 'tremor'], 1, 1); r.body(s.art, s.size, s.x, s.y, 24, t * 17 * (c < 0 ? -1 : 1)); }
     else if (s.kind === 'chunk') { r.fx(K.aura, s.x - c * 16, s.y - q * 16, 22, 15, 30, an - Math.PI / 2, 0, s.id, 0, 0, PAL.charge, 1, 1); r.spr('chunk', s.x, s.y, 22, 36, t * 14, WHITE, 1, 1, 0, 1); }
-    else if (s.kind === 'slab') r.spr('slab', s.x, s.y, 24, s.big ? 76 : 46, t * 16 + s.id, WHITE, 1, 1, 0, 1); else r.spr('shard', s.x, s.y, 20, 30, an, WHITE, 1, 1, 0, 1);
+    else if (s.kind === 'slab') { if (s.src === 'rubble') continue; r.spr('slab', s.x, s.y, 24, s.big ? 76 : 46, t * 16 + s.id, WHITE, 1, 1, 0, 1); } else r.spr('shard', s.x, s.y, 20, 30, an, WHITE, 1, 1, 0, 1);
   }
   for (const b of w.bullets) if (r.vis(b)) { const an = Math.atan2(b.vy, b.vx); r.fx(K.light, b.x, b.y, 0, 34, 34, 0, 0, 0, 0, 0, PAL.danger, .8, 0); r.fx(K.aura, b.x - Math.cos(an) * 10, b.y - Math.sin(an) * 10, 24, 17, 32, an - Math.PI / 2, 0, b.id || 1, 0, 0, PAL.danger, 1, 1); r.fx(K.spark, b.x, b.y, 24, 17, 17, t * 9, .3, 1, 6, 0, PAL.danger, 1, 1); }          // danger is the only thing in this colour
   for (const ab of w.abilities) { const s = ab.s, st = ab.st; if (ab.silent) continue;
