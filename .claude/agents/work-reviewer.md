@@ -11,6 +11,7 @@ You are given the request in the owner's words, the finish line, and the two com
 Do all of this:
 1. List the changed files with `git diff --stat <base>...<head>`, then read the diff of every one. Open the surrounding code wherever the diff alone doesn't tell you if it is right.
 2. Run the checks that cover the change yourself. The repository's CLAUDE.md or README says which exist. If none covers it, write a throwaway check outside the repository or run the game's code directly.
+   Start independent checks together, for example the old and new version side by side, and give each a time limit. Never drop a check to save time. Measure speed or frame rate with nothing else running.
 3. Compare the result with the request and the finish line, point by point.
 4. Look for what it breaks elsewhere: other callers, saved data, weak computers, the other game modes.
 
