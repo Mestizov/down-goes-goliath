@@ -17,3 +17,7 @@ Nightveil and Oathless are made the same way, by other files: `slim.py` (a lean 
     v/bin/python pack.py ../../assets/nightveil-drawn nightveil; v/bin/python pack.py ../../assets/oathless-drawn oathless
 
 On trial: Talus as a live rig instead of pictures (`?rig` in the game's address, `src/view/rig3.js`). `v/bin/python export.py ../../assets/talus-rig` writes his model, bones and poses. The two `-rig` files are left out of the offline copy while it is a trial.
+
+Also on trial (`?hand`): one punch made the way it would be animated by hand. `hand.py` has its seven drawings (wind-up, smear, the held hit), `ink.py` the inking: a few big shadow shapes and a line that swells on the shadow side. Its timing is in `sprites3.js`.
+
+    v/bin/python hand.py; HAND=1 v/bin/python pack.py ../../assets/talus-hand
