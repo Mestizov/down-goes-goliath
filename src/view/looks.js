@@ -14,17 +14,22 @@ const INK = {shade: true, dye: [.62, .55, .75]};          // the small one is a 
 const put = (q, part, life, f, o = {}) => giant(q.fx, {part, life, ...(q.ult || o.bright ? {} : {...INK, line: q.line}), ...o, at: t => { const m = f(t, t / life); return m && {m: lay(q.x + (m.x || 0), m.up || 0, q.y + (m.y || 0), m), gone: m.gone ?? 0}; }});
 const apart = (t, hold, d = .24) => clamp((t - hold) / d) * .95;
 // up out of the street, a little too far, and back
-const rise = (q, part, s, o = {}) => { const hold = o.hold ?? .34, h = (o.h || 100) * s, wait = o.wait || 0; return put(q, part, wait + hold + .26, t => { t -= wait; if (t < 0) return null; const u = clamp(t / .09), z = u < 1 ? out(u) * 1.12 : 1 + .12 * max(0, 1 - (t - .09) / .07); return {lean: .5, ...o, x: o.x || 0, y: o.y || 0, up: h * (z - 1) + (o.up || 0), s, gone: apart(t, hold), ...o.move?.(t)}; }); };
+const rise = (q, part, s, o = {}) => { const hold = o.hold ?? .34, h = (o.h || 100) * s, wait = o.wait || 0; return put(q, part, wait + hold + .26, t => { t -= wait; if (t < 0) return null; const u = clamp(t / .09), z = u < 1 ? out(u) * 1.12 : 1 + .12 * max(0, 1 - (t - .09) / .07); return {lean: .5, ...o, x: o.x || 0, y: o.y || 0, up: h * (z - 1) + (o.up || 0), s, gone: apart(t, hold), ...o.move?.(t)}; }, {bright: o.bright}); };
 // down out of the sky
 const fall = (q, part, s, o = {}) => { const T = o.t ?? .1, hold = o.hold ?? .34, x = q.x + (o.x || 0), y = q.y + (o.y || 0); put(q, part, T + hold + .24, t => { const b = T - t, h = b > 0 ? b / T * 520 : 0; return {lean: .4, ...o, up: h + (o.up || 0), s, sy: b > 0 ? 1.25 : t - T < .05 ? .8 : 1, gone: apart(t - T, hold), ...o.move?.(t - T)}; }); q.fx.after(T, () => { cubes(q.fx, x, y, q.ult ? 7 : 3, 40 * s, .7 * s); q.fx.shake(q.ult ? .1 : .03, 0, 2); }); };
 // from one place to another along the blow
 const fly = (q, part, s, d0, d1, T, o = {}) => put(q, part, T + .16, t => { const u = o.even ? clamp(t / T) : out(t / T), d = d0 + (d1 - d0) * u; return {yaw: -q.a, up: 34, ...o, x: q.c * d - q.s * (o.beside || 0), y: q.s * d + q.c * (o.beside || 0), s, gone: apart(t, T, .16), ...o.move?.(t)}; });
 // flat on the street round a place
 const flat = (q, part, s, o = {}) => put(q, part, (o.hold ?? .34) + .26, t => ({up: 2, ...o, yaw: (o.spin || 0) * t, s: s * (o.from !== undefined ? o.from + (1 - o.from) * out(t / .16) : 1), gone: apart(t, o.hold ?? .34, .26), ...o.move?.(t)}));
+// something that stands in the street, or lies there, or flies: put down again for every picture (lasting.js), so nothing pushes it off the list
+export const stand = (fx, part, x, y, o = {}) => { if (fx.r.giants) fx.stands.push({part, m: lay(x, o.up || 0, y, o), gone: o.gone ?? 0, dye: o.dye, line: o.line}); };
 // it goes along with something for as long as that is there
-export const ride = (fx, part, alive, f, o = {}) => { if (!fx.r.giants) return; const g = {part, life: 1e9, ...o, at: () => { if (!alive() || g.t > (o.most || 30)) { g.life = 0; return null; } const m = f(g.t); return m && {m: m.m || lay(m.x, m.up || 0, m.y, m), gone: m.gone ?? 0}; }}; giant(fx, g); };
+export const ride = (fx, part, alive, f, o = {}) => { if (!fx.r.giants) return; const g = {part, life: 1e9, keep: true, ...o, at: () => { if (!alive() || g.t > (o.most || 30)) { g.life = 0; return null; } const m = f(g.t); return m && {m: m.m || lay(m.x, m.up || 0, m.y, m), gone: m.gone ?? 0}; }}; giant(fx, g); };
 const body = (q, a, pose, s, o = {}) => giantBody(q.fx, q.x + (o.x || 0), q.y + (o.y || 0), a, pose, s, {...(q.w.oath ? {dye: [1.1, 2.2, 1.9], line: [.5, .78, 1]} : {dye: [1.15, 1.1, 1.25]}), ...o}), face = q => atan2(q.c, q.s);
-const L = (st, rim, on, gap, show) => ({st, rim, on, gap, show});
+const L = (st, rim, on, gap, show, from = 5) => ({st, rim, on, gap, show, from});
+
+// what is really there in the street: more than one drawing asks for these, but only for the one ability each belongs to
+export const PART = {car: 'sedan', bin: 'skip', lid: 'binlid', plug: 'plug', jet: 'waterjet', box: 'cutout', cover: 'ribcover', cable: 'cable', tip: 'livewire', clamp: 'clamp', cord: 'jumper'};
 
 export const LOOK = {
   // ── Talus
@@ -58,6 +63,29 @@ export const LOOK = {
   haymaker: L([15, 2], [1.25, 9], /punch/, .3, q => fly(q, 'rockfist', 1.45 * q.k, -10, min(320, q.r * .62), .14, {beside: 58, up: 46 * q.k})),
   payback: L([1.25, 4], [14.5, 7], /payback/, .3, q => { const n = q.ult ? 5 : 3, d1 = q.r * .7; for (let i = 0; i < n; i++) { const b = i / n * TAU + PI / 2 / n; giant(q.fx, {pose: 'echo', shade: true, dye: [2.7, 1.15, .62], line: [1, .62, .2], life: .5, at: t => { const d = 20 + d1 * out(t / .3); return {m: lay(q.x + cos(b) * d, 0, q.y + sin(b) * d, {yaw: PI / 2 - b, lean: .3, s: q.ult ? 1 : .8}), gone: .2 + apart(t, .22, .26) * .8}; }}); } }),
   kineticburst: L([13.25, 9], [13.25, 14], /slam/, .3, q => put(q, 'shell', .5, t => ({x: 0, y: 0, up: 0, yaw: t * 1.4, s: q.r / 92 * (.3 + .75 * out(t / .34)), gone: .16 + clamp((t - .12) / .36) * .85}))),
+  // ── the bigger pool. What is really there (a sign, a train, a car) is drawn from rank 1, not from 5: `from`
+  bobandweave: L([2.5, 5], [11.5, 7], /ding|jab/, .5, q => put(q, 'speedball', .6, t => ({x: 46 * q.c * q.k, y: -34 * q.k, up: 96 * q.k * (1 - out(t / .07)), roll: .62 * sin(t * 38) * (1 - t), lean: .3, s: 1.1 * q.k, gone: apart(t, .4, .2)}))),
+  stopsign: L([7.75, 7], [4.5, 8], /clap|wheel/, .05, q => { const all = q.e.k === 'wheel', wide = all ? TAU : (q.e.arc || 2) * 1.1; for (const o of q.ult && !all ? [0, PI] : [0]) put(q, 'octagon', .34, t => { const b = q.a + o + wide * (out(t / .16) - .5); return {x: cos(b) * 12, y: sin(b) * 12, up: 40, yaw: -b, lean: .25, s: q.r / 112, gone: apart(t, .2, .14)}; }, {bright: true}); }, 1),
+  manholecover: L([9.5, 5], [2.5, 11], null, 9),          // the covers themselves (lasting.js)
+  headbutt: L([11.75, 1], [6.5, 9], /jab/, .3, q => fly(q, 'ramhead', 1.45 * q.k, -70 * q.k, 34 * q.k, .1, {up: 62 * q.k, lean: .3, move: t => ({gone: apart(t, .34, .2), roll: -.35 * (1 - out(t / .12)) * (q.c < 0 ? -1 : 1)})})),
+  loosecable: L([0.5, 4], [5.5, 9], null, 9),          // the cable itself (lasting.js)
+  fusebox: L([0.75, 5], [10.5, 9], null, 9),          // the box itself (lasting.js)
+  jumpercables: L([10.5, 6], [9.5, 7], /hooked/, .5, q => rise(q, 'battery', 1 * q.k, {y: -46 * q.k, hold: .5, lean: .42, h: 90, move: t => ({roll: t > .14 && t < .4 ? .06 * sin(t * 90) : 0})})),
+  compactcar: L([14.5, 1], [13.75, 7], null, 9),          // the car itself (lasting.js, and anime.js while it flies)
+  volley: L([13.5, 6], [3.5, 7], /hook/, .1, q => put(q, 'racket', .46, t => { const b = q.a + 1.9 - 2.5 * out(t / .13); return {x: -q.c * 26 * q.k, y: -q.s * 26 * q.k, up: 34, roll: atan2(-cos(b), -sin(b)), lean: 1.1, s: 1.15 * q.k, gone: apart(t, .24, .2)}; })),
+  longtoss: L([7.5, 7], [10.75, 8], /punch/, .3, q => fall(q, 'bullseye', 1.15 * q.k, {y: -20, t: .05, lean: .3, hold: .4, move: t => t > 0 ? {roll: .2 * sin(t * 40) * Math.exp(-t * 9)} : {}})),
+  hydrant: L([2.75, 5], [12.5, 13], null, 9),          // the hydrant and its water (lasting.js)
+  punchingbag: L([9.75, 7], [7.5, 9], null, 9),          // the frame it hangs in (lasting.js)
+  expresstrain: L([3.75, 9], [0.5, 11], /line/, .02, q => { // it runs under the street and comes further out of it with every rank
+    const lv = q.ult ? 6 : q.e.rk || 1, L0 = q.r, s = (q.e.w || 90) / 78 * (q.ult ? 1.15 : 1), T = .62, up = (-62 + 10 * lv + (q.ult ? 6 : 0)) * s; put(q, 'train', T + .1, t => { const d = -100 + (L0 + 560 * s) * t / T; return {x: q.c * d, y: q.s * d, up: up + 3 * sin(t * 60), yaw: -q.a, s, gone: 0}; }, {bright: true}); for (let i = 1; i < 9; i++) q.fx.after(T * i / 11, () => { const d = L0 * i / 9; cubes(q.fx, q.x + q.c * d, q.y + q.s * d, lv >= 4 ? 3 : 2, 34 * s, .6 + .06 * lv); }); }, 1),
+  drumroll: L([14.25, 1], [5.75, 11], /slam/, .26, q => put(q, 'drum', .36, t => ({x: 0, y: 6, up: 0, s: q.r / 74 * (q.ult ? 1 : .62), sy: t < .05 ? .55 : 1 + .18 * sin(t * 40) * Math.exp(-t * 9), lean: .16, gone: apart(t, .2, .16)}))),
+  headlock: L([4.75, 7], [14.75, 5], /grab/, .5, q => put({...q, x: q.p.x, y: q.p.y}, 'vise', .66, t => { const u = clamp(t / .1), b = q.p.face + 1.25; return {x: cos(b) * 58, y: sin(b) * 50, up: 2, sx: 1.7 - .8 * u + (t > .1 ? .05 * sin(t * 50) * (1 - t) : 0), lean: .4, s: .95 * q.k, gone: apart(t, .44, .22)}; })),
+  dumpster: L([3.5, 5], [4.75, 5], null, 9),          // the dumpster itself (lasting.js, and anime.js while it falls)
+  suplex: L([5.5, 9], [15.5, 9], /slam/, .4, q => rise(q, 'ringropes', q.r / 78 * (q.ult ? 1 : .7), {hold: .4, lean: .06, h: 40, move: t => ({sy: 1 + .25 * sin(t * 34) * Math.exp(-t * 7)}), bright: true})),
+  grouphug: L([8.5, 3], [11.75, 7], /snap/, .5, q => put(q, 'hugarms', .64, t => ({x: 0, y: 0, up: 4, lean: .1, s: (q.ult ? 2 : 1.3) * (1.5 - .5 * out(t / .1)) * (1 + (t > .1 ? .04 * sin(t * 44) : 0)), gone: apart(t, .4, .24)}))),
+  talktrash: L([14.75, 1], [3.75, 9], /roar/, .5, q => { for (const o of q.ult ? [0, TAU / 3, -TAU / 3] : [0]) { const b = q.p.face + o; put(q, 'megaphone', .74, t => ({x: cos(b) * 74 * q.k, y: sin(b) * 74 * q.k - 6, up: 56 * q.k, yaw: -b, lean: .2, sx: 1 + .14 * sin(t * 62) * (t < .5), s: 1.15 * q.k * out(t / .08), gone: apart(t, .52, .2)})); } }),
+  seeingdouble: L([1.75, 5], [1.5, 13], /jab/, .55, q => { const p = q.p; put({...q, x: p.x, y: p.y}, 'dizzy', .62, t => ({x: 0, y: 0, up: 104, yaw: t * 5, roll: .16 * sin(t * 9), s: q.ult ? .95 : .62, gone: apart(t, .44, .18)})); if (q.ult) for (const o of [-1, 1]) giantBody(q.fx, p.x - q.s * 50 * o, p.y + q.c * 50 * o, q.a, 'echo', 1, {hold: .4, dye: o < 0 ? [2.6, 1.7, .5] : [.7, 1.5, 2.7], line: o < 0 ? [1, .8, .3] : [.4, .7, 1]}); }),
+  walkitoff: L([15.5, 5], [8.5, 9], null, 9),          // the plaster that comes along behind him (lasting.js)
 
   // ── Nightveil
   razorknife: L([5.5, 7], [6.5, 11], /flick/, .5, q => fly(q, 'kunai', 1.25 * q.k, 20, 330, .2, {up: 42})),
@@ -118,7 +146,7 @@ const LINE = [[1, .62, .2], [.62, .5, .98], [.75, .86, 1]];
 export const pick = (fx, e) => put({fx, x: e.x, y: e.y, k: 1, line: LINE[2]}, 'chopsticks', .44, t => ({x: 0, y: 0, up: 26 + (t < .07 ? 50 * (1 - t / .07) : 0) + max(0, t - .16) ** 2 * 900, roll: -.75, lean: .35, sx: t < .1 ? 1.9 - 9 * t : 1, s: .62, gone: apart(t, .3)}), {bright: true});
 // brings an ability's thing. e needs x, y; ang, r and the rest when it has them
 export function show(fx, id, e, w) {
-  const l = LOOK[id], ult = !!e.ult; if (!l?.show || !ult && (e.rk || 1) < 5 || !fx.r.giants || !every(fx, id + '!', ult ? l.gap : Math.max(l.gap, .4))) return; const a = e.ang ?? w.p.face;
+  const l = LOOK[id], ult = !!e.ult; if (!l?.show || !ult && (e.rk || 1) < l.from || !fx.r.giants || !every(fx, id + '!', ult || l.from < 5 ? l.gap : Math.max(l.gap, .4))) return; const a = e.ang ?? w.p.face;
   l.show({fx, w, e, p: w.p, x: e.x, y: e.y, a, c: cos(a), s: sin(a), r: e.r || 110, k: ult ? 1 : .55, ult, line: LINE[w.night ? 1 : w.oath ? 2 : 0]});
 }
 // the stroke of an ability, and its rim. n goes up with its level, so there is more to it every time

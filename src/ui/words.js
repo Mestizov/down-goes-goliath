@@ -27,8 +27,8 @@ export const sign = (k, cls = '') => `<svg class="sign ${k} ${cls}" viewBox="0 0
 export const star = (cls = '') => `<svg class="star ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.700 7.200L21.500 4.500l-3.300 6.600L24 14.500l-7 1.200 1.200 7.300L12 19l-6.200 4 1.200-7.300-7-1.200 5.800-3.400L2.500 4.500l6.800 2.700z"/></svg>`;
 export const nameOf = a => a.ult ? a.def.ult.name : a.def.name;
 export const chip = k => `<span class="chip ${k}">${sign(k)}${KW[k].name}</span>`;
-// one sheet of icons for each character: Talus's is 6 by 5, Nightveil's 5 by 6, Oathless's 5 by 4
-const AT = {}, COLS = {talus: [6, 5], nightveil: [5, 6], oathless: [5, 4]}; for (const h of Object.values(HEROES)) h.abilities.forEach((a, i) => AT[a.id] = [i, h.id]);
+// one sheet of icons for each character: Talus's is 6 by 9, Nightveil's 5 by 6, Oathless's 5 by 4
+const AT = {}, COLS = {talus: [6, 9], nightveil: [5, 6], oathless: [5, 4]}; for (const h of Object.values(HEROES)) h.abilities.forEach((a, i) => AT[a.id] = [i, h.id]);
 export const icon = (id, cls = '') => { const [i, who] = AT[id], [c, r] = COLS[who]; if (i >= c * r) return `<span data-ab="${id}" class="icon ${cls}" style="background-image:none;display:grid;place-items:center;font-size:60%">${sign(BY_ID[id].home)}</span>`; /* no picture yet: the mark of its keyword */ return `<span data-ab="${id}" class="icon ${who === 'talus' ? '' : who} ${cls}" style="background-position:${i % c * 100 / (c - 1)}% ${Math.floor(i / c) * 100 / (r - 1)}%"></span>`; };
 export const pips = (n, next, max = 5) => `<span class="pips" aria-label="Rank ${n} of ${max}">${Array.from({length: max}, (_, i) => `<i class="${i < n ? 'on' : i < (next || 0) ? 'new' : ''}"></i>`).join('')}</span>`;
 export const typeName = d => TYPES[d.type];
