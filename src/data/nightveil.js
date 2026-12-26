@@ -30,10 +30,10 @@ export const KW = {
 //   apart, by   Shadow power: how far from your Shadows it counts in full, and what is left right beside one
 //   marks, few, many  Mark power: how many Marked foes on screen for the most of it, and the two ends
 //   keenest, dull, fade  Veil power: what it counts for in a Veil, what is left later on, and how many seconds that takes · stay, ambush: seconds of Veil and Ambush damage for each point
-export const POWER = {far: 125, crowd: 4, grow: 10, near: 165, hurt: .5, low: .5, high: 1.6, tough: .4, apart: 190, by: .5, marks: 18, few: .5, many: 1.4, perKnife: 60, perShadow: 60, reach: .0022, blast: .008, keenest: 1.6, dull: .5, fade: 7, stay: .01, ambush: .012};
+export const POWER = {far: 125, crowd: 6, grow: 10, near: 165, hurt: .5, low: .5, high: 1.5, tough: .4, apart: 190, by: .5, marks: 18, few: .5, many: 1.4, perKnife: 40, perShadow: 60, reach: .0022, blast: .008, keenest: 1.6, dull: .5, fade: 7, stay: .01, ambush: .012};
 export const ATTRS = [
-  {id: 'knife', name: 'Knife power', key: 'knife', base: 10, step: 18, text: 'Counts in full while no foe is near you, and only half in a crowd. Every 60 points also add 1 Knife to every throw of your Knife abilities.', live: (w, n) => n * (1 - .5 * Math.min(1, (w.nearN || 0) / POWER.crowd))},
-  {id: 'slash', name: 'Slash power', key: 'slash', base: 10, step: 18, text: 'Climbs from 50% to 160% while you fight close to foes. When a foe hits you, you lose half of that. The longer you keep it up, the less damage you take, up to 40% less. It also gives your Slashes more range.', live: (w, n) => n * (POWER.low + (POWER.high - POWER.low) * (w.streak || 0))},
+  {id: 'knife', name: 'Knife power', key: 'knife', base: 10, step: 18, text: 'Counts in full while no foe is near you, and only half in a crowd. Every 40 points also add 1 Knife to every throw of your Knife abilities.', live: (w, n) => n * (1 - .5 * Math.min(1, (w.nearN || 0) / POWER.crowd))},
+  {id: 'slash', name: 'Slash power', key: 'slash', base: 10, step: 18, text: 'Climbs from 50% to 150% while you fight close to foes. When a foe hits you, you lose half of that. The longer you keep it up, the less damage you take, up to 40% less. It also gives your Slashes more range.', live: (w, n) => n * (POWER.low + (POWER.high - POWER.low) * (w.streak || 0))},
   {id: 'shadow', name: 'Shadow power', key: 'shadow', base: 10, step: 18, text: 'Counts in full while you are far from your Shadows, and only half right beside one. When a foe hits you, you lose a Shadow. Every 60 points also let you have 1 more Shadow at a time.', live: (w, n) => n * (w.shadeAt ?? 1)},
   {id: 'mark', name: 'Mark power', key: 'mark', base: 10, step: 18, text: 'Climbs from 50% to 140% the more Marked foes are on screen, up to 18.', also: {detonate: 'It also gives your Detonations a bigger AoE.'}, live: (w, n) => n * (POWER.few + (POWER.many - POWER.few) * Math.min(1, (w.markN || 0) / POWER.marks))},
   {id: 'veil', name: 'Veil power', key: 'veil', base: 10, step: 18, text: 'Counts for 160% while you are Veiled. After that it fades to 50% in 7 seconds, until you vanish again. It also makes your Veils longer and your Ambushes stronger.', live: (w, n) => n * (POWER.keenest - (POWER.keenest - POWER.dull) * Math.min(1, Math.max(0, w.t - (w.veilT ?? -9)) / POWER.fade))},
@@ -63,7 +63,8 @@ export const N = {
 };
 
 // Nightveil on Normal, so that good picks show from the first minutes and the last ones still matter. The names are explained at STREET in sim/world.js
-export const STREET = {weak: .62, slow: .65, worth: 2, early: 1.5, late: 2, form: 1.6, forms: 3};
+// 2026-12-26: about 55% wins for good play and 10% or less for any card at all. A good build used to win with most of its health left, so the first minutes got softer and the last ten a lot tougher
+export const STREET = {weak: .62, slow: .65, worth: 2, early: 1.05, late: 4, form: 2.2, forms: 3, end: 3.5, hit: 2.4};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'nightveil', makes: [], uses: [], needs: [], first: false, vs: null, ...o});
 export const ABILITIES = [
