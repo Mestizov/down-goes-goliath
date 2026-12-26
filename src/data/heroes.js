@@ -27,7 +27,7 @@ const own = who => {
 export const HARD = {
   talus: {hp: 1.25, hit: 1.4, street: {late: 4.8}, deal: HARD_DEAL},
   nightveil: {hp: 1.25, hit: 1.2},
-  oathless: {hp: 1.3, hit: 1.25, street: {late: 11, end: 5}},
+  oathless: {hp: 1.2, hit: 1.2},
 };
 export const HEROES = {
   talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: [...attrStats(ATTRS).map((b, i) => ({...b, name: ATTRS[i].card})), ...BODY.filter(b => b.id !== 'might')], attrs: ATTRS, hard: HARD.talus, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
