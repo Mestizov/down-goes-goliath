@@ -58,13 +58,13 @@ export const N = {
   veilMul: 2, veilMulCold: 3, veilMore: 1, veilMost: 6, veilFast: 1.3, runFor: .25, runMost: 2, fromDark: 5,
   detMul: 2, detFlat: 8, detR: 62, detSplash: .7, detGap: .6, packed: 8, genMax: 3, pyres: 10, soak: .5, grave: .5, graveRate: 10,
   honed: 3, sharp: 3, sharpGap: 2, openGap: .5, open: .6, openR: 72, crowd: 1.6, standGap: 8, walk: 60, interest: .15, slow: .7, shell: .5, shellGap: 3, patience: .25, patienceMax: 4, witness: 2, opening: 1.6, hot: 1.4, hotFor: 2, sooner: 1, angles: 1.2, faces: .07, lone: 3, stop: 3, close: 2, closeR: .75, bare: 1.35, bareHurt: 1.5,          // what the Boons that are not the manifesto's do, in the order they stand in below
-  raw: .7, half: .5, thin: .8, frail: 40, heavy: .85, late: .87, bitter: 1.2,          // the five that trade one thing for a power, and those that turn half of one into another
+  raw: 1.25, half: .5, thin: .8, frail: 40, heavy: .85, late: .87, bitter: 1.2,          // the five that trade one thing for a power, and those that turn half of one into another
   crossfire: 1, crossGap: 1, memory: .2, mirror: .6, passOn: 260,
 };
 
 // Nightveil on Normal, so that good picks show from the first minutes and the last ones still matter. The names are explained at STREET in sim/world.js
-// 2026-12-26: about 55% wins for good play and 10% or less for any card at all. A good build used to win with most of its health left, so the first minutes got softer and the last ten a lot tougher
-export const STREET = {weak: .62, slow: .65, worth: 2, early: 1.05, late: 4, form: 2.2, forms: 3, end: 3.5, hit: 2.4};
+// 2026-12-26: about 55% wins for good play and 10% or less for any card at all, with the deaths spread from minute 2 to the end. Tougher foes from 0:30 and harder hits from 1:00, because the start was too easy, and a gentler climb after that than before
+export const STREET = {weak: .62, slow: .65, worth: 2, early: 2, late: 2.7, form: 2.2, forms: 3, end: 3.4, hit: 1.8, blow: 1.2};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'nightveil', makes: [], uses: [], needs: [], first: false, vs: null, ...o});
 export const ABILITIES = [
@@ -179,13 +179,13 @@ export const ABILITIES = [
   // ───────────── the second dozen (26 December 2026), after the weapons of the games this one learns from. They stand at the end because the sheet of icons goes by this order
   A('whatgoesup', 'What Goes Up', 'knife', 'trap', 'the biggest crowd, later', {scale: {knife: 1}, first: true, makes: ['knife'],
     text: 'Throws {n} Knives into the air. *After 1.5 seconds they all come down on the biggest crowd near you.* Each one hits every foe where it lands.',
-    base: {cd: 4, dmg: 34, n: 6, r: 72, wide: 40, waves: 1},
+    base: {cd: 4, dmg: 40, n: 6, r: 72, wide: 40, waves: 1},
     r2: ['+2 Knives', {n: '+2'}], r4: ['+3 Knives, +60% damage', {n: '+3', dmg: 1.6}], r5: ['*They come down twice*, half a second apart', {waves: '+1'}],
     a: {id: 'oneaddress', name: 'One Address', text: '*They all come down on the highest-HP foe near you* instead.'},
     b: {id: 'leftstanding', name: 'Left Standing', text: '*The Knives stay in the ground for 3 seconds.* A foe that touches one takes half its damage again, and that Knife is gone.'}}),
   A('upyoursleeve', 'Up Your Sleeve', 'knife', 'blade', 'when a foe comes close', {scale: {knife: 1}, first: true, makes: ['knife'],
     text: '*Hides a Knife up your sleeve every {cd} seconds, up to {n}.* When a foe comes close, you throw all of them at it in a fan.', also: {veil: 'When you vanish, your sleeve is full at once.'},
-    base: {cd: .6, dmg: 28, n: 5, r: 122, range: 330, pierce: 3},
+    base: {cd: .6, dmg: 31, n: 5, r: 122, range: 330, pierce: 3},
     r2: ['Holds 3 more Knives', {n: '+3'}], r4: ['Twice the damage', {dmg: 2}], r5: ['Hides a Knife 35% faster', {cd: .74}],
     a: {id: 'fullsleeve', name: 'Full Sleeve', text: 'If your sleeve is full when you throw, *every Knife of that throw is keen* and deals double damage.'},
     b: {id: 'nothinguphere', name: 'Nothing up Here', scale: {knife: .6, best: .5}, text: '*Throws with both hands: half the Knives go back up your sleeve* after every throw. It also grows from your highest power.'}}),
@@ -209,7 +209,7 @@ export const ABILITIES = [
     b: {id: 'neitherherenorthere', name: 'Neither Here nor There', scale: {shadow: .5, best: .6}, text: '*Foes near the place you left go for the Shadow there* for 2 seconds. Doesn\'t work on bosses. It also grows from your highest power.'}}),
   A('alltogether', 'All Together Now', 'shadow', 'blade', 'the highest-HP foe', {scale: {shadow: 1}, first: true, makes: ['shadow'],
     text: '*All your Shadows jump to the highest-HP foe near you* and attack it one after another for {dmg} damage each. They stay there. If you have no Shadow, one appears.', also: {slash: 'These attacks count as Slashes.'},
-    base: {cd: 4.5, dmg: 98, hits: 1, range: 400},
+    base: {cd: 4.5, dmg: 110, hits: 1, range: 400},
     r2: ['+40% damage', {dmg: 1.4}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Each Shadow attacks twice*', {hits: '+1'}],
     a: {id: 'taketurns', name: 'Take Turns', text: 'If the foe dies before all of them have attacked, *the rest jump to the next one*.'},
     b: {id: 'nowheretogo', name: 'Nowhere to Go', text: '*The foe is slowed by 15% for each Shadow that attacks it*, up to 60%, for 2 seconds. Bosses are slowed by half as much.'}}),
@@ -221,7 +221,7 @@ export const ABILITIES = [
     b: {id: 'itallconnects', name: 'It All Connects', text: '*The foes the string connects share their Marks:* 30% of the damage stored in one is also stored in the others.'}}),
   A('pinned', 'Pinned to the Wall', 'mark', 'blade', 'the highest-HP foe', {scale: {mark: .7, knife: .5}, first: true, makes: ['mark'],
     text: '*Pins the highest-HP foe near you in place for {life} seconds* and Marks it. While it is pinned, its Mark stores twice as much. Bosses are only pinned for 0.3 seconds, but their Mark stores twice as much for the full time.',
-    base: {cd: 3.2, dmg: 98, n: 1, life: 1.5, range: 400},
+    base: {cd: 3.2, dmg: 118, n: 1, life: 1.5, range: 400},
     r2: ['0.5 seconds longer, +30% damage', {life: '+.5', dmg: 1.3}], r4: ['Twice the damage, 0.5 seconds longer', {dmg: 2, life: '+.5'}], r5: ['Also pins the foe with the next highest HP', {n: '+1'}],
     a: {id: 'anexample', name: 'An Example', text: '*Other foes near it are 40% slower* while it is pinned. Bosses are 15% slower.'},
     b: {id: 'twoforone', name: 'Two for One', text: '*The blade goes through the foe and also pins the one behind it.*'}}),
