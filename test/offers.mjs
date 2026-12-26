@@ -7,7 +7,7 @@ const who = process.argv[2] || 'talus', H = HEROES[who], KEYS = H.keys, ABILITIE
 const words = h => bare(plain(h)), plain = h => h.replace(/<svg[^>]*?aria-label="([^"]*)"[\s\S]*?<\/svg>/g, ' $1 ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), bare = t => NAMES.reduce((s, n) => s.replaceAll(n, '').replaceAll(n.replaceAll("'", '&#39;'), ''), t);
 let masters = 0, forms = 0, could = 0, runs = 0, bad = 0, cards = 0, starts = 0, short = 0, shown = 0, allAb = 0; const tiers = [0, 0, 0, 0], no = m => { if (bad++ < 12) console.log('  FAIL', m); }, seen = new Set(), took = new Set(), most = {};
 for (let seed = 1; seed <= 400; seed++) {
-  let far = 0;          // abilities he took from outside his build: each may bring a keyword more
+  let fresh = 0, far = 0;          // screens that offered a new ability · abilities he took from outside his build: each may bring a keyword more
   const w = new World({seed, hero: who}), wild = seed % 4 === 0;
   for (let level = 2; level <= 40; level++) {
     w.level = level; w.t = level * 24; const screens = [{kind: 'level', level}]; if (level % 3 === 0) screens.push({kind: 'chest', odds: [3, 10]}); if (level === 25 || level === 36) screens.push({kind: 'augment', gift: true}); let guard = 0;
@@ -33,12 +33,13 @@ for (let seed = 1; seed <= 400; seed++) {
       for (const a of w.abilities) if (w.path(a).state === 'shut' && w.abilities.length >= 6) no(a.id + ' waits for a keyword that cannot come');
       if (c.kind === 'augment' && c.options.length < 3) short++;
       if (w.keys.size > H.keywords + (who === 'talus' ? 1 : 0) + far) no('too many keywords at level ' + level + ': ' + [...w.keys] + ' from ' + w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + a.with : '') + (a.silent ? '-' : '')) + ' | ' + w.augs + ' far ' + far);
-      let i = w.rnd.int(c.options.length); if (!wild) { const n = c.options.findIndex(o => o.type === 'new'); if (n >= 0) i = n; } const o = c.options[i]; if (o.type === 'new') took.add(o.id); if (o.outside && o.starts) far++; w.choose(i);
+      if (c.options.some(o => o.type === 'new')) fresh++; let i = w.rnd.int(c.options.length); if (!wild) { const n = c.options.findIndex(o => o.type === 'new'); if (n >= 0) i = n; } const o = c.options[i]; if (o.type === 'new') took.add(o.id); if (o.outside && o.starts) far++; w.choose(i);
     }
     if (w.choice || screens.length) no('stuck at level ' + level); const list = words(buildHtml(w)); for (const k of KEYS) if (!w.keys.has(k) && !w.abilities.some(a => a.silent) && !w.augs.some(id => AUG[id].keys.includes(k)) && FORMS[k].test(list)) no('the pause list at level ' + level + ' names ' + k);
   }
   runs++; could += w.abilities.filter(a => a.ult || !['never', 'shut'].includes(w.path(a).state)).length; if (w.aug.onefist && (w.abilities.filter(a => a.twice).length !== 1 || w.abilities.filter(a => a.silent).length !== 2 || w.abilities.some(a => a.twice && a.silent))) no('One Fist did not double one and silence two');
-  if (w.abilities.length < 5) no('seed ' + seed + ' ended with ' + w.abilities.length + ' abilities'); most[[...w.keys].length] = (most[[...w.keys].length] || 0) + 1;
+  if (w.abilities.length < 5 && !(wild && fresh > 15)) no('seed ' + seed + ' ended with ' + w.abilities.length + ' abilities, ' + fresh + ' screens had a new one');          // who picks at random may pass them all by
+  most[[...w.keys].length] = (most[[...w.keys].length] || 0) + 1;
 }
 for (const a of ABILITIES) if (a.id !== H.first && !took.has(a.id)) no(a.id + ' was never offered');
 if (short) no(short + ' augment screens with fewer than three cards');

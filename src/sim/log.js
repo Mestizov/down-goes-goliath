@@ -7,7 +7,7 @@
 // w.runlog.report() is the finished log, small enough to keep and to paste somewhere.
 export const BIG = 10;          // a cascade with this many payoffs or kills is one a player sees
 const LEFT = {shatter: ['addCrack', 'crackSrc', 'crack'], overload: ['addCharge', 'burnSrc', 'charge'], crash: ['launch', 'crashSrc', 'launch'], quake: ['addTremor', 'tremorSrc', 'tremor'], burst: [null, null, 'force']};
-const name = o => o.type + ':' + o.id + (o.tier ? '^' + o.tier : ''), bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
+const name = o => o.type + ':' + o.id + (o.tier && o.type !== 'augment' ? '^' + o.tier : ''), bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 
 export function startLog(w, clock = () => 0) {
   const from = new WeakMap(), left = new WeakMap(), ids = [], log = w.runlog = {picks: [], seconds: [], sets: {}, sizes: {}, big: [], byCards: {}, killsBy: {attack: 0, payoff: 0, pile: 0, burn: 0, pickup: 0}, payoffs: 0};
