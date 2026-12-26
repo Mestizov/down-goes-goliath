@@ -31,7 +31,7 @@ export const NK2 = {
   sameplacetwice: {cast(w, ab, s) {
     const st = ab.st, k = w.slashReach() / w.mul.area, p = w.p, range = s.range * w.slashReach(); if (st.f && (st.f.dead || hyp(st.f.x - p.x, st.f.y - p.y) > range * 1.25 + st.f.r)) { if (!ab.ult) st.n = st.f.dead && w.forkIs(ab, 'takeitwithyou') ? Math.floor((st.n || 0) / 2) : 0; st.f = null; } if (ab.ult && w.t - (st.at ?? w.t) > 2) st.n = 0;
     const f = st.f || w.nearest(range); if (!f) return false; st.f = f; const a = w.aim(f), r = s.r * k + f.r * .6, n = st.n || 0; w.act(ab.casts % 2 ? 'slashB' : 'slashA', a, .26); w.fxn('cut', f.x, f.y, {r, ang: a + (ab.casts % 2 ? .8 : -.8), arc: TAU, back: ab.casts % 2 === 1, src: ab.id, n}); if (n >= s.most) w.fxn('nick', f.x, f.y - f.z, {ang: a + 1});
-    const l = w.near(f.x, f.y, r); w.cut(l.includes(f) ? l : [f, ...l], s.dmg * (1 + .2 * n), src(ab.id)); st.n = Math.min(s.most, n + 1); st.at = w.t; st.top = st.n >= s.most;
+    const l = w.near(f.x, f.y, r); w.cut(l.includes(f) ? l : [f, ...l], s.dmg * (1 + .15 * n), src(ab.id)); st.n = Math.min(s.most, n + 1); st.at = w.t; st.top = st.n >= s.most;
   }},
 
   // ═════════ SHADOW
