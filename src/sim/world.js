@@ -24,20 +24,21 @@ import {FOES} from '../data/foes.js';
 export const RUN = {length: 900, hp: 160, speed: 160, pickup: 70, iframe: .5, grow: 4, xp: 1.0}, PACE = RUN.speed / 357;
 // They start at the source's pace and strength, and stay there for the first minutes. After that the street wakes up: by the last
 // minutes they walk a third faster and take two and a half times the punishment. (Ours: the source leaves this to its Curse stat.)
+// a value over the run, from [second, value] pairs, straight between them
+const curve = (l, t) => { let i = 0; while (i < l.length && t >= l[i][0]) i++; if (!i) return l[0][1]; if (i === l.length) return l[i - 1][1]; const [a, x] = l[i - 1], [b, y] = l[i]; return x + (y - x) * (t - a) / (b - a); };
 const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
-// Talus on Normal, so that good picks show from the first minutes: 2,000 simulated runs on 2026-12-25 tuned it to about 60% wins for a planned build and 20% for any card at all
+// Talus on Normal, so that good picks show from the first minutes
 //   weak, slow   the damage and the pace of a rank 1 ability, as a share of what it has at rank 5. The ranks between climb evenly
 //   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
-//   early        how much more health the street has from 1:30 on            late   how much more on top of that, growing from 4:30 to 10:00
-//   flat, gap    levels stop getting dearer here, and every one after it brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels), every third an Augment. So the last minutes do not run dry. 2026-12-25: cards fell from 2 or 3 a minute to one in three minutes
-//   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00 (hit: from second `hitFrom` to `hitTo`, if they are given)
-//   blow         how much harder the street hits from 4:00 on, growing from 1:00. This is what random cards die of: good play loses little by it
-//   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
-// 2026-12-26, tuned again for about 55% wins with good cards or a plan and very few with random ones: 56, 53 and 6 of 100 fresh runs each
+//   flat, gap    levels stop getting dearer here, and every one after it brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels). So the last minutes do not run dry
 //   every        after level `flat`, every how manieth card screen brings an Augment
-//   pool         the share of his cards that a run is dealt (offers.js, dealPool)
+//   hps, hits    how much more health the street has and how much harder it hits: [second, times] pairs, straight between them. The hits spread the danger over the whole run: they rise early, ease off around 7:00, when a build has most to catch up with, and rise again as it takes off
+//                The other fighters have them as `early` (health from 1:30 on), `late` (more of it, growing from 4:30 to 10:00), `end` and `hit` (health and hits growing from 10:00 to 15:00, or from second `hitFrom` to `hitTo`) and `blow` (hits from 4:00 on)
+//   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
+//   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.5, late: 3.8, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.4, blow: 2, rerolls: 8, pool: 1, every: 2};
+export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, flat: 30, gap: 20, rerolls: 8, pool: 1, every: 2,
+  hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 3.2], [600, 7], [900, 22]], hits: [[20, 1], [90, 1.6], [200, 2.05], [300, 2], [420, 1.65], [540, 2.5], [720, 3], [900, 3]]};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
@@ -67,7 +68,7 @@ export class World {
 
   spawn(type, x, y, o = {}) {
     const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
-    if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
+    if (S) hp *= S.hps ? curve(S.hps, this.t) : (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
@@ -99,7 +100,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (this.oath && this.eatOnTheWay(f)) return false; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f); if (this.ways && !((dmg = this.slip(dmg, f, o)) > 0)) return false;
-    const S = this.street; if (f && !f.final && S?.hit) dmg *= (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900));
+    const S = this.street; if (f && !f.final && (S?.hit || S?.hits)) dmg *= S.hits ? curve(S.hits, this.t) : (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900));
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;

@@ -42,7 +42,7 @@ export function installOffers(W) {
   P.forkChoice = function (ab) { return {kind: 'fork', ab, options: ['a', 'b'].map(k => ({type: 'fork', ab, fork: k, id: ab.id + ':' + k, starts: (ab.def[k].makes || []).find(x => !this.keys.has(x))}))}; };
   // Normal: a kind of card for each slot, then a card of that kind, then its rarity (`tier`). The numbers are the character's own (heroes.js, `deal`)
   P.dealt3 = function () {
-    const D = this.deal, L = this.lull, out = [], used = new Set(), held = new Set(this.abilities.map(a => a.id)), few = this.abilities.length < this.H.opening;
+    const D = this.deal, L = this.lull, out = [], used = new Set(this.passed), held = new Set(this.abilities.map(a => a.id)), few = this.abilities.length < this.H.opening;
     const one = (l, wt = () => 1) => { l = l.filter(d => !used.has(d.id)); let s = 0; for (const d of l) s += wt(d); let r = this.rnd() * s; for (const d of l) { r -= wt(d); if (r <= 0) return d; } return l[l.length - 1]; };
     const tier = odds => { const up = 1 + this.dry * D.luck, w = odds.map((x, i) => i > 1 ? x * up : x); let r = this.rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < 3 && (r -= w[i]) > 0) i++; return i; };
     const lists = {
@@ -52,7 +52,7 @@ export function installOffers(W) {
     const make = {
       rank: (a, t) => ({type: 'rank', id: a.id, ab: a, tier: t, boost: D.boost[t], rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + D.ranks[t])}),
       fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
-      stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t}), both: a => ({type: 'both', id: a.id, ab: a, fork: otherSide(a), tier: 3})};
+      stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t}), both: a => ({type: 'both', id: a.id, ab: a, fork: otherSide(a), tier: 2})};
     const likes = {fresh: d => (this.H.focus ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => a.id === this.H.first ? D.first ?? this.H.firstLess ?? 1 : 1}, w = {}, got = new Set();
     for (const k in make) w[k] = (k === 'rank' && D.each ? Math.min(D.kinds.rank, D.each * lists.rank.reduce((n, a) => n + likes.rank(a), 0)) : D.kinds[k]) * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
     // what he leaned into at the start: until he has an ability that grows from it, the first card is one
@@ -196,7 +196,7 @@ export function installOffers(W) {
   P.bodyApplied = function (list) { for (const g of list) if (g.type === 'body' && g.id === 'health') { this.p.maxHp += 20; this.heal(20); } };
 
   P.choose = function (i) {
-    const c = this.choice, o = c?.options[i]; if (!o) return false; this.choice = null; this.p.inv = Math.max(this.p.inv, .8);
+    const c = this.choice, o = c?.options[i]; if (!o) return false; this.choice = null; this.passed = null; this.p.inv = Math.max(this.p.inv, .8);
     if (o.type === 'new') this.raise(this.boost(this.gain(o.id), o.boost), o.rank || 1, c.level);
     else if (o.type === 'swap') this.choice = this.swapChoice(o, c);
     else if (o.type === 'drop') { const to = o.ab.rank; this.giveUp(o.ab); this.raise(this.boost(this.gain(c.gives.id), c.boost), to, c.level); }
@@ -219,7 +219,7 @@ export function installOffers(W) {
     const k = AUG[id].keys[0]; if (AUG[id].kind !== 'master' && this.earned().includes(k)) this.pending.unshift({kind: 'master'});
   };
   const redo = c => c && (c.kind === 'ability' || c.kind === 'augment');
-  P.reroll = function () { const c = this.choice; if (!redo(c) || this.rerolls <= 0 || this.stuck(c)) return false; this.rerolls--; const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
+  P.reroll = function () { const c = this.choice; if (!redo(c) || this.rerolls <= 0 || this.stuck(c)) return false; this.rerolls--; if (this.ways && c.kind === 'ability') { this.passed ||= new Set(); for (const o of c.options) if (o.type === 'new' || o.type === 'swap') this.passed.add(o.id); } const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
   P.banish = function (i) { const c = this.choice, o = c?.options[i]; if (!redo(c) || !o || this.banishes <= 0 || !['new', 'swap', 'augment', 'knack'].includes(o.type)) return false; this.banishes--; this.banned.add(o.id); const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
   P.skip = function () { const c = this.choice; if (c?.kind === 'swap') { this.choice = c.back; return true; } if (!c || ['chest', 'fork', 'fist', 'lean', 'sign'].includes(c.kind)) return false; this.choice = null; this.heal(15); return true; };
 }

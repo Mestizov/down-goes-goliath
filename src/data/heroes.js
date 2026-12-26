@@ -32,7 +32,7 @@ export const HARD = {
   oathless: {hp: 1.2, hit: 1.2},
 };
 export const HEROES = {
-  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: [...attrStats(ATTRS).map((b, i) => ({...b, name: ATTRS[i].card})), ...BODY.filter(b => b.id !== 'might')], attrs: ATTRS, hard: HARD.talus, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
+  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS.slice(0, -1) /* after level 30 every second card is one (world.js, STREET) */, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: [...attrStats(ATTRS).map((b, i) => ({...b, name: ATTRS[i].card})), ...BODY.filter(b => b.id !== 'might')], attrs: ATTRS, hard: HARD.talus, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
     line: 'Fifteen minutes, thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',

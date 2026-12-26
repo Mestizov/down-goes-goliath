@@ -40,7 +40,7 @@ export function installBrawlCards(W) {
   // what his cards for one ability add to it and to all it sets off
   P.pushOf = function (id) { if (this.pushN !== this.augs.length) { this.pushN = this.augs.length; this.push1 = {}; for (const a of this.augs) { const of = AUG[a].own; if (of) this.push1[of] = (this.push1[of] || 1) + PUSH[of] / 100; } } return this.push1[id] || 1; };
   P.brawlIn = function (f, dmg, o) {
-    const A = this.aug, N = this.knack, t = this.t, mine = o.src && !o.kw; let k = o.src ? this.pushOf(o.src) : 1;
+    const A = this.aug, N = this.knack, t = this.t, mine = o.src && !o.kw; let k = o.src ? this.pushOf(o.src) : o.kw === 'force' ? this.pushOf('flywheel') : 1;
     if (f.book) k *= 1.3; if (f.trashT > t) k *= 1 + f.trash / 100; if (this.boxed) k *= 1.25; if (this.owed > 0 && this.has('useit')) k *= 1 + Math.min(50, this.owed) / 100;
     if (f.pile) { if (A.badneighbors && this.heapCracks) { k *= 1 + Math.min(40, this.heapCracks) / 100; this.fired1('badneighbors'); } if (this.has('noogie') && !f.held && this.mine('headlock')?.st.arms?.length) k *= 1.2; }
     if (f.air > 0) k *= (A.hangtime ? 1.3 : 1) * (1 + (N.highceiling || 0) / 100);

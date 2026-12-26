@@ -169,9 +169,9 @@ export const ULT = {
 // Both Sides: at rank 5 a card can bring the side he did not take at rank 3 as well. Not for these: their two sides undo each other, and Pile Driver, which every run has, is strong enough
 export const ONE_SIDE = new Set(['piledriver', 'rubble', 'beatdown', 'skyhook', 'stopsign', 'headbutt', 'bobandweave']);
 // how much more damage every one of an ability's own cards makes it deal, in %, besides what the card does. So three of them make it the build
-export const PUSH = {haymaker: 40, skyvault: 30, ragdoll: 40, debris: 40, flywheel: 40, beatdown: 15, clothesline: 10};
+export const PUSH = {haymaker: 60, skyvault: 30, ragdoll: 40, debris: 100, flywheel: 80, beatdown: 15, clothesline: 10};
 const NAMED = {haymaker: 'Haymaker', skyvault: 'Skyvault', ragdoll: 'Rag Doll', debris: 'Debris Field', flywheel: 'Flywheel', beatdown: 'Beatdown', clothesline: 'Clothesline'};
-const C = (id, name, kind, keys, tier, text, o) => ({id, name, kind, keys, tags: [], tier, text, need: [], ...o}), own = (of, id, name, tier, text, o) => C(id, name, 'own', [ABILITY_KEY[of]].concat(o?.also2 || []), tier, `${text} ${NAMED[of]} and everything it sets off deal ${PUSH[of]}% more damage.`, {own: of, ...o});
+const C = (id, name, kind, keys, tier, text, o) => ({id, name, kind, keys, tags: [], tier, text, need: [], ...o}), own = (of, id, name, tier, text, o) => C(id, name, 'own', [ABILITY_KEY[of]].concat(o?.also2 || []), tier, `${text} ${NAMED[of]}${of === 'flywheel' ? ', your Bursts' : ''} and everything it sets off deal ${PUSH[of]}% more damage.`, {own: of, ...o});
 const ABILITY_KEY = {haymaker: 'force', beatdown: 'crack', skyvault: 'launch', ragdoll: 'pile', debris: 'charge', clothesline: 'pile', flywheel: 'force'};
 export const AUGMENTS = [
   // ── the pairs of keywords that had no link, and a second one for some
@@ -202,8 +202,8 @@ export const AUGMENTS = [
   own('ragdoll', 'carrier', 'It\'s Catching', 2, '*The foe you swing passes on what is on it* to every foe it hits.', {role: 'sets', also: {crack: 'If it is Cracked, they get 1 Crack.', charge: 'If it is burning, they get 1 Charge.', tremor: 'If it has a Tremor, they get one.'}}),
   own('ragdoll', 'anyonewilldo', 'Anyone Will Do', 1, '*A foe that touches you while Rag Doll isn\'t swinging is grabbed at once.* At most once every 3 seconds.', {role: 'by'}),
   own('debris', 'pickthatup', 'Pick That Up', 1, '*Every 6th foe that dies near you adds a chunk to Debris Field for 8 seconds*, up to 5 more. While you have any, the chunks don\'t stop.', {role: 'more'}),
-  own('debris', 'centrifuge', 'Centrifuge', 1, '*Debris Field spins faster the longer you run*, up to twice as fast, and hits each foe that much more often. Standing still slows it down again.', {role: 'sets'}),
-  own('debris', 'looseorbit', 'Loose Orbit', 1, '*Every 12th foe that Debris Field hits sends a chunk flying* at the highest-HP foe near you, for 4 times its damage.', {role: 'by'}),
+  own('debris', 'centrifuge', 'Centrifuge', 1, '*Debris Field spins faster the longer you run*, up to twice as fast, and hits each foe that much more often. Standing still slows it down again. Each hit applies 3 Charge instead of 1.', {role: 'sets'}),
+  own('debris', 'looseorbit', 'Loose Orbit', 1, '*Every 8th foe that Debris Field hits sends a chunk flying* at the highest-HP foe near you, for 4 times its damage.', {role: 'by'}),
   own('clothesline', 'bothlanes', 'Both Lanes', 1, '*When Clothesline hits 4 or more foes, it swings again the other way at once.* The second swing doesn\'t count.', {role: 'more'}),
   own('clothesline', 'stackedup', 'Stacked Up', 1, '*Every foe Clothesline hits is carried to the end of the swing*, so they all lie in one heap. Clothesline also deals 40% more damage to foes already in your Pile.', {role: 'sets'}),
   own('clothesline', 'rebound', 'On the Rebound', 1, '*When a foe you Launched lands near you, Clothesline goes off at once.* At most once every 1.5 seconds.', {role: 'by', also2: 'launch'}),
