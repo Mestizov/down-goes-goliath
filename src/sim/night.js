@@ -83,7 +83,7 @@ export function installNight(W) {
     if (o.src && !o.echo) this.tieHit(f, o);
     if (o.src && !o.kw && !o.shade) f.meAt = this.t;
     if (f.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo) { const n = real * (o.cut && this.aug.openwound ? (this.fire('openwound'), 1) : this.markShare()) * f.markK * this.storeMul(f, o); f.markDmg = Math.min(this.markCap(f), f.markDmg + n); this.shareMark(f, n); }
-    if (this.aug.onename && this.named && f !== this.named && this.named.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo && (f.x - this.named.x) ** 2 + (f.y - this.named.y) ** 2 < 240 ** 2) this.named.markDmg = Math.min(this.markCap(this.named), this.named.markDmg + real * .6);
+    if (this.aug.onename && this.named && f !== this.named && this.named.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo && (f.x - this.named.x) ** 2 + (f.y - this.named.y) ** 2 < N.nameR ** 2) this.named.markDmg = Math.min(this.markCap(this.named), this.named.markDmg + real * .6);
     if (this.aug.crossfire && !o.echo && o.src && o.kw !== 'mark' && o.kw !== 'detonate' && !f.dead) {
       const c = f.cross || (f.cross = {me: -9, sh: -9, a: 0, b: 0, at: -9}); if (o.shade) { c.sh = this.t; c.b = real; } else { c.me = this.t; c.a = real; }
       if (this.t - c.me < N.crossfire && this.t - c.sh < N.crossfire && this.t - c.at > N.crossGap) { c.at = this.t; const d = Math.max(c.a, c.b); c.me = c.sh = -9; this.fire('crossfire'); this.fxn('cross', f.x, f.y, {r: f.r}); if (f.hp > 0) this.hit(f, d, {src: o.src, kw: 'shadow', echo: true}); }
@@ -97,7 +97,7 @@ export function installNight(W) {
     if (o.kw === 'detonate') this.twoMore(f, gen);
     if (A.silentwitness && this.t >= this.seenT) { this.seenT = this.t + N.witness; if (this.shade({x: f.x, y: f.y, dmg: this.boonDmg('shadow') * N.shadeShare * 1.4, src, by: 'boon'})) this.fire('silentwitness'); }
     if (A.massgrave && gen <= N.genMax && this.graves()) { this.fire('massgrave'); this.detonate(f, gen - 1, N.grave, {dead: true}); return; }
-    this.jump(f, held, f.markT, src); f.markT = 0; if (held < 1 || gen > N.genMax) return;
+    this.jump(f, held, f.markT, src); f.markT = 0; if (held < 1 || gen > N.genMax) return; if (this.callName(f, held, src, gen)) return;
     // it died with the Mark still on: the nearest foe takes what was in it
     const q = this.nearestTo(f.x, f.y, N.passOn, q => q !== f && !q.dead); if (!q) return; this.paid.mark++; this.fxArc(f, q, 'mark'); this.later(.07, () => { if (!q.dead) this.hit(q, held * this.markPay(), {src, kw: 'mark', gen: gen + 1}); });
   };
@@ -122,11 +122,11 @@ export function installNight(W) {
 
   // ── Mark
   P.markShare = function () { return (this.res.mark >= 2 ? .35 : N.markShare) + (this.aug.markedmemory ? N.memory : 0) + (this.knack.goodmemory || 0) / 100; };
-  P.markCap = function (f) { return f.maxHp * (f.boss || f.final ? N.markCapBoss : N.markCap) + 20; };
+  P.markCap = function (f) { return (f.maxHp * (f.boss || f.final ? N.markCapBoss : N.markCap) + 20) * (this.aug.onename && f === this.named && !f.boss && !f.final ? N.nameCap : 1); };          // One Name: that one Mark holds what the others would have
   // o.holds: the Mark takes all of dmg instead of half (Death Mark and Grapple Line put their whole blow in it). A Mark that is there already gets more in it, and its 4 seconds back,
   // but it never lives longer than 8, or Cut Deep would keep it from ever paying. The one that Death Mark will Detonate keeps its own time
   P.addMark = function (f, dmg, o = {}) {
-    if (f.dead) return false; if (this.aug.onename && f !== this.named) { const q = this.named; if (q && !q.dead && q.markT > 0) q.markDmg = Math.min(this.markCap(q), q.markDmg + dmg * (o.holds ? 1 : N.markSeed) * .5); return false; } const fresh = !(f.markT > 0);
+    if (f.dead) return false; if (this.aug.onename && f !== this.named) { const q = this.named; if (q && !q.dead && q.markT > 0) q.markDmg = Math.min(this.markCap(q), q.markDmg + dmg * (o.holds ? 1 : N.markSeed)); if (dmg > 0) this.hit(f, dmg * (o.holds ? 1 : N.markSeed) * (o.store || 1) * this.markPay(), {src: o.src, kw: 'mark'}); return false; } const fresh = !(f.markT > 0);
     if (fresh) { f.markT = N.markTime; f.markDet = false; f.markDmg = o.holds ? 0 : N.markFlat * this.mul.dmg; f.markK = 1; f.markAt = this.t; f.markHold = false; f.markSrc = o.src || null; this.made.mark++; if (this.aug.markedmemory) this.fire('markedmemory'); this.fxn('mark', f.x, f.y, {r: f.r}); }
     else if (!f.markDet) f.markT = Math.max(f.markT, Math.min(N.markTime, f.markAt + N.markLong - this.t));
     f.markK = Math.max(f.markK, o.store || 1); f.markDmg = Math.min(this.markCap(f), f.markDmg + dmg * (o.holds ? 1 : N.markSeed) * f.markK * (this.aug.secondopinion && f === this.top ? 2 : 1)); if (o.src) f.markSrc = o.src; return fresh;
@@ -134,7 +134,12 @@ export function installNight(W) {
   P.stepMark = function (f, dt) {
     const A = this.aug; if (A.interest) f.markDmg = Math.min(this.markCap(f), f.markDmg * (1 + N.interest * dt)); if (A.heavyconscience && !f.final) { f.slow = Math.min(f.slow, f.boss ? .85 : N.slow); f.slowT = Math.max(f.slowT, .2); }
     if (f.markHold || A.openaccount && !f.markDet) return; f.markT -= dt; if (f.markT > 0) return; if (A.countdown && !f.markDet) { f.markT = .01; if (this.detonate(f, 0, .5)) { this.fire('countdown'); return; } } if (f.markDet) { f.markT = .01; if (this.detonate(f, 0)) return; }
-    const d = f.markDmg * this.markPay(); f.markT = 0; f.markDmg = 0; this.paid.mark++; this.receipt(); this.fxn('markend', f.x, f.y - f.z, {r: f.r}); this.hit(f, d, {src: f.markSrc, kw: 'mark'});
+    const d = f.markDmg * this.markPay(); f.markT = 0; f.markDmg = 0; this.paid.mark++; this.receipt(); this.fxn('markend', f.x, f.y - f.z, {r: f.r}); this.callName(f, d / this.markPay(), f.markSrc); this.hit(f, d, {src: f.markSrc, kw: 'mark'});
+  };
+  // One Name: what is stored in that one Mark, everybody around it takes too, whichever way the Mark ends.
+  P.callName = function (f, held, src, gen = 0) {
+    if (!this.aug.onename || f !== this.named || held < 1) return false; const l = this.near(f.x, f.y, N.nameR).filter(q => q !== f && !q.dead); if (!l.length) return false; this.fire('onename'); this.paid.mark++;
+    l.slice(0, 24).forEach((q, i) => { if (i < 10) this.fxArc(f, q, 'mark'); this.later(.05 + i * .012, () => { if (!q.dead) this.hit(q, held * this.markPay(), {src, kw: 'mark', gen: gen + 1}); }); }); return true;
   };
 
   // ── Detonate
@@ -148,7 +153,7 @@ export function installNight(W) {
   P.detonate = function (f, gen = 0, mul = 1, o = {}) {          // o.by: the ability that did it, if it is to count as its damage and not as that of whoever put the Mark there
     if (!(f.markT > 0) || (!o.dead && f.detAt > this.t)) return false;
     const A = this.aug, x = f.x, y = f.y, src = o.by || f.markSrc, held = f.markDmg, left = f.markT, old = A.patience ? 1 + N.patience * Math.min(N.patienceMax, this.t - (f.markAt || this.t)) : 1, dmg = (held * N.detMul + N.detFlat * this.mul.dmg) * mul * old * this.markPay(), r = N.detR * this.markReach() * this.mul.area * (this.res.detonate >= 2 ? 1.3 : 1) * (A.pyre ? 1.3 : 1) * (1 + (this.knack.widerblast || 0) / 100);
-    f.detAt = this.t + N.detGap; if (o.keep) f.markT = Math.max(f.markT, 1.5); else { f.markT = 0; f.markDmg = 0; f.markHold = false; } this.paid.detonate++; this.made.detonate++;
+    f.detAt = this.t + N.detGap; if (o.keep) f.markT = Math.max(f.markT, 1.5); else { f.markT = 0; f.markDmg = 0; f.markHold = false; } this.paid.detonate++; this.made.detonate++; this.callName(f, held, src, gen);
     if (old > 1.2) this.fire('patience'); if (A.flinch) for (const s of this.shades) if (!s.dash && !(s.jumpT > this.t) && (s.x - x) ** 2 + (s.y - y) ** 2 < 170 ** 2) { s.jumpT = this.t + 1; this.fire('flinch'); this.later(.1, () => { if (this.shades.includes(s)) this.shadeCut(s); }); }
     const was = !f.dead; this.blast(x, y, dmg, r, {main: f, src, gen: gen + 1}); this.wentUp(f, x, y, src, gen);
     if (was && f.dead) this.twoMore(f, gen + 1); if (f.dead) this.jump(f, held, left, src);
@@ -323,7 +328,7 @@ export const NK = {
   deathmark: {cast(w, ab, s) {
     const f = w.toughest(s.range); if (!f) return false; const store = ab.rank >= 5 ? 2 : 1, hold = w.forkIs(ab, 'grudge'), list = (ab.ult ? w.foes.filter(q => !q.dead && w.inView(q)) : w.near(f.x, f.y, 260)).filter(q => q !== f).sort((a, b) => (a.x - f.x) ** 2 + (a.y - f.y) ** 2 - (b.x - f.x) ** 2 - (b.y - f.y) ** 2).slice(0, ab.ult ? 999 : s.n); w.act('point', w.aim(f), .42);
     const was = ab.st.held; if (was && was !== f) was.markHold = false; ab.st.held = hold ? f : null;          // one grudge at a time: the last one's Mark runs out and pays like any other
-    if (hold && f.markT > 0) { const d = f.markDmg * w.markPay(); f.markDmg = 0; w.paid.mark++; w.fxn('markend', f.x, f.y, {r: f.r}); w.hit(f, d, {src: ab.id, kw: 'mark'}); }
+    if (hold && f.markT > 0) { const d = f.markDmg * w.markPay(); f.markDmg = 0; w.paid.mark++; w.fxn('markend', f.x, f.y, {r: f.r}); w.callName(f, d / w.markPay(), ab.id); w.hit(f, d, {src: ab.id, kw: 'mark'}); }
     [f, ...list].forEach((q, i) => w.later(Math.min(.35, i * .03), () => { if (q.dead) return; w.addMark(q, s.dmg, {src: ab.id, store, holds: true}); if (q === f) { q.markHold = hold; q.markDet = !hold; w.fxn('doom', q.x, q.y, {f: q}); } if (q === f && ab.ult) w.later(.25, () => { if (!q.dead && w.detonate(q, 0) && hold && !q.dead) { w.addMark(q, 0, {src: ab.id, store, holds: true}); q.markHold = true; } }); }));
   }},
   grapple: {cast(w, ab, s) {

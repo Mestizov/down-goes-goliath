@@ -56,7 +56,7 @@ export const N = {
   shadeCap: 3, shadeMax: 6, shadeLife: 4, shadeRate: 1.1, shadeR: 82, shadeShare: .5, shadeGap: .25, shadeGapAll: .5, stepGap: 1.5, behind: 3, sides: 3,          // shadeGap: seconds between two from one ability · shadeGapAll: between two that boons made · stepGap: seconds of walking for Footsteps · behind: Shadows of Right Behind You · sides: foes per Veil for Both Sides
   markTime: 4, markLong: 8, markShare: .2, markSeed: .5, markFlat: 3, markCap: 1, markCapBoss: .06, cutGap: 3,
   veilMul: 2, veilMulCold: 3, veilMore: 1, veilMost: 6, veilFast: 1.3, runFor: .25, runMost: 2, fromDark: 5,
-  detMul: 2, detFlat: 8, detR: 62, detSplash: .7, detGap: .6, packed: 8, genMax: 3, pyres: 10, soak: .5, grave: .5, graveRate: 10,
+  detMul: 2, detFlat: 8, detR: 62, detSplash: .7, detGap: .6, packed: 8, nameR: 240, nameCap: 2, genMax: 3, pyres: 10, soak: .5, grave: .5, graveRate: 10,
   honed: 3, sharp: 3, sharpGap: 2, openGap: .5, open: .6, openR: 72, crowd: 1.6, standGap: 8, walk: 60, interest: .15, slow: .7, shell: .5, shellGap: 3, patience: .25, patienceMax: 4, witness: 2, opening: 1.6, hot: 1.4, hotFor: 2, sooner: 1, angles: 1.2, faces: .07, lone: 3, stop: 3, close: 2, closeR: .75, bare: 1.35, bareHurt: 1.5,          // what the Boons that are not the manifesto's do, in the order they stand in below
   raw: 1.25, half: .5, thin: .8, frail: 40, heavy: .85, late: .87, bitter: 1.2,          // the five that trade one thing for a power, and those that turn half of one into another
   crossfire: 1, crossGap: 1, memory: .2, mirror: .6, passOn: 260,
@@ -377,7 +377,7 @@ export const AUGMENTS = [
   kind('favoritetool', 'Favorite Tool', [], '*Your highest-ranked ability is ready 25% sooner.* If two are level, it is the one you got last.', {sure: true}),
   change('doublelife', 'Double Life', ['shadow'], '*Your newest Shadow uses your Attack abilities instead of you*, from where it stands, for 60% more damage.', 'While you have no Shadow, your Attack abilities don\'t go off. Razor Knife always stays with you.'),
   change('onebigknife', 'One Big Knife', ['knife'], '*Every throw of your Knife abilities becomes one huge Knife* that pierces every foe and deals the damage of all the Knives it replaces.', 'It counts as only 1 Knife toward your next keen Knife.', {sure: true}),
-  change('onename', 'One Name', ['mark'], 'The highest-HP foe near you is always Marked. *Its Mark also stores 60% of the damage you deal to any other foe near it.* It counts as 18 Marks for your Mark power.', 'No other foe can be Marked. Half of what your abilities would store in another Mark goes into this one.'),
+  change('onename', 'One Name', ['mark'], 'The highest-HP foe near you is always Marked. Its Mark also stores 60% of the damage you deal to foes near it. *When that Mark deals its damage or the foe dies, up to 24 foes near it take that damage too.* It counts as 18 Marks for your Mark power.', 'No other foe can be Marked. An ability that would Mark another foe deals the stored damage to it at once, and this Mark stores it too.'),
   // put on one ability you choose (ties.js), whichever you found: when it goes off, or what it sets off. {x} is its name
   tie('oncemore', 'Once More, With Feeling', [], '*Every 3rd time you use {x}, it goes off twice.* At most once every 1.5 seconds.', {note: often}),
   tie('hadtoask', 'You Had to Ask', [], '*When a foe hits you, {x} goes off at once*, even if it isn\'t ready. At most once every 3 seconds.'),
