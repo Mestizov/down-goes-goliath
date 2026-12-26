@@ -18,7 +18,7 @@ export function statuses(w) {
   if (w.ways) return stances(w);
   if (w.night && w.veiled) { const left = w.veilT - w.t; add({id: 'veil', name: 'Veiled', d: SIGN.veil, col: BLUE, num: sec(left), fill: Math.min(1, left / 2.5), tip: 'Foes lost sight of you. Your first hit on each foe is an Ambush that deals double damage. The number is the seconds left.'}); }
   if (!w.oath) return out;
-  const max = w.jawsMax(), wait = A.starving ? D.hungryFast : D.hungry, full = p.guards >= max, soon = Math.max(0, w.hunger);
+  const max = w.jawsMax(), wait = w.wait(), full = p.guards >= max, soon = Math.max(0, w.hunger);
   add({id: 'devour', name: 'Devour', d: SIGN.devour, col: RED, fill: full ? 1 : p.guards ? 1 : 1 - soon / wait, num: p.guards ? max > 1 ? 'x' + p.guards : '' : Math.ceil(soon), wait: !p.guards,
     tip: p.guards ? `The sword will eat the next ${p.guards > 1 ? p.guards + ' hits' : 'hit'} on you.` : `The sword can Devour again in ${Math.ceil(soon)} seconds. Every foe you kill while you Rush makes it sooner.`});
   if (w.eaten > 0) add({id: 'counter', name: 'Counter', d: SIGN.cut, col: RED, num: w.eaten > 1 ? 'x' + w.eaten : '', tip: 'Your next Cut attack also fires a Counter, a huge slash.'});

@@ -71,8 +71,8 @@ export function installOffers(W) {
   };
   // the stats a card or a chest may still give him: a power only once something of his grows from it
   P.stats = function () { return this.H.body.filter(b => (this.body[b.id] || 0) < b.max && (!b.attr || (!b.key || this.keys.has(b.key)) && this.abilities.some(a => !a.silent && (a.scale[b.id] || a.scale.best)))); };
-  // the power most of his ranks grow from comes up more often: with the usual numbers from half as likely as its rarity says to one and a half times
-  P.wants = function (b) { if (!b.attr) return 1; const [low, by] = this.deal?.wants || [.5, 1]; let all = 0, mine = 0; for (const a of this.abilities) if (!a.silent) for (const k in a.scale) { const n = a.rank * a.scale[k]; all += n; if (k === b.id) mine += n; } return low + (all ? by * mine / all : 0); };
+  // the power most of his ranks grow from comes up more often (knacks.js, `wants`)
+  P.wants = function (b) { if (!b.attr) return 1; const [low, by] = this.deal.wants; let all = 0, mine = 0; for (const a of this.abilities) if (!a.silent) for (const k in a.scale) { const n = a.rank * a.scale[k]; all += n; if (k === b.id) mine += n; } return low + (all ? by * mine / all : 0); };
   // does it share a keyword with something he picked? Oathless has all of his from the start, so there only what he picked counts
   P.kin = function (d) { return this.H.innate ? this.abilities.some(a => a.id !== this.H.first && a.def.home === d.home) : this.keys.has(d.home); };
   P.fresh = function (d) { return {type: 'new', id: d.id, def: d, starts: !this.keys.has(d.home) || this.kinds && d.makes.some(k => !this.keys.has(k))}; };

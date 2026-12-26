@@ -7,17 +7,18 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 //   own, far   the odds of the four rarities, for what fits his build and for what comes from outside it
 //   luck    how much likelier Rare and Legendary get, each by its own share, with every screen that had neither. It starts again when one comes up
 //   ranks, start, boost, stat   what the four rarities are worth: ranks for an ability he has, the rank a fresh one starts at, extra damage for that ability, how many times a stat counts
+//   wants   how likely a stat his abilities grow from is to come up, against its rarity: the first number if none of his ranks grow from it, both together if all of them do
 //   aug     how likely an Augment is to come up, by its own fixed rarity (augments.js, RARE)
-export const DEAL = {kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
+export const DEAL = {wants: [.4, 1.6], kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
 // Talus's six stats are what his builds are made of, so they come up more often for him
-export const TALUS_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3, far: 1.9}};
+export const TALUS_DEAL = {...DEAL, wants: [.5, 1], kinds: {...DEAL.kinds, stat: 3, far: 1.9}};
 // Talus's on Hard: adapting to the cards should win more than a plan made before the run. On Normal ranking up his fists and any one other ability was enough, so nothing made a player use what turned up.
 //   each   rank cards come this often for every ability that can still go up, and at most as often as kinds.rank: a small build sees few of them
 //   first  and the ability he starts with, which every plan can count on, counts this much of one          start   a rarer new ability comes at a higher rank, so it can be worth changing course for
 export const HARD_DEAL = {...TALUS_DEAL, each: 1.5, first: .1, start: [1, 2, 3, 4]};
 // Nightveil's: more stats, because that is where the powers come from (attrs.js), and fewer knacks
-export const NIGHT_DEAL = {...DEAL, wants: [.4, 1.6], kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
+export const NIGHT_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
 //   the last part of Talus's list works on his six stats (ways.js)
 //   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
