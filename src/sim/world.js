@@ -44,7 +44,7 @@ export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, flat: 
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'fusebox', 'jumpercables']);          // lightning that is drawn as its own ability's
 
 export class World {
   constructor({seed = 1, hard = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false} = {}) {
@@ -66,7 +66,7 @@ export class World {
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
   has(id) { return !!this.flags?.[id]; }
   rank(id) { const a = this.abilities.find(a => a.id === id); return a && !a.silent ? a.rank : 0; }
-  fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw}); }
+  fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw, ...(this.cur?.def && ARCS.has(this.cur.id) ? this.whose() : null)}); }
 
   spawn(type, x, y, o = {}) {
     const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
@@ -85,7 +85,7 @@ export class World {
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
-  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
+  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
   zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
@@ -205,7 +205,7 @@ export class World {
   stepShots(dt) {
     let n = 0; const count = this.shots.length;
     for (let i = 0; i < count; i++) {
-      const s = this.shots[i]; s.life -= dt; if (s.life <= 0) { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
+      const s = this.shots[i]; this.cur = s.cur; s.life -= dt; if (s.life <= 0) { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
       if (s.seek) { let g = s.target; if (!g || g.dead || s.seen.has(g.id)) { g = null; let bd = 1e9; for (const f of this.near(s.x, s.y, 340)) if (!s.seen.has(f.id)) { const d = (f.x - s.x) ** 2 + (f.y - s.y) ** 2 - (s.love && f.tremorT > 0 || s.wants === 'mark' && f.markT > 0 ? 9e4 : 0); if (d < bd) { bd = d; g = f; } } s.target = g; } if (g) { const a = Math.atan2(g.y - s.y, g.x - s.x), v = dist(s.vx, s.vy); const k = Math.min(1, dt * 14); s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; const l = dist(s.vx, s.vy) || 1; s.vx *= v / l; s.vy *= v / l; } else if (s.seen.size) { s.seen.clear(); if (s.own) s.seen.add(s.own); s.idle = (s.idle || 0) + 1; if (s.idle > 3) { s.end?.(s); continue; } } }
       s.x += s.vx * dt; s.y += s.vy * dt; s.fly?.(s, dt); let dead = false; this.mailed = !!s.mail; if (s.grows) s.r = s.r0 * (2 - s.life / s.full); if (s.body && !s.body.dead) { s.body.x = s.x; s.body.y = s.y; }
       for (const f of this.near(s.x, s.y, s.r).slice()) {
@@ -215,7 +215,7 @@ export class World {
       }
       if (!dead) this.shots[n++] = s; else { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); }
     }
-    this.mailed = false;
+    this.mailed = false; this.cur = null;
     const extra = this.shots.length > count ? this.shots.slice(count) : null; this.shots.length = n; if (extra) for (const e of extra) this.shots.push(e);   // keep what was thrown meanwhile
   }
 
@@ -231,7 +231,7 @@ export class World {
 
   stepZones(dt) {
     let n = 0; const count = this.zones.length;
-    for (let i = 0; i < count; i++) { const z = this.zones[i]; z.t += dt; if (z.t >= z.life || z.gone) { z.end?.(z); continue; } if (z.move) z.move(z, dt); z.k -= dt; if (z.k <= 0) { z.k += z.every; this.cur = z.cur; z.tick?.(z); this.cur = null; } this.zones[n++] = z; }
+    for (let i = 0; i < count; i++) { const z = this.zones[i]; z.t += dt; this.cur = z.cur; if (z.t >= z.life || z.gone) { z.end?.(z); this.cur = null; continue; } if (z.move) z.move(z, dt); this.cur = null; z.k -= dt; if (z.k <= 0) { z.k += z.every; this.cur = z.cur; z.tick?.(z); this.cur = null; } this.zones[n++] = z; }
     const extra = this.zones.length > count ? this.zones.slice(count) : null; this.zones.length = n; if (extra) for (const e of extra) this.zones.push(e);
   }
   stepPickups(dt) {

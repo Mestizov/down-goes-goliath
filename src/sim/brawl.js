@@ -29,7 +29,7 @@ export function installBrawl(W) {
   P.slip = function (dmg, f, o) {
     const p = this.p, close = f && !o.shot && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 45, bob = this.abilities.find(a => a.id === 'bobandweave' && !a.silent);
     const lock = this.has('humanhelmet') && this.abilities.find(a => a.id === 'headlock')?.st; if (lock?.arms?.length && lock.helmet > 0) { lock.helmet--; p.inv = .5; this.boom('ding', p.x, p.y, 40); this.hit(lock.arms[0], dmg * 4, {src: 'headlock'}); return 0; }
-    if (!bob || !close || bob.st.k > 0 && !(bob.st.free > this.t)) return dmg; return K0.duck(this, bob, dmg, f);
+    if (!bob || !close || bob.st.k > 0 && !(bob.st.free > this.t)) return dmg; let left; this.as(bob, () => { left = K0.duck(this, bob, dmg, f); }); return left;
   };
   // a punching bag swings into the foes around it
   P.swingBag = function (b) { b.hits++; if (this.t < b.next) return; b.next = this.t + (b.ab.ult ? 1 / 6 : 1 / 3); const s = b.ab.s, f = b.f, x = f.x, y = f.y; this.later(.04, () => { this.boom('slam', x, y, s.r, {small: true}); this.blow(() => this.near(x, y, s.r).filter(q => q !== f), s.dmg, {src: 'punchingbag', tremors: true, part: b.hits > 1}); }); };
@@ -181,7 +181,7 @@ export const BK = {
     const p = w.p, st = ab.st, seen = new Set(); if (st.on > 0 || p.air > 0) return false; const pick = () => { let b = null; for (const f of w.near(p.x, p.y, 185)) if (!seen.has(f.id) && !f.held && (f.boss || w.canGrab(f)) && (!b || f.hp > b.hp)) b = f; return b; }; if (!pick()) return false; const n = ab.ult ? 6 : 1, turns = w.forkIs(ab, 'germansuplex') ? 3 : 1, top = w.forkIs(ab, 'offthetoprope'), T = ab.ult ? .2 : .34;
     let dir = w.aim(pick()); st.on = T * n * turns + 1; ab.cd = 0;
     const slam = (f, x, y, k) => { const boss = f?.boss, d = s.dmg * k * (boss ? 2 : 1), pct = f && !boss ? f.maxHp * s.share / 100 * k : 0; if (f && !boss) { w.drop0(ab, f); f.x = x; f.y = y; } w.boom('slam', x, y, s.r, {links: true}); w.act('hammer', undefined, .25, true); w.blow(() => { const l = w.near(x, y, s.r).filter(q => !q.held); if (f && !f.dead && !l.includes(f)) l.push(f); return l; }, d + pct, {src: ab.id, pile: true, cracks: ab.ult ? 1 : 0}); w.strikeLamps(x, y, s.r); };
-    const one = i => { const f = pick(); if (!f) return; seen.add(f.id); if (ab.ult) dir += 1.05; else dir = w.aim(f); if (!f.boss) w.hold(ab, f, st.on); w.boom('grab', f.x, f.y, 44);
+    const one = i => { const f = pick(); if (!f) return; seen.add(f.id); if (ab.ult) dir += 1.05; else dir = w.aim(f); if (!f.boss) w.hold(ab, f, st.on); w.boom('grab', f.x, f.y, 44); w.act('right', w.aim(f), T, true);
       for (let t = 0; t < turns; t++) w.later(T * (t + 1), () => { if (st !== ab.st) return; const a = dir + Math.PI + t * Math.PI, x = p.x + Math.cos(a) * 70, y = p.y + Math.sin(a) * 70, k = t ? .6 : 1; if (f.boss) { slam(f, f.x, f.y, k); return; } slam(f, x, y, k); if (t + 1 < turns && !f.dead && w.canGrab(f)) w.hold(ab, f, .1); });
       if (!f.boss) for (let q = 1; q < 6; q++) w.later(T * q / 6, () => { if (f.held === st && !f.dead) { f.x += (p.x - f.x) * .35; f.y += (p.y - f.y) * .35; } }); };
     const go = () => { for (let i = 0; i < n; i++) w.later(i * T * turns, () => one(i)); };
