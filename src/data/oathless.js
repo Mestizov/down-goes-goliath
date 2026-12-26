@@ -64,7 +64,7 @@ export const D = {
 };
 
 // Oathless on Normal. The names are explained at STREET in sim/world.js
-export const STREET = {weak: .32, slow: .5, worth: 2, early: 1.7, late: 6, form: 2.1, forms: 3, flat: 34, gap: 20, end: 2.4, hit: 2.4, hitFrom: 170, hitTo: 600, rerolls: 6};
+export const STREET = {weak: .32, slow: .5, worth: 2, early: 1.25, mid: 1.4, midHit: 1.25, late: 11, lateFrom: 240, least: 55, form: 2.1, forms: 3, flat: 34, gap: 20, end: 4.5, hit: 1.5, hitFrom: 330, hitTo: 480, rerolls: 6};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
 export const ABILITIES = [
@@ -154,7 +154,7 @@ export const ABILITIES = [
     a: {id: 'andbackagain', name: 'And Back Again', text: '*Each Afterimage also runs back to you*, and Cuts every foe on the way for 70% damage.'},
     b: {id: 'alltogether', name: 'All Together', text: '*All of them run through the biggest crowd*, from different sides. Foes that 3 or more of them pass take 50% more damage.'}}),
   A('zigzag', 'Zigzag', 'image', 'cover', 'Dash, and turn', {scale: {image: .6, rush: .6}, text: 'When foes are close, you Dash to the left and then to the right of the way you are walking. *At the end of each stretch, an Afterimage runs out* through the nearest crowd.',
-    base: {cd: 4.8, dmg: 42, len: 95, w: 64, n: 2},
+    base: {cd: 4.4, dmg: 48, len: 95, w: 64, n: 2},
     r2: ['+35% damage, 20% further', {dmg: 1.35, len: 1.2}], r4: ['Twice the damage', {dmg: 2}], r5: ['*3 stretches* instead of 2', {n: '+1'}],
     a: {id: 'sharpcorner', name: 'Sharp Corners Only', text: '*Stuns every foe near you at the end of each stretch* for 1 second, bosses for 0.2 seconds.'},
     b: {id: 'straightthroughthem', scale: {image: .6, cut: .6}, name: 'Straight Through Them', text: 'All the stretches go straight ahead, and *you also Cut every foe you pass*.'}}),
@@ -164,7 +164,7 @@ export const ABILITIES = [
     a: {id: 'fullcircle', name: 'Full Circle', text: '*If your path crosses itself, every foe inside the loop is Cut too*, for double damage.'},
     b: {id: 'notimetowait', scale: {image: .7, rush: .7}, name: 'No Time to Wait', text: '*While you Rush, it is ready twice as fast.*'}}),
   A('wrongone', 'Wrong One', 'image', 'cover', 'Dash when you are hit', {scale: {image: .6, devour: .6}, text: '*When a foe hits you, it only hits an Afterimage.* You take no damage and Dash to the emptiest spot near you, and the Afterimage Cuts every foe around the place you left. If a Devour is ready, the Devour takes the hit instead.',
-    base: {cd: 14, dmg: 76, r: 130},
+    base: {cd: 12, dmg: 115, r: 145},
     r2: ['Ready 2 seconds sooner, +40% damage', {cd: '-2', dmg: 1.4}], r4: ['Twice the damage, 25% wider', {dmg: 2, r: 1.25}], r5: ['Ready 3 seconds sooner', {cd: '-3'}],
     a: {id: 'catchmethen', scale: {image: .6, rush: .6}, name: 'Catch Me Then', text: '*You Rush for 3 seconds* after the Dash.'},
     b: {id: 'lookcloser', name: 'Look Closer', text: '*3 more Afterimages run* through the foes you left behind.'}}),

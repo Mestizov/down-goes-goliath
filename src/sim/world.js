@@ -34,6 +34,8 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   every        after level `flat`, every how manieth card screen brings an Augment
 //   hps, hits    how much more health the street has and how much harder it hits: [second, times] pairs, straight between them. The hits spread the danger over the whole run: they rise early, ease off around 7:00, when a build has most to catch up with, and rise again as it takes off
 //                The other fighters have them as `early` (health from 1:30 on), `late` (more of it, growing from 4:30 to 10:00), `end` and `hit` (health and hits growing from 10:00 to 15:00, or from second `hitFrom` to `hitTo`) and `blow` (hits from 4:00 on)
+//   lateFrom     `late` grows from this second instead of 4:30      least   never fewer foes than this on the street after the first minute, so no wave is a rest
+//   mid, midHit  how much more health the street has, and how much harder it hits, from about 3:00 to 5:00
 //   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
@@ -42,7 +44,7 @@ export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, flat: 
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'fusebox', 'jumpercables']);          // lightning that is drawn as its own ability's
 
 export class World {
   constructor({seed = 1, hard = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false} = {}) {
@@ -64,11 +66,11 @@ export class World {
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
   has(id) { return !!this.flags?.[id]; }
   rank(id) { const a = this.abilities.find(a => a.id === id); return a && !a.silent ? a.rank : 0; }
-  fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw}); }
+  fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw, ...(this.cur?.def && ARCS.has(this.cur.id) ? this.whose() : null)}); }
 
   spawn(type, x, y, o = {}) {
     const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
-    if (S) hp *= S.hps ? curve(S.hps, this.t) : (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
+    if (S) hp *= S.hps ? curve(S.hps, this.t) : (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, S.lateFrom ?? 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900)) * (1 + ((S.mid || 1) - 1) * this.midway());
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
@@ -78,10 +80,12 @@ export class World {
       barbT: undefined, hot: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, imgAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined, nailT: undefined, tie: undefined, feelT: undefined, feelAt: undefined, detHit: undefined, fell: undefined, baitT: undefined, lone: undefined, loneAt: undefined, book: undefined, trashT: undefined, trash: undefined, clamp: undefined, bag: undefined, inBin: undefined, wetT: undefined, shook: undefined, settle: undefined, glass: 1, greeted: undefined};
     this.foes.push(f); if (this.ways) this.arrive(f); return f;
   }
+  // 0 to 1: from 2:30 it grows to 3:10, and from 4:40 it fades until 6:00. The street's own waves are thinnest there
+  midway() { return ramp(this.t, 150, 190) * (1 - ramp(this.t, 280, 360)); }
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
-  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
+  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
   zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
@@ -100,7 +104,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (this.oath && this.eatOnTheWay(f)) return false; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f); if (this.ways && !((dmg = this.slip(dmg, f, o)) > 0)) return false;
-    const S = this.street; if (f && !f.final && (S?.hit || S?.hits)) dmg *= S.hits ? curve(S.hits, this.t) : (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900));
+    const S = this.street; if (f && !f.final && (S?.hit || S?.hits)) dmg *= S.hits ? curve(S.hits, this.t) : (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900)) * (1 + ((S.midHit || 1) - 1) * this.midway());
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
@@ -201,7 +205,7 @@ export class World {
   stepShots(dt) {
     let n = 0; const count = this.shots.length;
     for (let i = 0; i < count; i++) {
-      const s = this.shots[i]; s.life -= dt; if (s.life <= 0) { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
+      const s = this.shots[i]; this.cur = s.cur; s.life -= dt; if (s.life <= 0) { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
       if (s.seek) { let g = s.target; if (!g || g.dead || s.seen.has(g.id)) { g = null; let bd = 1e9; for (const f of this.near(s.x, s.y, 340)) if (!s.seen.has(f.id)) { const d = (f.x - s.x) ** 2 + (f.y - s.y) ** 2 - (s.love && f.tremorT > 0 || s.wants === 'mark' && f.markT > 0 ? 9e4 : 0); if (d < bd) { bd = d; g = f; } } s.target = g; } if (g) { const a = Math.atan2(g.y - s.y, g.x - s.x), v = dist(s.vx, s.vy); const k = Math.min(1, dt * 14); s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; const l = dist(s.vx, s.vy) || 1; s.vx *= v / l; s.vy *= v / l; } else if (s.seen.size) { s.seen.clear(); if (s.own) s.seen.add(s.own); s.idle = (s.idle || 0) + 1; if (s.idle > 3) { s.end?.(s); continue; } } }
       s.x += s.vx * dt; s.y += s.vy * dt; s.fly?.(s, dt); let dead = false; this.mailed = !!s.mail; if (s.grows) s.r = s.r0 * (2 - s.life / s.full); if (s.body && !s.body.dead) { s.body.x = s.x; s.body.y = s.y; }
       for (const f of this.near(s.x, s.y, s.r).slice()) {
@@ -211,7 +215,7 @@ export class World {
       }
       if (!dead) this.shots[n++] = s; else { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); }
     }
-    this.mailed = false;
+    this.mailed = false; this.cur = null;
     const extra = this.shots.length > count ? this.shots.slice(count) : null; this.shots.length = n; if (extra) for (const e of extra) this.shots.push(e);   // keep what was thrown meanwhile
   }
 
@@ -227,7 +231,7 @@ export class World {
 
   stepZones(dt) {
     let n = 0; const count = this.zones.length;
-    for (let i = 0; i < count; i++) { const z = this.zones[i]; z.t += dt; if (z.t >= z.life || z.gone) { z.end?.(z); continue; } if (z.move) z.move(z, dt); z.k -= dt; if (z.k <= 0) { z.k += z.every; this.cur = z.cur; z.tick?.(z); this.cur = null; } this.zones[n++] = z; }
+    for (let i = 0; i < count; i++) { const z = this.zones[i]; z.t += dt; this.cur = z.cur; if (z.t >= z.life || z.gone) { z.end?.(z); this.cur = null; continue; } if (z.move) z.move(z, dt); this.cur = null; z.k -= dt; if (z.k <= 0) { z.k += z.every; this.cur = z.cur; z.tick?.(z); this.cur = null; } this.zones[n++] = z; }
     const extra = this.zones.length > count ? this.zones.slice(count) : null; this.zones.length = n; if (extra) for (const e of extra) this.zones.push(e);
   }
   stepPickups(dt) {

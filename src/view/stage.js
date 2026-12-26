@@ -63,6 +63,12 @@ export function drawMarks(r, w, t) {
   let ties = 0; for (const c of w.piles) for (let i = 0; i + 1 < c.m.length && ties < 200; i++) { const m = c.m[i], q = c.m[i + 1], dx = q.x - m.x, dy = q.y - m.y, zz = (m.z + q.z) / 2, d = Math.hypot(dx, dy); if (d > 520 || !(r.vis(m) || r.vis(q))) continue; ties++; r.fx(K.tie, m.x + dx / 2, m.y + dy / 2, zz + 13, d / 2 + 6, 11, Math.atan2(dy, dx), 0, i * 1.7, 0, 0, PAL.pile, 1, 0); }
 }
 
+// a foe under his arm (Headlock) kicks there; one he throws over his head (Suplex) goes up and behind him
+export function drawHeld(r, w, f, t) {
+  const ab = w.abilities.find(a => a.st === f.held), p = w.p, a = p.anim; if (!ab || !r.body) return; if (ab.id === 'headlock') { r.body(f.art, f.size * f.T.scale * .92, p.x + (f.x - p.x) * 1.7, p.y + (f.y - p.y) * 1.7 + 5, 46 + 3 * Math.sin(t * 21 + f.id), 0, p.face + Math.PI + .25 * Math.sin(t * 17 + f.id)); return; }
+  if (ab.id !== 'suplex') return; const k = a?.src === 'suplex' && a.name === 'right' ? Math.min(1, (w.t - a.t) / a.dur) : 1, up = Math.sin(Math.min(1, k * 1.15) * Math.PI * .62), an = a?.ang ?? p.face, back = Math.max(0, k - .55) * 90, d = (1 - k) * 40 - back; r.shadow(p.x + Math.cos(an) * d, p.y + Math.sin(an) * d, f.r, .6); r.body(f.art, f.size * f.T.scale, p.x + Math.cos(an) * d, p.y + Math.sin(an) * d, 20 + 104 * up, 0, an + Math.PI * k);
+}
+
 export function drawFlying(r, w, t) {
   const p = w.p; drawLasting(r, w, t); if (w.night) nightFlying(r, w, t); else if (w.oath) oathFlying(r, w, t);
   // what an Unleashed ability throws, swings or spins has no blast to edge in gold, so gold light goes under it
@@ -74,7 +80,7 @@ export function drawFlying(r, w, t) {
     else if (s.kind === 'boulder') { r.shadow(s.x, s.y + 4, s.r, .9); if (!s.house) r.spr('boulder', s.x, s.y, s.r, s.r * 2.3, s.x * .02, WHITE, 1, 1, 0, 1); }
     else if (s.kind === 'body') { r.shadow(s.x, s.y + 3, 15, .7); r.fx(K.aura, s.x - c * 24, s.y - q * 24, 24, 17, 36, an - Math.PI / 2, 0, s.id, 0, 0, PAL[s.col || 'tremor'], 1, 1); r.body(s.art, s.size, s.x, s.y, 24, t * 17 * (c < 0 ? -1 : 1)); }
     else if (s.kind === 'chunk') { r.fx(K.aura, s.x - c * 16, s.y - q * 16, 22, 15, 30, an - Math.PI / 2, 0, s.id, 0, 0, PAL.charge, 1, 1); r.spr('chunk', s.x, s.y, 22, 36, t * 14, WHITE, 1, 1, 0, 1); }
-    else if (s.kind === 'slab') { if (s.src === 'rubble') continue; r.spr('slab', s.x, s.y, 24, s.big ? 76 : 46, t * 16 + s.id, WHITE, 1, 1, 0, 1); } else r.spr('shard', s.x, s.y, 20, 30, an, WHITE, 1, 1, 0, 1);
+    else if (s.kind === 'slab') { if (s.src === 'rubble' || s.drawn && r.giants) continue; r.spr('slab', s.x, s.y, 24, s.big ? 76 : 46, t * 16 + s.id, WHITE, 1, 1, 0, 1); } else r.spr('shard', s.x, s.y, 20, 30, an, WHITE, 1, 1, 0, 1);
   }
   for (const b of w.bullets) if (r.vis(b)) { const an = Math.atan2(b.vy, b.vx); r.fx(K.light, b.x, b.y, 0, 34, 34, 0, 0, 0, 0, 0, PAL.danger, .8, 0); r.fx(K.aura, b.x - Math.cos(an) * 10, b.y - Math.sin(an) * 10, 24, 17, 32, an - Math.PI / 2, 0, b.id || 1, 0, 0, PAL.danger, 1, 1); r.fx(K.spark, b.x, b.y, 24, 17, 17, t * 9, .3, 1, 6, 0, PAL.danger, 1, 1); }          // danger is the only thing in this colour
   for (const ab of w.abilities) { const s = ab.s, st = ab.st; if (ab.silent) continue;

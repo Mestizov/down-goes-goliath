@@ -24,8 +24,8 @@ export function installSpawner(W) {
     this.spawnK -= dt * k;
     while (this.spawnK <= 0) {
       this.spawnK += row.every; const alive = this.alive(); if (alive >= CAP) { this.capped = (this.capped || 0) + 1; continue; }
-      const now = this.regulars(); let made = 0;
-      if (now < row.min) { const n = Math.min(row.min - now, CAP - alive); for (let i = 0; i < n; i++) { this.spawnRegular(row.foes[i % row.foes.length]); made++; } }
+      const now = this.regulars(), min = this.wave > 0 && !this.finale ? Math.max(row.min, this.street?.least || 0) : row.min; let made = 0;
+      if (now < min) { const n = Math.min(min - now, CAP - alive); for (let i = 0; i < n; i++) { this.spawnRegular(row.foes[i % row.foes.length]); made++; } }
       else for (const k of row.foes) { this.spawnRegular(k); made++; }
       this.log?.tick(this.wave, now, made);
     }
