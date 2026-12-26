@@ -64,7 +64,7 @@ export const D = {
 };
 
 // Oathless on Normal. The names are explained at STREET in sim/world.js
-export const STREET = {weak: .32, slow: .5, worth: 2, early: 1.7, late: 6, form: 2.1, forms: 3, flat: 34, gap: 20, end: 2.4, hit: 2.4, hitFrom: 170, hitTo: 600, rerolls: 6};
+export const STREET = {weak: .32, slow: .5, worth: 2, early: 1.7, late: 5.6, lateFrom: 165, least: 55, form: 2.1, forms: 3, flat: 34, gap: 20, end: 2.7, hit: 2.3, hitFrom: 240, hitTo: 660, rerolls: 6};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
 export const ABILITIES = [
