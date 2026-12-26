@@ -21,7 +21,9 @@ p=p+(p-J['head'][0])*(.86-1)*hw[:,None]
 def fat(p,bones,k,names):       # a limb made thicker, away from the line of its bones
     w=W[:,[i for i,b in enumerate(BONES) if any(b['name'].startswith(n) for n in names)]].sum(1).clip(0,1)[:,None]; a=J[bones[0]][0]; b=J[bones[1]][0]; d=(b-a)/np.linalg.norm(b-a); r=p-a; ax=(r@d)[:,None]*d; return p+(r-ax)*(k-1)*w
 for s in 'LR':
-    J=joints(p); p=fat(p,(f'upperarm01.{s}',f'lowerarm01.{s}'),1.62,[f'upperarm01.{s}',f'upperarm02.{s}']); p=fat(p,(f'lowerarm01.{s}',f'wrist.{s}'),1.72,[f'lowerarm01.{s}',f'lowerarm02.{s}']); J=joints(p); p=about(p,f'wrist.{s}',1.62,[f'wrist.{s}',*(f'{q}{i}' for q in('finger','metacarpal') for i in range(1,6))] if 0 else [n for n in BI if n.endswith('.'+s) and n.startswith(('wrist','finger','metacarpal'))])
+    J=joints(p); p=fat(p,(f'upperarm01.{s}',f'lowerarm01.{s}'),1.30,[f'upperarm01.{s}',f'upperarm02.{s}']); p=fat(p,(f'lowerarm01.{s}',f'wrist.{s}'),1.2,[f'lowerarm01.{s}',f'lowerarm02.{s}']); J=joints(p); p=about(p,f'wrist.{s}',1.2,[f'wrist.{s}',*(f'{q}{i}' for q in('finger','metacarpal') for i in range(1,6))] if 0 else [n for n in BI if n.endswith('.'+s) and n.startswith(('wrist','finger','metacarpal'))])
+# the top of him, wide over a narrow waist
+J=joints(p); y0,y1=J['spine04'][0][1],J['neck01'][0][1]; t_=np.clip((p[:,1]-y0)/(y1-y0),0,1)*(1-hw.clip(0,1)); t_=t_*t_*(3-2*t_); p[:,0]*=1+.18*t_; mz=J['spine02'][0][2]; p[:,2]=mz+(p[:,2]-mz)*(1+.24*t_)
 J=joints(p); GROUND=z(p)[:,2][R<20].min(); 
 def Z(q): q=z(q).copy(); q[...,2]-=GROUND; return q
 B=Z(p); BN=normals(B,faces(FR<20)); JZ={k:(Z(a),Z(b)) for k,(a,b) in J.items()}
@@ -47,7 +49,7 @@ keep=np.isin(FR,[0,1,4,5,6])|((FR==2)); arm=W[:,[i for i,b in enumerate(BONES) i
 mm,ma=pack('proxies/body_male_muscle_13290.pack'); ma=dict(ma); q,F,w,a,m=proxy('body_male_muscle_13290',p); r_=ma['refs'].reshape(-1,3); w_=ma['weights'].reshape(-1,3); flat=Z((p[r_]*w_[...,None]).sum(1)); q=Z(q); det=q-flat; print('sculpt',det.mean(0),np.abs(det).max()); det-=np.median(det,0); q=flat+det*(1+1.1*near(q,type('o',(),{'v':B,'w':W}))[:,[i for i,b in enumerate(BONES) if b['name'].startswith(('upperarm','lowerarm','clav','should','spine'))]].sum(1).clip(0,1))[:,None]
 bonesum=lambda w,*k:w[:,[i for i,b in enumerate(BONES) if b['name'].startswith(k)]].sum(1)
 legs=bonesum(w,'upperleg','lowerleg','foot','toe','pelvis','root')
-v,f,w,ids=used(q,F,w,[legs[list(g)].mean()<.5 for g in F])
+v,f,w,ids=used(q,F,w,[legs[list(g)].mean()<.5 and bonesum(w,'upperarm','lowerarm','wrist','finger','metacarpal')[list(g)].mean()<.35 for g in F])
 c=np.tile(C['skin'],(len(v),1)); hot=np.zeros(len(v))
 for s in 'LR':
     for b,r,a in ((f'lowerarm01.{s}',.075,.7),*((f'finger{i}-1.{s}',.03,.8) for i in range(2,6)),*((f'finger{i}-2.{s}',.016,.6) for i in range(2,6))): d=np.linalg.norm(v-JZ[b][0],axis=1); hot=np.maximum(hot,a*np.exp(-(d/r)**2))
@@ -129,7 +131,7 @@ for l in ah:
 if frv: add('fringe',frv,frf,frw,C['ivory'],3,thick=.008,smooth=False)
 # the collar: high, navy inside, white along its edge, open in front
 an=np.radians(np.linspace(38,322,29)); cv=[];cc=[]
-prof=[(1.66,.20,.185,'navy2'),(1.72,.185,.17,'navy2'),(1.78,.180,.165,'navy'),(1.82,.205,.195,'navy'),(1.85,.245,.235,'navy'),(1.862,.262,.252,'ivory'),(1.852,.285,.275,'ivory'),(1.80,.262,.252,'ivory'),(1.75,.24,.23,'ivory'),(1.70,.235,.225,'ivory'),(1.62,.26,.225,'ivory')]
+prof=[(1.66,.205,.185,'navy2'),(1.71,.19,.172,'navy2'),(1.76,.185,.168,'navy'),(1.80,.200,.182,'navy'),(1.825,.216,.200,'navy'),(1.832,.226,.211,'ivory'),(1.824,.240,.226,'ivory'),(1.78,.238,.224,'ivory'),(1.73,.232,.22,'ivory'),(1.69,.24,.225,'ivory'),(1.62,.27,.225,'ivory')]
 for h,rx,ry,k in prof:
     for a in an: d=(1-np.cos(a))/2; cv.append([np.sin(a)*rx,-np.cos(a)*ry+.055,h-.05*(1-d)**1.5+(.035*np.exp(-((abs(np.degrees(a)-180)-128)/14)**2) if h>1.8 else 0)]); cc.append(C[k])
 m_=len(an); add('collar',cv,[(i*m_+j,i*m_+j+1,(i+1)*m_+j+1,(i+1)*m_+j) for i in range(len(prof)-1) for j in range(m_-1)],bw('spine01',len(cv))*.8+bw('neck01',len(cv))*.2,np.array(cc),3,sub=1)

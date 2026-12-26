@@ -47,7 +47,7 @@ function makeJaw() {
   for (let i = 0; i < 9; i++) { const u = (i + .5) / 9, big = i === 1 || i === 7 ? 1.5 : i % 2 ? .8 : 1; b.spike(P(u, 46, 2), P(u, 52 + 20 * big, 9 * big), 5.4, hex('#f4f1ea'), hex('#cfc7d8'), 0, [Math.sin(.12 + u * 2.9), -Math.cos(.12 + u * 2.9), 0]); } return finish(b, {});
 }
 export class Scene3D {
-  constructor(canvas) { this.canvas = canvas; this.quality = 1; this.t = 0; this.cx = this.cy = 0; this.box = [0, 0, 0, 0]; this.VW = 1000; this.VH = 563; this.yaws = new WeakMap(); }
+  constructor(canvas) { this.canvas = canvas; this.quality = 1; this.t = 0; this.cx = this.cy = 0; this.box = [0, 0, 0, 0]; this.VW = 1000; this.VH = 563; this.yaws = new WeakMap(); this.sides = new WeakMap(); }
   async load(base = 'assets/') {
     this.base = base;
     const [skin, fists, ghost, gear, meta, buf] = await Promise.all([img(base + 'skin.webp'), img(base + 'fists.webp'), img(base + 'ghostfist.webp'), img(base + 'night-gear.webp'), fetch(base + 'meshes.json').then(r => r.json()), fetch(base + 'meshes.bin').then(r => r.arrayBuffer())]);
@@ -103,14 +103,14 @@ export class Scene3D {
   }
   rise(n, x, y, size, up) { if (up > 0) this.g.model('pillar', x, y, -(1 - Math.min(1, up)) * size * .95, size * .8 * (up > 1 ? 1.06 : 1), x * 1.3, 0, 0, up > 1.05 ? .5 : 0); }
   shadow(x, y, r, a = .8) { const s = this.S.shadow, c = this.neon ? a * .06 : a; this.g.sprite(x, y, .4, r * 1.7, r * 1.36, s, [c, c, c], a, 0, 1, 0); }          // only where it touches the street: the long one is cast by the model itself (gl3.js, casting)
-  top(f) { return f.z * 1.25 + this.g.meta.models[f.art].top * f.T.scale * f.size * 1.12 * this.fit + 9; }
+  top(f) { return f.z * 1.25 + this.g.meta.models[f.art].top * f.T.scale * f.size * 1.12 * this.fit * (this.neon ? .95 / Math.cos(PITCH) : 1) + 9; }
   text(str, x, y, z, sz, a, c, flash) { sz *= .8; let w = 0; for (const ch of str) w += this.S['n' + ch].w - 11; let o = -w * sz / 2; for (const ch of str) { const s = this.S['n' + ch]; this.g.sprite(x + o + (s.w - 11) * sz / 2, y, z, s.w * sz, s.h * sz, s, [c[0] * a, c[1] * a, c[2] * a], a, 0, -1, flash); o += (s.w - 11) * sz; } }
   body(art, size, x, y, z, turn, swing) { const k = size * 1.12 * this.fit; if (swing !== undefined) this.g.model(art, x, y, z, k, Math.PI / 2 - swing, Math.PI / 2); else this.g.model(art, x, y, z - 8, k, 1, turn); }
   arrow(o, c) { const [x, y, w] = this.g.project(o.x, o.y, 20), ok = w > 0 && Math.abs(x) < .95 && Math.abs(y) < .86; if (ok) return; const dx = o.x - this.cx, dy = -(o.y - this.cy), a = this.canvas.width / this.canvas.height, k = Math.min(.92 / Math.abs(dx || 1), .74 * a / Math.abs(dy || 1)), s = this.S.arrow, q = this.canvas.width / 1000 * 30; this.g.sprite(dx * k, dy * k * a, 0, q, q, s, c, 1, Math.atan2(-dy, dx), 2, 0); }
 
   tick(w, dt) { this.t += dt; const a = w.p.anim; if (a && a !== this.lastMove) { this.lastMove = a; moved(this.fxs, a, w); } for (const e of w.fx) this.fxs.event(e, w); w.fx.length = 0; this.fxs.update(dt); }
   draw(w, dt = 1 / 60) {
-    PITCH = stage.LENS.pitch * Math.PI / 180; FOV = stage.LENS.fov * Math.PI / 180; const g = this.g, fx = this.fxs, p = w.p, t = this.t, tx = p.x + p.vx * .16, ty = p.y + p.vy * .16 - 14; this.fit = 1.16; this.hp = p;
+    PITCH = stage.LENS.pitch * Math.PI / 180; FOV = stage.LENS.fov * Math.PI / 180; const g = this.g, fx = this.fxs, p = w.p, t = this.t, tx = p.x + p.vx * .16, ty = p.y + p.vy * .16 - 14; this.fit = 1.42; /* how big foes are drawn; what can be hit stays the same */ this.side = this.neon ? 2 : 1; g.leanBy = PITCH - .33; this.hp = p;
     if (Math.hypot(tx - this.cx, ty - this.cy) > 500) { this.cx = tx; this.cy = ty; } const e = 1 - Math.exp(-dt * 7); this.cx += (tx - this.cx) * e; this.cy += (ty - this.cy) * e; const [sx, sy] = fx.camera(), Z = 1 + fx.zoom * 1.4, dist = this.VH * .46 / Math.tan(FOV / 2) / Z, cx = this.cx + sx, cy = this.cy + sy * 1.2;
     g.begin(cx, cy, 30, dist, PITCH, FOV, t); // where the picture's edges fall on the street: the far edge is further away and wider than the near one
     const h = FOV / 2, up = 30 + dist * Z * Math.sin(PITCH), back = dist * Z * Math.cos(PITCH), far = up / Math.tan(PITCH - h) - back, near = back - up / Math.tan(PITCH + h), wide = up / Math.sin(PITCH - h) * Math.sin(h) * this.VW / this.VH; w.vw = wide * 2; w.vh = far * 2; this.box = [cx - wide - 90, cx + wide + 90, cy - far - 60, cy + near + 130];
@@ -123,9 +123,9 @@ export class Scene3D {
 
     // ── the crowd
     let lit = 0; const inHand = w.abilities.some(a => (a.id === 'headlock' || a.id === 'suplex') && a.st.on > 0); for (const f of w.foes) {
-      if (f.held) { if (inHand && this.vis(f)) stage.drawHeld(this, w, f, t); continue; } if (!this.vis(f)) continue; const m = g.meta.models[f.art]; let yaw = this.yaws.get(f); const want = f.fixed ? Math.atan2(f.fixed.vx, f.fixed.vy) : Math.atan2(p.x - f.x, p.y - f.y); if (yaw === undefined) yaw = want; else { let d = (want - yaw) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; yaw += d * Math.min(1, dt * (f.boss ? 3 : 7)); } this.yaws.set(f, yaw);
+      if (f.held) { if (inHand && this.vis(f)) stage.drawHeld(this, w, f, t); continue; } if (!this.vis(f)) continue; const m = g.meta.models[f.art]; let yaw = this.yaws.get(f), want = f.fixed ? Math.atan2(f.fixed.vx, f.fixed.vy) : Math.atan2(p.x - f.x, p.y - f.y); if (this.neon) { const c = Math.sin(want); let q = this.sides.get(f); if (q === undefined || Math.abs(c) > .25) this.sides.set(f, q = c < 0 ? -1 : 1); want = q * 1.05; } if (yaw === undefined) yaw = want; else { let d = (want - yaw) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; yaw += d * Math.min(1, dt * (f.boss ? 3 : this.neon ? 14 : 7)); } this.yaws.set(f, yaw);
       const ice = w.frozen > 0 && !f.boss, fr = w.frozen > 0 && !f.final ? 0 : Math.floor(f.ph * m.fps * (f.fixed ? 2 : 1) + (f.fixed || f.wall || f.final ? t * m.fps : 0)), T = f.T.tint, bob = f.T.float ? Math.sin(t * 5 + f.id) * 4 + 10 : 0; let r = T ? T[0] * 1.15 : 1, gg = T ? T[1] * 1.15 : 1, b = T ? T[2] * 1.15 : 1; if (dim < 1) { r *= dim; gg *= dim; b *= dim; } if (ice) { r *= .55; gg *= .85; b *= 1.35; }
-      const tilt = f.air > 0 && !f.boss ? (1 - f.air / f.airT) * TAU * (f.weight >= 1 ? .06 : 1) : f.kx || f.ky ? Math.max(-.5, -Math.hypot(f.kx, f.ky) * .0012) : 0; g.model(f.art, f.x + (f.stunT > 0 ? Math.sin(t * 70 + f.id) * 1.8 : 0), f.y, f.z * 1.25 + bob, f.T.scale * f.size * 1.12 * this.fit, yaw, tilt, fr, f.flash > 0 ? (f.flash > .055 ? .85 : .35) : f.breaking ? .6 : 0, r, gg, b);
+      const tilt = f.air > 0 && !f.boss ? (1 - f.air / f.airT) * TAU * (f.weight >= 1 ? .06 : 1) : f.kx || f.ky ? Math.max(-.5, -Math.hypot(f.kx, f.ky) * .0012) : 0; g.model(f.art, f.x + (f.stunT > 0 ? Math.sin(t * 70 + f.id) * 1.8 : 0), f.y, f.z * 1.25 + bob, f.T.scale * f.size * 1.12 * this.fit, yaw, tilt, fr, f.flash > 0 ? (f.flash > .055 ? .85 : .35) : f.breaking ? .6 : 0, r, gg, b, this.side);
       if (f.charge > 0 && lit++ < 80) stage.drawCharge(this, f);
     }
     for (const l of w.lamps) if (this.vis(l)) { g.model('lamp', l.x, l.y, 0, 74, 0); if (Math.floor(t * 9 + l.ph) % 9 !== 0) { this.fx(K.light, l.x, l.y, 84, 60, 60, 0, 0, 0, 0, 0, PAL.tremor, .45, 1); } }

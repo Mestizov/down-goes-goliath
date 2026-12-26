@@ -9,9 +9,9 @@ export const MAXL = 8;
 const LIGHTS = `uniform vec4 lp[${MAXL}];uniform vec3 lc[${MAXL}];uniform int ln;`;
 // ── solid things: foes, the giants, and the fighters that have no drawn sprites yet. Same signature as the poster's tone()
 export const NTONE = `
-uniform vec3 L,air;uniform vec2 up;uniform sampler2D Z;uniform float time;${LIGHTS}float fd=0.,fs=0.;
+uniform vec3 L,air;uniform vec2 up;uniform sampler2D Z;uniform float time;${LIGHTS}float fd=0.,fs=0.,sd=0.;          // sd: 1 for whoever is shown side-on
 vec3 tone(vec3 c,vec3 N,vec2 q,float worn){
- vec3 V=vec3(0.,up.x,up.y);float n=texture(Z,q).r-.5,d=dot(N,L)+n*.16+fd,e=1.-max(dot(N,V),0.),lum=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(lum),c,1.12),vec3(.03));
+ vec3 V=vec3(0.,mix(up,vec2(.31,.95),sd));float n=texture(Z,q).r-.5,d=dot(N,L)+n*.16+fd,e=1.-max(dot(N,V),0.),lum=dot(c,vec3(.3,.59,.11));c=max(mix(vec3(lum),c,1.12),vec3(.03));
  vec3 o=d>.42?c*vec3(.98,1.04,1.26):d>.02?c*vec3(.62,.64,.96):c*vec3(.33,.32,.60)+vec3(.012,.012,.03);
  o+=air*.55*smoothstep(.52,.60,e)*step(N.z,.15);                                  // the sky behind him, on the far edge: this is what keeps a foe apart from the street
  for(int i=0;i<ln;i++){vec3 v=lp[i].xyz-wp;float r=length(v)/lp[i].w;if(r>=1.)continue;float a=1.-r*r;a*=a;float k=dot(N,normalize(v))+n*.1+fd*.6;o+=(c*.95+.05)*lc[i]*a*(smoothstep(.12,.18,k)*.55+smoothstep(.62,.68,k)*.5);o+=lc[i]*a*smoothstep(.50,.58,e)*smoothstep(-.15,.05,k)*.75;}
@@ -28,12 +28,12 @@ void main(){vec3 t=texture(G,u).rgb;float l=dot(t,vec3(.3,.59,.11)),n=texture(Z,
 const PVS = `#version 300 es
 precision highp float;layout(location=0) in vec2 q;uniform mat4 M;uniform vec3 R,U,foot;uniform vec4 box,uvr;uniform vec3 lay;out vec2 uv;out vec3 wp;
 void main(){vec2 p=mix(box.xy,box.zw,q);uv=mix(uvr.xy,uvr.zw,vec2(q.x,1.-q.y));wp=foot+vec3(R.x*p.x,max(p.y,0.),R.z*p.x);if(lay.z>0.){gl_Position=M*vec4(foot.x+p.x*.94+lay.x*p.y*.62,.2,foot.z+lay.y*p.y*.62,1);return;}
- gl_Position=M*vec4(foot+R*p.x+U*p.y,1);vec4 s=M*vec4(wp,1);gl_Position.z=(s.z/s.w-.004)*gl_Position.w;}`;
+ gl_Position=M*vec4(foot+R*p.x+U*p.y,1);vec4 s=M*vec4(foot+R*p.x+U*max(p.y,0.),1);gl_Position.z=(s.z/s.w-.002)*gl_Position.w;}`;
 const PFS = `#version 300 es
 precision highp float;precision highp int;in vec2 uv;in vec3 wp;out vec4 o;uniform sampler2D A,B,D;uniform vec3 L,lay,pm,pd,pt,sky;uniform vec4 dusk,flip,ghost;uniform float flash,glow,time,mixm;${LIGHTS}
 void main(){vec4 a=texture(A,uv);if(lay.z>0.){if(a.a<.5)discard;o=dusk;return;}if(a.a<.02)discard;if(ghost.a>0.){o=ghost*a.a;return;}
  vec3 b=texture(B,uv).rgb,z=texture(D,uv).rgb,c=a.rgb/max(a.a,.01);vec2 n=(b.xy*2.-1.)*vec2(flip.x,1.);float nz=sqrt(max(.02,1.-dot(n,n))),e=1.-nz,sh=b.z;
- vec3 N=normalize(vec3(n.x,n.y*.866+nz*.5,-n.y*.5+nz*.866));                                          // from the picture back to the street: the pictures are taken from 30 degrees up
+ vec3 N=normalize(vec3(n.x,n.y*.978+nz*.208,-n.y*.208+nz*.978));                                          // from the picture back to the street: the pictures are taken from 12 degrees up
  float lum=dot(c,vec3(.3,.59,.11));c=mix(c,pm*(.10+lum*1.05),z.r*mixm);c=mix(c,pt*(.15+lum*1.7),z.g);c=mix(c,pd*(.25+lum*3.2),z.b*.85);
  float d=dot(N,L)-sh*.5;vec3 q=mix(mix(c*vec3(.36,.32,.60),c*vec3(.60,.55,.84),smoothstep(0.,.035,d)),c*vec3(.92,.92,1.06),smoothstep(.36,.395,d));
  float ed=smoothstep(.40,.50,e)*(1.-sh);q+=sky*.5*ed*smoothstep(.0,.2,n.y);

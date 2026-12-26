@@ -48,7 +48,7 @@ class Rig:
                 elif n in('lowerleg01.L','lowerleg01.R'): kn,fo=fixed[S]; M=aim(Mp@(J['foot.'+S][0]-J['lowerleg01.'+S][0]),fo-kn)@Mp
                 elif n in('foot.L','foot.R'): q=P['ft'+S]; M=rot([0,0,1],q[4]*D)@rot([1,0,0],q[3]*D)
                 elif n.startswith('toe1-1') or (n.startswith('toe') and '-1.' in n): M=Mp@rot([1,0,0],-max(0,P['ft'+S][3])*.8*D)
-            e=P.get('big'+n[-1],1) if n.startswith('wrist') else None
+            e=None
             if e and e!=1: M=M*e
             G[n]=M; A[i][:,:3]=M; A[i][:,3]=t-M@s.h[i]
             # keep as a map from the rest pose to here

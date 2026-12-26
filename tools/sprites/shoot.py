@@ -1,6 +1,6 @@
 # every pose, from every side, as four flat pictures: colour, which way it faces, how sheltered it is and how deep, and what it is
 from cloth import *; import rn,poses,sys,os; from PIL import Image
-PPM=208; PITCH=30*D; HALF=1.75
+PPM=312; PITCH=12*D; HALF=1.75; SIDE=62   # one side only, seen nearly level like in a fighting game; the game turns the picture over for the other
 def material(inside=None):
     m=bpy.data.materials.new('M'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); N=t.nodes.new; L=t.links.new
     out=N('ShaderNodeOutputMaterial'); em=N('ShaderNodeEmission'); L(em.outputs[0],out.inputs[0])
@@ -21,25 +21,25 @@ def clear():
         if o.type=='MESH': m=o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(m)
 def setup():
     s=rn.reset(); s.world.node_tree.nodes['Background'].inputs[1].default_value=0; s.view_settings.view_transform='Raw'; s.cycles.max_bounces=0; s.cycles.pixel_filter_type='BOX'; s.render.image_settings.color_mode='RGBA'; s.render.image_settings.color_depth='8'; s.cycles.filter_width=.6; a,b=material(),material(C['navy']); return s,(a[0],b[0]),lambda i:(a[1](i),b[1](i))
-def frame(s,mat,sel,A,cl,d,out):
-    y=d*45*D; Rz=np.array([[np.cos(y),-np.sin(y),0],[np.sin(y),np.cos(y),0],[0,0,1]]); clear(); build(figure(A,cl),mat,Rz)
+def frame(s,mat,sel,A,cl,p,out):
+    y=SIDE*D; Rz=np.array([[np.cos(y),-np.sin(y),0],[np.sin(y),np.cos(y),0],[0,0,1]]); clear(); build(figure(A,cl,p),mat,Rz)
     if not s.camera: c=int(HALF*2*PPM); rn.cam(0,PITCH,HALF*2,(0,0,.95),(c,c))
     for i,(n,sp) in enumerate((('col',4),('nrm',4),('aux',6),('id',1))): sel(i); s.cycles.samples=sp; rn.shot(f'{out}-{n}.png')
-CLIPS=dict(idle=(['IDLE','IDLE2'],[0,.2,.7,1,.8,.3],'pp'),run=(['R1','R2','R3','R4'],None,'flip'),punch=(['P0','P1','P1b','P2','P3','P4','P4b','P0'],None,'once'))
 def poselist(c):
-    P=poses.__dict__
-    if c=='idle': return [mixp(P['IDLE'],P['IDLE2'],t) for t in (0,.3,.75,1,.8,.35)],7
-    if c=='run': a=[P['R1'],P['R2'],P['R3'],P['R4']]; return a+[P['flip'](q) for q in a],13
-    P1b=mixp(P['P1'],P['P2'],-.10); return [P['P0'],P['P1'],P1b,P['P2'],P['P3'],P['P4'],mixp(P['P4'],P['IDLE'],.45),mixp(P['P4'],P['IDLE'],.85)],14
+    P=poses.__dict__; m=mixp
+    if c=='idle': return [m(P['IDLE'],P['IDLE2'],(1-np.cos(i/8*2*np.pi))/2) for i in range(8)],9
+    if c=='run': a=[P['R1'],P['R2'],P['R3'],P['R4']]; a+=[P['flip'](q) for q in a]; return [q for i in range(8) for q in (a[i],m(a[i],a[(i+1)%8],.5))],26
+    A,B,C,E,F=(P['P%d'%i] for i in range(5)); return [A,m(A,B,.6),B,m(B,C,-.08),m(C,B,.10),C,m(C,E,.5),E,m(E,F,.6),F,m(F,P['IDLE'],.45),m(F,P['IDLE'],.8)],20
+HOLD={0:3,2:1,5:2,7:2,9:4,11:5}
 if __name__=='__main__':
-    clip,dirs,only=sys.argv[1],[int(x) for x in sys.argv[2]],sys.argv[3] if len(sys.argv)>3 else None
-    os.makedirs('raw',exist_ok=True); s,mat,sel=setup(); L,fps=poselist(clip); S=[RG.solve(p)[0] for p in L]; wind={'idle':(0,.5,0),'run':(0,5.5,0),'punch':(0,.4,0)}[clip]
+    clip=sys.argv[1]; part,of=(int(sys.argv[2]),int(sys.argv[3])) if len(sys.argv)>3 else (0,1)
+    os.makedirs('raw',exist_ok=True); s,mat,sel=setup(); L,fps=poselist(clip); S=[RG.solve(p)[0] for p in L]; wind={'idle':(0,.5,0),'run':(0,5.5,.6),'punch':(0,.4,0)}[clip]
     sim=Sim(S[0]); t=0; 
     for k in range(20): sim.step(S[0],1/24,wind,t=t); t+=1/24
     for rep in range(1 if clip=='punch' else 3):
         for i,A in enumerate(S):
-            for k in range(2): sim.step(S[i-1 if i or clip!='punch' else 0]*(1-(k+1)/2)+A*(k+1)/2,1/fps/2,wind,t=t,drag=3.2 if clip!='punch' else 5.); t+=1/fps/2
+            for k in range(2 if clip!='run' else 1): sim.step(S[i-1 if i or clip!='punch' else 0]*(1-(k+1)/(2 if clip!='run' else 1))+A*(k+1)/(2 if clip!='run' else 1),1/fps/(2 if clip!='run' else 1),wind,t=t,drag=3.2 if clip!='punch' else 5.); t+=1/fps/(2 if clip!='run' else 1)
             if clip=='punch':          # a blow is held for a moment: the coat has time to come down again
-                for k in range({0:3,4:1,5:3,6:4,7:5}.get(i,0)): sim.step(A,1/24,wind,t=t,drag=5.); t+=1/24
-            if rep==(0 if clip=='punch' else 2) and (only is None or str(i) in only):
-                for d in dirs: frame(s,mat,sel,A,sim.x,d,f'raw/{clip}{i}_{d}')
+                for k in range(HOLD.get(i,0)): sim.step(A,1/24,wind,t=t,drag=5.); t+=1/24
+            if rep==(0 if clip=='punch' else 2) and i%of==part:
+                frame(s,mat,sel,A,sim.x,L[i],f'raw/{clip}{i}')
