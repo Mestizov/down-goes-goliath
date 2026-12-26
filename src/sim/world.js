@@ -92,7 +92,8 @@ export class World {
     if (f.chest) this.items.push({kind: f.augment ? 'augment' : 'chest', x: f.x, y: f.y, odds: f.chest, t: 0});
     if (f.xp <= 0) return;
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
-    g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
+    g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false, born: this.t});
+    if (this.view) this.fx.push({k: 'xpDrop', x: f.x, y: f.y, v: f.xp});
   }
   addXp(v) { this.xp += v * RUN.xp * (1 + ((this.knack.quickstudy || 0) + (this.oath && this.rushing() && this.knack.longroad || 0)) / 100) * (this.t < 300 ? 1 + (this.knack.earlybird || 0) / 100 : 1); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, LATE.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < LATE.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % LATE.every === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more

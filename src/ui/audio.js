@@ -1,9 +1,9 @@
-// Every sound is made here, out of noise and a few oscillators: no files. The mix is low and heavy, because he is.
+import {loadImpacts, impact} from './impacts.js';
 let ctx, out, fxBus, musicBus, noise, vol = {sound: .7, music: .35}, last = {}, live = 0;
 const now = () => ctx.currentTime;
 export function wake() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  ctx = new AC(); const c = ctx.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = .003; c.release.value = .16; out = ctx.createGain(); out.gain.value = .85; out.connect(c); c.connect(ctx.destination); fxBus = ctx.createGain(); musicBus = ctx.createGain(); fxBus.connect(out); musicBus.connect(out);
+  ctx = new AC(); loadImpacts(ctx); const c = ctx.createDynamicsCompressor(); c.threshold.value = -16; c.ratio.value = 5; c.attack.value = .003; c.release.value = .16; out = ctx.createGain(); out.gain.value = .85; out.connect(c); c.connect(ctx.destination); fxBus = ctx.createGain(); musicBus = ctx.createGain(); fxBus.connect(out); musicBus.connect(out);
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; volume(vol);
 }
 // a phone in a pocket makes no sound and spends no battery on it
@@ -73,7 +73,14 @@ const S = {
   level: [.2, (t, v) => { [294, 440, 587].forEach((f, i) => tone(t + i * .055, {f, type: 'sawtooth', d: .2, v: .09 * v})); S.thud[1](t, .7); }],
   pick: [.05, (t, v) => { S.punch[1](t, .8); tone(t, {f: 440, f2: 660, type: 'triangle', d: .12, v: .14 * v}); }], move: [.03, (t, v) => hiss(t, {f: 2200, d: .025, v: .1 * v})],
 }; let gemN = 0;
-export function play(name, v = 1) { if (!ctx || ctx.state !== 'running' || vol.sound <= 0) return; const s = S[name]; if (!s) return; const t = now(); if (t - (last[name] ?? -9) < s[0] || live > 70) return; last[name] = t; s[1](t, Math.min(1.4, v || 1)); }
+export function play(name, v = 1, pitch = 1) {
+  if (!ctx || ctx.state !== 'running' || vol.sound <= 0) return;
+  if (impact(ctx, fxBus, name, v, pitch)) return;
+  if (/Kill$/.test(name)) name = 'die';
+  else if (/Pack$|Rush$/.test(name) || name === 'giantSlam') name = 'slam';
+  else if (/^giant/.test(name)) name = 'bossdie';
+  else if (name === 'haul' || name === 'drop') name = 'gem';
+  const s = S[name]; if (!s) return; const t = now(); if (t - (last[name] ?? -9) < s[0] || live > 70) return; last[name] = t; s[1](t, Math.min(1.4, v || 1)); }
 
 // The street's music: a slow stomp under a dirty bass. More of it joins in as the run goes on.
 let beat = 0, nextT = 0, heat = 0, on = false; const BPM = 124, SIX = 60 / BPM / 4, RIFF = [0, 0, null, 0, null, 3, null, 0, null, 0, 5, null, 3, null, -2, null], ROOT = [41.2, 41.2, 49, 36.7];

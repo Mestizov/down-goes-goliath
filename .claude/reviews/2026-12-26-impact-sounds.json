@@ -1,0 +1,14 @@
+{
+  "work": "Impact sounds, grouped kill bursts and XP that hops and leaves a trail, from the owner's patch, in the version with all three fighters",
+  "team": "art",
+  "session": "cse_011fmBmHmodj1TBq9kB19nZG",
+  "base": "363f750", "head": "a235769",
+  "rounds": [
+    {
+      "at": "2026-12-26T18:02:15Z",
+      "reviewer": {"agent": "aad89167423b515e9", "model": "claude-opus-5-6", "verdict": "PASS", "findings": 4, "not_checked": ["how it sounds", "Safari, Firefox and real phones", "weak computers and very crowded late waves", "a real Goliath fight in the browser", "XP trails up close and the flat view's pictures"]},
+      "monitor": {"agent": "ae93f628a4d3d4507", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+    }
+  ],
+  "outcome": "passed"
+}
