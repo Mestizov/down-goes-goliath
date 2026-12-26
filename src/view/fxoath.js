@@ -36,7 +36,11 @@ export function oathEvent(fx, e, w) {
     case 'rush': if (e.on) { fx.s('ground', K.slam, e.x, e.y, 0, 92, 92, {life: .3, pal: PAL.haste, key: true}); fx.sparks(e.x, e.y, 26, 8, 460, BLUE); S.push(['rush', 1]); } return true;
     case 'howl': fx.s('ground', K.slam, e.x, e.y, 0, 56, 56, {life: .22, pal: PAL.haste, minor: true}); S.push(['howl', Math.min(.8, .3 + e.n * .08)]); return true;
     case 'snap': fx.s('air', K.spark, e.x, e.y, 22, e.big ? 50 : 26, e.big ? 50 : 26, {life: .15, pal: PAL.haste, rot: R() * 6, p0: 6, minor: true}); for (const q of [-1, 1]) fx.p('fang', e.x, e.y + q * 6, {z: 22 - q * 14, vz: q * 90, rot: q < 0 ? 0 : Math.PI, size: e.big ? 26 : 15, life: .13, end: .8}); if (e.big) fx.s('ground', K.slam, e.x, e.y, 0, e.r, e.r, {life: .26, pal: PAL.haste, minor: true}); S.push(['snapjaw', e.big ? .7 : .4]); return true;
-    case 'image': { const a = e.ang + rr(-1, 1), x = e.x + Math.cos(a) * 46, y = e.y + Math.sin(a) * 46; fx.images.push({x, y, ang: a}); if (fx.images.length > 8) fx.images.shift(); fx.s('ground', K.swirl, x, y, 0, 50, 50, {life: .3, pal: PAL.haste, minor: true}); S.push(['shade', .5]); return true; }
+    // An Afterimage sets off: its line in ghost blue, and him on it three times over. `len` 0: it stands where he was hit
+    case 'image': { const x = e.x + c * e.len / 2, y = e.y + s * e.len / 2; if (e.len) fx.s('air', K.punch, x, y, 24, e.len / 2, e.w * .5, {life: e.t * .8, rot: e.ang, pal: PAL.haste, minor: true}); if (!e.part) { for (const q of e.len ? [.15, .55, .95] : [0]) { fx.images.push({x: e.x + c * e.len * q, y: e.y + s * e.len * q, ang: e.ang}); if (fx.images.length > 14) fx.images.shift(); } S.push(['shade', .35]); } return true; }
+    case 'path': return true;
+    case 'eaten': fx.p('fang', e.x, e.y, {z: 24, vz: 60, size: 18, life: .22, end: .6}); return true;
+    case 'echo': { const a = e.ang + rr(-1, 1), x = e.x + Math.cos(a) * 46, y = e.y + Math.sin(a) * 46; fx.images.push({x, y, ang: a}); if (fx.images.length > 8) fx.images.shift(); fx.s('ground', K.swirl, x, y, 0, 50, 50, {life: .3, pal: PAL.haste, minor: true}); S.push(['shade', .5]); return true; }
     case 'flare': fx.s('air', K.blast, e.x, e.y, 18, e.r, e.r, {life: .34, pal: PAL.haste, minor: true}); S.push(['fire', .7]); return true;
     case 'block': return true;          // the jaws are what it looks like
   }

@@ -70,7 +70,7 @@ export class World {
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
       air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, veilN: 0, veilHits: 0, meAt: -9, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0, 
       // Set later, by some foes only. They are named here so that every foe has the same shape: with a dozen shapes on the street, stepFoes took over twice as long.
-      barbT: undefined, hot: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
+      barbT: undefined, hot: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, imgAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
     this.foes.push(f); return f;
   }
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
@@ -86,7 +86,7 @@ export class World {
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
   }
-  addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
+  addXp(v) { this.xp += v * RUN.xp * (1 + ((this.knack.quickstudy || 0) + (this.oath && this.rushing() && this.knack.longroad || 0)) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
   quiet(level) { return !!this.H.screens && !this.H.screens(level); }
   steady(level) { return level > (this.street.flat || 1e9); }
@@ -94,7 +94,7 @@ export class World {
   heal(n) { n *= this.mul.heal ?? 1; const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {
-    const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f);
+    const p = this.p; if (this.oath && this.eatOnTheWay(f)) return false; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f);
     const S = this.street; if (f && !f.final && S?.hit) dmg *= (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900));
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
@@ -103,6 +103,7 @@ export class World {
       for (const q of this.near(p.x, p.y, 70)) this.push(q, Math.atan2(q.y - p.y, q.x - p.x), 260);
       this.onBlock?.(f); return false;
     }
+    if (this.oath && this.slipAway(f)) return false;
     let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
     for (const fn of this.hurtHooks) fn(d, f);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win

@@ -13,7 +13,7 @@ const detonates = a => a.id === 'blackout' || a.id === 'hollowcloak' || a.id ===
 
 // does a Boon in hand do anything with this ability?
 export function worksOn(w, id, a) {
-  const b = AUG[id]; if (!w.works(b)) return false; if (id === 'firstfoot') return a.id === 'firstcut'; if (b.kind === 'type') return b.types.includes(a.def.type);
+  const b = AUG[id]; if (!w.works(b)) return false; if (id === 'firstfoot' || id === 'allfootwork' && a.id === 'firstcut') return a.id === 'firstcut'; if (b.needs) return b.needs.includes(a.id) || b.types?.includes(a.def.type) || false; if (b.id === 'followmylead' || b.id === 'samewound') return makes(a).includes('cut'); if (b.kind === 'type') return b.types.includes(a.def.type);
   if (LIVES[id]) return LIVES[id].some(k => makes(a).includes(k)); return b.keys.some(k => makes(a).includes(k));
 }
 export function bondsOf(w, d, {fork, off} = {}) {
@@ -37,13 +37,14 @@ function general(k, same, rest) {
   if (k === 'mark') return rest.length ? `Its Marks store part of the damage from ${and(rest.slice(0, 3).map(star))}.` : 'Its Marks store part of the damage from all your abilities.';
   if (k === 'veil') return rest.length ? `Its Veils let ${and(rest.filter(a => a.def.home !== 'shadow').slice(0, 3).map(star)) || 'your attacks'} Ambush foes.` : 'Its Veils let your attacks Ambush foes.';
   if (k === 'detonate') return same.length ? `It and ${and(same.map(star))} both Detonate your Marks.` : '';
-  if (same.length && ['cut', 'devour', 'rush'].includes(k)) return `It and ${and(same.map(star))} count together for the ${KW[k].name} bonuses.`; return '';
+  if (same.length && ['cut', 'devour', 'rush', 'image'].includes(k)) return `It and ${and(same.map(star))} count together for the ${KW[k].name} bonuses.`; return '';
 }
 // a Boon: what sets it off in this build, and which Boons in hand go with it
 export function augmentBonds(w, a) {
   const out = [], add = (n, text) => out.push({n, text}), l = live(w);
   if (a.id === 'allangles' || a.id === 'threeschools') { const t = ['blade', 'trap', 'cover'].map(t => l.find(b => b.def.type === t)); add(2, `You have all three: ${and(t.map(star))}.`); }
   else if (a.id === 'firstfoot') add(2, `Your *First Cut* is rank ${w.rank('firstcut')}.`); else if (a.id === 'manyfaces') add(2, `You have ${w.keys.size} keywords now, so that is ${7 * w.keys.size}%.`);
+  else if (a.needs) add(2, `It works on ${and(l.filter(b => a.needs.includes(b.id)).map(star))}.`);
   else if (a.kind === 'type') add(2, up(a.types.map(t => `${TYPES[t]}: ${and(l.filter(b => b.def.type === t).map(star))}`).join('. ')) + '.');
   else for (const k of a.keys) { const m = l.filter(b => makes(b).includes(k) && (k !== 'detonate' || detonates(b) || b.ult)); if (m.length) add(2, `You get ${KW[k].name} from ${and(m.map(star))}.`); }
   if (out.length > 1 && a.kind !== 'type') out.splice(0, out.length, {n: 2, text: out.map((b, i) => i ? b.text.replace('You get ', '').replace(/\.$/, '') : b.text.replace(/\.$/, '')).join('; ') + '.'});

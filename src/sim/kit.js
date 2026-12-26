@@ -17,7 +17,8 @@ export function installKit(W) {
     const def = BY_ID[id], ab = {id, def, rank: 1, fork: null, silent: false, cd: .6, st: {}, s: null, casts: 0, ult: false, with: null, born: this.t};
     this.abilities.push(ab); K[id].own?.(this, ab); this.recount(); return ab;
   };
-  P.rankUp = function (ab, fork) { ab.rank++; if (ab.rank === 3) { ab.fork = fork || 'a'; (this.flags ||= {})[ab.def[ab.fork].id] = true; } this.recount(); };
+  P.rankUp = function (ab, fork) { ab.rank++; if (ab.rank === 3) { ab.fork = fork || 'a'; (this.flags ||= {})[ab.def[ab.fork].id] = true; } this.habit(ab); this.recount(); };
+  P.habit = function (ab, n = 1) { if (this.knack.oldhabits) ab.boost = (ab.boost || 0) + n * this.knack.oldhabits / 100; };
   P.forkIs = function (ab, id) { return !ab.silent && !!ab.fork && ab.def[ab.fork].id === id; };
   // everything derived from what you hold: live numbers, tags, what your kit can make and spend
   P.recount = function () {
@@ -26,9 +27,9 @@ export function installKit(W) {
     if (this.night) this.trades(m); this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.kinds) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; }
     if (this.ways) this.payAll(); this.derive(); this.countAttrs();
-    m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest();
+    m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest(), top = this.knack.practice && this.highest();
     if (!this.keys.has('force')) this.force = 0;
-    for (const ab of this.abilities) { ab.scale = this.scaleOf(ab.def, ab.fork, ab.ult && ab.with); ab.grown = this.growth(ab.scale); ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0), {grown: ab.grown}); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; }
+    for (const ab of this.abilities) { ab.scale = this.scaleOf(ab.def, ab.fork, ab.ult && ab.with); ab.grown = this.growth(ab.scale); ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0) + (ab === top ? this.knack.practice / 100 : 0), {grown: ab.grown}); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; }
   };
   P.numbers = function (def, rank, live, ult, boost = 0, o = {}) {          // boost: extra damage from the rarity of its cards · o.grown: how far his powers take it (attrs.js; not given: as the ability is without a side or a form, all counted), o.bare: without them
     const s = {...def.base}, add = l => { for (const [k, v] of Object.entries(l)) s[k] = typeof v === 'string' ? s[k] + +v : s[k] * v; };
