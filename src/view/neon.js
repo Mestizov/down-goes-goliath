@@ -30,8 +30,8 @@ precision highp float;layout(location=0) in vec2 q;uniform mat4 M;uniform vec3 R
 void main(){vec2 p=mix(box.xy,box.zw,q);uv=mix(uvr.xy,uvr.zw,vec2(q.x,1.-q.y));wp=foot+vec3(R.x*p.x,max(p.y,0.),R.z*p.x);if(lay.z>0.){gl_Position=M*vec4(foot.x+p.x*.94+lay.x*p.y*.62,.2,foot.z+lay.y*p.y*.62,1);return;}
  gl_Position=M*vec4(foot+R*p.x+U*p.y,1);vec4 s=M*vec4(foot+R*p.x+U*max(p.y,0.),1);gl_Position.z=(s.z/s.w-.002)*gl_Position.w;}`;
 const PFS = `#version 300 es
-precision highp float;precision highp int;in vec2 uv;in vec3 wp;out vec4 o;uniform sampler2D A,B,D;uniform vec3 L,lay,pm,pd,pt,sky;uniform vec4 dusk,flip,ghost;uniform float flash,glow,time,mixm;${LIGHTS}
-void main(){vec4 a=texture(A,uv);if(lay.z>0.){if(a.a<.5)discard;o=dusk;return;}if(a.a<.02)discard;if(ghost.a>0.){o=ghost*a.a;return;}
+precision highp float;precision highp int;in vec2 uv;in vec3 wp;out vec4 o;uniform sampler2D A,B,D;uniform vec3 L,lay,pm,pd,pt,sky;uniform vec4 dusk,flip,ghost;uniform float flash,glow,time,mixm,veil;${LIGHTS}
+void main(){vec4 a=texture(A,uv);if(lay.z>0.){if(a.a<.5)discard;o=dusk;return;}if(a.a<.02)discard;if(ghost.a>0.){o=vec4(ghost.rgb*(.75+dot(a.rgb,vec3(.8))),ghost.a)*a.a;return;}
  vec3 b=texture(B,uv).rgb,z=texture(D,uv).rgb,c=a.rgb/max(a.a,.01);vec2 n=(b.xy*2.-1.)*vec2(flip.x,1.);float nz=sqrt(max(.02,1.-dot(n,n))),e=1.-nz,sh=b.z;
  vec3 N=normalize(vec3(n.x,n.y*.978+nz*.208,-n.y*.208+nz*.978));                                          // from the picture back to the street: the pictures are taken from 12 degrees up
  float lum=dot(c,vec3(.3,.59,.11));c=mix(c,pm*(.10+lum*1.05),z.r*mixm);c=mix(c,pt*(.15+lum*1.7),z.g);c=mix(c,pd*(.25+lum*3.2),z.b*.85);
@@ -39,6 +39,7 @@ void main(){vec4 a=texture(A,uv);if(lay.z>0.){if(a.a<.5)discard;o=dusk;return;}i
  float ed=smoothstep(.40,.50,e)*(1.-sh);q+=sky*.5*ed*smoothstep(.0,.2,n.y);
  for(int i=0;i<ln;i++){vec3 v=lp[i].xyz-wp;float r=length(v)/lp[i].w;if(r>=1.)continue;float t=1.-r*r;t*=t;float k=dot(N,normalize(v))-sh*.35;q+=(c*.9+.04)*lc[i]*t*(smoothstep(.10,.14,k)*.45+smoothstep(.60,.64,k)*.45)+lc[i]*t*ed*smoothstep(-.1,.05,k)*.95;}
  q=min(q,vec3(.90)+.02*c);q=mix(q,pt*(.7+lum)+.25,z.g*glow*(.80+.2*sin(time*5.)));q+=pt*glow*z.r*ed*.55;                       // what a finished palette makes shine
+ if(veil>0.)q=mix(q,vec3(.13,.07,.30)+vec3(.55,.36,1.)*(ed*.9+lum*.25),veil*.8);          // under the Veil: a shape with a lit edge
  o=vec4(mix(q,vec3(1),flash),1)*a.a;}`;
 // ── the last step: what is brightest spills over, haze drifts through, the corners close
 const QVS = `#version 300 es
@@ -73,6 +74,7 @@ const rnd = (x, y, s) => { const v = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) 
 export function signs(cx, cy, T, t) { const l = []; const X = Math.floor(cx / CELL), Y = Math.floor(cy / CELL); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const x = X + i, y = Y + j, sx = (x + .2 + rnd(x, y, 1) * .6) * CELL, sy = (y + .2 + rnd(x, y, 2) * .6) * CELL; l.push({x: sx, y: sy, w: 36 + rnd(x, y, 3) * 60, h: 130 + rnd(x, y, 4) * 150, c: T.signs[Math.floor(rnd(x, y, 5) * 3)], a: rnd(x, y, 6) < .18 && Math.sin(t * 31 + x) > .2 ? .35 : .9, d: Math.hypot(sx - cx, sy - cy)}); } return l.sort((a, b) => a.d - b.d).slice(0, 6); }
 // ── palettes a fighter earns. Which colour: the keyword most of the build is about. How much of it: how far the build has come
 //   1  an ability at rank 3: tie and metal    2  one at rank 5: shirt and trousers too    3  one Unleashed: the coat goes dark and the trim shines    4  three Unleashed: the coat takes the colour
+export const ASIS = {lv: 0, pm: [1, 1, 1], pd: [1, 1, 1], pt: [1, 1, 1], glow: 0, mixm: 0};          // someone whose colours don't change yet
 const OWN = {pm: [.93, .91, .92], pd: [.215, .205, .31], pt: [1, .55, .08], glow: 0, mixm: 0};
 export function palette(w) {
   const l = w.abilities.filter(a => !a.silent && !a.sig), n = {}; for (const a of w.abilities) n[a.def.home] = (n[a.def.home] || 0) + a.rank + (a.ult ? 4 : 0); const key = Object.keys(n).sort((a, b) => n[b] - n[a])[0], u = w.abilities.filter(a => a.ult).length, lv = u >= 3 ? 4 : u ? 3 : l.some(a => a.rank >= 5) ? 2 : l.some(a => a.rank >= 3) ? 1 : 0; if (!lv || !KW[key]) return {lv: 0, ...OWN};
