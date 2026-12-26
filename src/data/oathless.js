@@ -37,9 +37,8 @@ export const D = {
   heavy: 1.75, low: 1.4, lowFor: 2, three: 1.2, ronin: 1.4, roninHp: .65, bare: 1.9, foot: 1.6,
 };
 
-// Oathless on Normal and on Hard. The names are explained at STREET in sim/world.js. On Hard the same rules hold, and foes have `hp` times the health and hit `hit` times as hard
+// Oathless on Normal. The names are explained at STREET in sim/world.js
 export const STREET = {weak: .4, slow: .5, worth: 2, early: 1.8, late: 8.5, form: 1.8, forms: 3, flat: 34, gap: 20, end: 4, hit: 2.2};
-export const HARD = {hp: 1.3, hit: 1.25};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
 export const ABILITIES = [

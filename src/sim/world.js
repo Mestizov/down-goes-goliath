@@ -30,13 +30,15 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 3, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.2};
+// Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
+export const GIANT = {hp: 1.6, hit: 1.5};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2;
 
 export class World {
   constructor({seed = 1, hard = false, view = false, vw = 2320, vh = 1410, hero = 'talus'} = {}) {
     this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil'; this.oath = this.hero === 'oathless'; this.kinds = this.hero !== 'talus';          // kinds: no tags, no armor and no shooters, and abilities are Attacks, Traps or Defenses
-    this.seed = seed; this.hard = hard; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
+    this.seed = seed; this.hard = hard; this.street = {...(this.hero === 'talus' ? STREET : this.H.street), ...(hard && this.H.hard.street)}; this.deal = hard && this.H.hard.deal || this.H.deal; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
     this.p = {x: 0, y: 0, vx: 0, vy: 0, hp: RUN.hp, maxHp: RUN.hp, face: 0, side: 1, moving: false, inv: 0, guards: 0, air: 0, airT: 0, dead: false, walked: 0, anim: null, r: 15};
     this.force = 0; this.kills = 0; this.level = 1; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
@@ -56,9 +58,9 @@ export class World {
   fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw}); }
 
   spawn(type, x, y, o = {}) {
-    const T = FOES[type]; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? !T.final && this.H.hard?.hp || 1.6 : 1) * (T.final ? 1 : tough(this.t)); const S = T.final ? null : this.street;
+    const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
     if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
-    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? !T.final && this.H.hard?.hit || 1.5 : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
+    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
@@ -80,13 +82,10 @@ export class World {
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
   }
-  addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet}); } }
+  addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
-  quiet(level) { return this.short && !!this.H.screens && !this.H.screens(level); }
-  steady(level) { return level > (this.street?.flat || 1e9); }
-  get short() { return !this.hard || !!this.H.hard; }          // fewer card screens, stronger cards and a street to match: Normal, and Hard for a fighter whose Hard is built on it
-  get street() { return !this.short ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
-  get deal() { return this.short && this.H.deal || null; }
+  quiet(level) { return !!this.H.screens && !this.H.screens(level); }
+  steady(level) { return level > (this.street.flat || 1e9); }
   get worth() { return this.street?.worth || 1; }          // how many ranks one card is worth
   heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 

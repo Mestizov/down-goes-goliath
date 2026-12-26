@@ -5,6 +5,7 @@ import {statuses} from './status.js';
 import {R} from '../data/keywords.js';
 import {SLOTS} from '../data/abilities.js';
 import {WAVES} from '../data/waves.js';
+import {RUN} from '../sim/world.js';
 // The numbers around the fight. Only touches the page when something it shows has changed.
 export class Hud {
   constructor(el, onPause) {
@@ -17,6 +18,8 @@ export class Hud {
   toast(big, small = '', cls = '') { const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = big + (small ? `<small>${small}</small>` : ''); this.q.toasts.replaceChildren(d); this.busy = performance.now() + (cls ? 2700 : 2000); setTimeout(() => d.remove(), cls ? 3000 : 2500); }
   // News about the build waits its turn, so a warning is never covered. onNews plays its sound. `of` is the ability it is about: gold, and dropped if it is no longer true
   news(big, small, sound, of) { this.wait.push({big, small, sound, of}); if (this.wait.length > 4) this.wait.shift(); }
+  // a level without cards: what it gave, and when the next cards come. Several at once are said as one
+  quiet(w, level) { let next = level + 1; while (w.quiet(next)) next++; this.wait = this.wait.filter(n => !n.level); this.news('Level ' + level, `${RUN.grow} more max HP, and heals ${RUN.grow * 2} HP.${w.steady(next) ? '' : ` Next cards at level ${next}.`}`); this.wait[this.wait.length - 1].level = level; }
   // nothing is said while cards are up, and what they covered at once is said again afterwards
   tell(w) {
     const now = performance.now(); if (w.choice || w.over) { const l = this.last; this.last = null; if (l && now - l.at < 1500) { l.sound = null; this.wait.unshift(l); this.q.toasts.replaceChildren(); this.busy = 0; } return; }

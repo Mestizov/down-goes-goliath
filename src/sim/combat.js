@@ -9,6 +9,7 @@ import {len as dist} from './len.js';
 //   rep   a card made this happen again: it is outside the once-a-second limit, and nothing makes it happen a third time
 //   ready its Cracks and Charge only get a foe ready: the last one has to come from an attack or a Crash
 const TAU = Math.PI * 2, d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2, READY = new Set(['crack', 'charge', 'tremor']);
+export const powAt = level => 9 + 1.5 * level;
 export function installCombat(W) {
   const P = W.prototype;
 
@@ -26,7 +27,7 @@ export function installCombat(W) {
   P.retag = function () { this.T = {}; for (const a of [...this.gone || [], ...this.abilities])          // what he gave up may still have a blow on its way
     if (a.def.tags) this.T[a.id] = this.tagsFor(a.def, a.fork); this.M = {}; for (const [k, l] of Object.entries(MOMENTS)) this.M[k] = this.tag(...l); };
   // what a card or a Burst does by itself: it grows with his level, so it stays worth having
-  Object.defineProperty(P, 'pow', {get() { return (9 + 1.5 * this.level) * this.mul.dmg; }});
+  Object.defineProperty(P, 'pow', {get() { return powAt(this.level) * this.mul.dmg; }});
   P.isUp = f => f.air > 0 && !f.fly;          // in the air. A Line Drive is a Projectile: it is not
 
   // ── hits

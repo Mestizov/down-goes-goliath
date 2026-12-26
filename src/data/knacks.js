@@ -10,6 +10,10 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 //   aug     how likely an Augment is to come up, by its own fixed rarity (augments.js, RARE)
 export const DEAL = {kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
+// Talus's on Hard: adapting to the cards should win more than a plan made before the run. Under DEAL ranking up his fists and any one other ability was enough, so nothing made a player use what turned up.
+//   each   rank cards come this often for every ability that can still go up, and at most as often as kinds.rank: a small build sees few of them
+//   first  and the ability he starts with, which every plan can count on, counts this much of one          start   a rarer new ability comes at a higher rank, so it can be worth changing course for
+export const HARD_DEAL = {...DEAL, each: 1.5, first: .1, start: [1, 2, 3, 4]};
 // Nightveil's: more stats, because that is where the powers come from (attrs.js), and fewer knacks
 export const NIGHT_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.

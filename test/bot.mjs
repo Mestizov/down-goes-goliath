@@ -2,6 +2,8 @@ import {World} from '../src/sim/world.js';
 import {BY_ID} from '../src/data/abilities.js';
 import {AUG} from '../src/data/augments.js';
 import {ULT, WAKES} from '../src/data/unleashed.js';
+import {HEROES} from '../src/data/heroes.js';
+import {rng} from '../src/sim/rng.js';
 import {bondsOf, augmentBonds, scoreOf} from '../src/sim/bonds.js';
 // A player made of simple rules: keep moving, away from bodies, toward gems and gifts, out of the marks on the ground.
 export function steer(w, st) {
@@ -55,6 +57,12 @@ export function judge(w, plan = {}) {
     if (o.type === 'body' && o.body.attr) return gain(w, {[o.id]: o.body.attr.step * (o.n || w.worth)}) * sum + (K === o.id ? 1 : 0); if (o.type === 'body') return {might: .08, reach: .06, tempo: .05}[o.id] * sum * (o.n || w.worth) || .15 + .1 * (o.n || 1);
     return 0; });
   let b = 0; for (let i = 1; i < v.length; i++) if (v[i] + w.rnd() * .01 > v[b]) b = i; if (c.kind === 'ability' && v[b] < .4 && w.rerolls > 0) return void w.reroll(); w.choose(b);
+}
+// the five abilities a stubborn player writes down. For Talus from Crack and two more keywords, each of them usable with those three; for the others any five. With the cards that Unleash them
+export function written(seed, hero = 'talus') {
+  const r = rng(seed * 31 + 7), H = HEROES[hero], take = l => l.splice(r.int(l.length), 1)[0], rest = H.abilities.filter(d => d.id !== H.first), others = H.keys.filter(k => k !== 'crack' && rest.some(d => d.home === k)); let five = [];
+  while (five.length < 5) { const left = [...others], ks = ['crack', take(left), take(left)], pool = hero === 'talus' ? rest.filter(d => ks.includes(d.home) && d.needs.every(k => ks.includes(k))) : [...rest]; five = []; while (five.length < 5 && pool.length) five.push(take(pool).id); }
+  return {want: five, augs: [...five, H.first].map(id => ULT[id]?.link).filter(Boolean)};
 }
 // react: how many steps he takes to notice something. 6 at 60 a second is far better than a person; 45 is a slow one
 export function play({seed = 1, plan = {}, until = 1200, each, god = false, hard = false, dt = 1 / 60, react = 6, hero = 'talus', w: given} = {}) {
