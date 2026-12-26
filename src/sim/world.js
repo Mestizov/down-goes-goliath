@@ -10,6 +10,7 @@ import {installNight} from './night.js';
 import {installOath} from './oath.js';
 import {installKnacks} from './knacks.js';
 import {installAttrs} from './attrs.js';
+import {installWays} from './ways.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -29,12 +30,12 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   flat, gap    levels stop getting dearer here, and every one after it brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels), every third an Augment. So the last minutes do not run dry. 2026-12-25: cards fell from 2 or 3 a minute to one in three minutes
 //   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 3, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.2};
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.5, late: 3.9, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.4};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2;
 
 export class World {
-  constructor({seed = 1, hard = false, view = false, vw = 2320, vh = 1410, hero = 'talus'} = {}) {
+  constructor({seed = 1, hard = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false} = {}) {
     this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil'; this.oath = this.hero === 'oathless'; this.kinds = this.hero !== 'talus';          // kinds: no tags, no armor and no shooters, and abilities are Attacks, Traps or Defenses
     this.seed = seed; this.hard = hard; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
@@ -47,7 +48,7 @@ export class World {
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
-    if (this.night) this.initNight(); if (this.oath) this.initOath(); this.initSpawner(); this.gain(this.H.first);
+    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') this.initWays(); this.initSpawner(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
   }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
@@ -64,7 +65,7 @@ export class World {
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
       air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0, 
       // Set later, by some foes only. They are named here so that every foe has the same shape: with a dozen shapes on the street, stepFoes took over twice as long.
-      barbT: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
+      barbT: undefined, hot: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
     this.foes.push(f); return f;
   }
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
@@ -88,7 +89,7 @@ export class World {
   get street() { return !this.short ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
   get deal() { return this.short && this.H.deal || null; }
   get worth() { return this.street?.worth || 1; }          // how many ranks one card is worth
-  heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
+  heal(n) { n *= this.mul.heal ?? 1; const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f);
@@ -100,7 +101,7 @@ export class World {
       for (const q of this.near(p.x, p.y, 70)) this.push(q, Math.atan2(q.y - p.y, q.x - p.x), 260);
       this.onBlock?.(f); return false;
     }
-    let d = Math.max(1, dmg - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
+    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
     for (const fn of this.hurtHooks) fn(d, f);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.over = {won: false, by: f?.T?.name || 'the street'}; if (this.view) this.fx.push({k: 'dead', x: p.x, y: p.y}); }
@@ -123,7 +124,7 @@ export class World {
     if (this.aug.handsup && this.force > R.forceMax / 2 && this.t > (this.lwT || 0) && !p.guards) { this.lwT = this.t + 4; this.fire('handsup'); this.addGuard(1); }
 
     this.grid.build(this.foes);
-    this.stepSpawner(dt);
+    this.stepSpawner(dt); if (this.ways) this.stepWays(dt);
     if (this.queue.length) { const due = []; let n = 0; for (const q of this.queue) { if (q.t <= this.t && due.length < 260) due.push(q); else this.queue[n++] = q; } this.queue.length = n; for (const q of due) { this.cur = q.cur; q.fn(); } this.cur = null; }
     this.stepKit(dt); if (this.night) this.stepNight(dt); else if (this.oath) this.stepOath(dt); else { this.stepForce(dt); this.stepLitter(dt); this.stepBullets(dt); }
     this.stepShots(dt); this.stepZones(dt); this.stepFoes(dt); this.stepPiles(dt); this.stepPickups(dt); this.stepBoss(dt);
@@ -245,4 +246,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World);

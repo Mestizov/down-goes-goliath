@@ -33,6 +33,8 @@ export function drawFloorFx(r, w, t) {
     else if (z.kind === 'shaky') { const q = (z.t % z.every) / z.every; r.fx(K.ground, z.x, z.y, 0, z.r * .8, z.r * .8, 0, k, z.id, 0, 0, PAL.tremor, .7, 0); r.fx(K.seismic, z.x, z.y, 0, z.r, z.r, 0, .3 + q * .5, z.id, 1, 0, PAL.tremor, .5 * (1 - k * .6), 0); }
     else if (z.kind === 'front') { const q = (z.now || z.r) * 1.04; r.fx(K.slam, z.x, z.y, 0, q, q, 0, .5 + k * .3, z.id, 0, 0, PAL.force, 1, 0); }
   }
+  // Fists: the marked foe wears a ring, which closes while he is in punching range of it
+  if (w.target && !w.target.dead) { const f = w.target, q = w.ways.fists, s = (f.r + 34 - 12 * q) * (1 + .03 * Math.sin(t * 6)); r.fx(K.tellRound, f.x, f.y, 0, s, s, 0, 0, 0, q, 0, PAL.crack, .55 + .4 * q, 0); }
   if (w.hazards) for (const h of w.hazards) { if (h.kind === 'circle') r.fx(K.tellRound, h.x, h.y, 0, h.r, h.r, 0, 0, 0, h.t / h.dur, 0, PAL.danger, 1, 0); else if (h.kind === 'line') r.fx(K.tellLine, h.x + Math.cos(h.a) * h.len / 2, h.y + Math.sin(h.a) * h.len / 2, 0, h.len / 2, h.w / 2, h.a, 0, 0, h.t / h.dur, 0, PAL.danger, 1, 0); else { const q = h.t < .6 ? 235 : h.r + 16; r.fx(K.wave, h.x, h.y, 0, q, q, h.a, 0, 3, h.gaps, h.open, PAL.danger, h.t < .6 ? .3 + h.t * .6 : Math.min(1, (900 - h.r) / 60), 0); }          // before it sets off, its shape is drawn clear of Goliath so the gaps can be read
   }
   for (const ab of w.abilities) if (ab.id === 'flywheel' && ab.st.on > 0) r.fx(K.wheel, p.x, p.y, 10, ab.s.r, ab.s.r, 0, 0, 0, Math.min(1, ab.st.on * 4), 7, PAL.force, .8, 0);

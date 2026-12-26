@@ -1,5 +1,6 @@
 import {ABILITIES as NIGHT} from './nightveil.js';
 import {ABILITIES as OATH} from './oathless.js';
+import {growFrom} from './ways.js';
 // Talus's thirty. You carry six. `tags` is what makes them work with the Augments: how the attack reaches (Projectile, Melee, Cleave) and what
 // damage it does (Physical, Shock). What an ability is (Crack, Charge...) is its home keyword. A fork may change the tags.
 //
@@ -222,5 +223,6 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
     b: {id: 'shockfront', name: 'Shockfront', text: '*After the huge blast, a wave rolls out twice as far* and hits the foes the blast missed.', also: {launch: 'The wave also Launches.'}}}),
   ...NIGHT, ...OATH,
 ];
+growFrom(ABILITIES.filter(a => !a.who));
 export const BY_ID = Object.fromEntries(ABILITIES.map(a => [a.id, a]));
 export const RANKS = 5, SLOTS = 6, FIRST = 'piledriver';

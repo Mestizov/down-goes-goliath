@@ -1,6 +1,6 @@
 import {D} from '../data/oathless.js';
 import {KNACK} from '../data/knacks.js';
-import {SIGN} from './words.js';
+import {SIGN, KW} from './words.js';
 // What is active on the player right now: a row of small icons above the health bar. statuses(w) says what to show, hud.js draws it.
 //   id, name, d, col   what it is, its short name, its picture (a path in a 24 by 24 box) and its colour
 //   fill   how much of it is left, or how far along it is, from 0 to 1      num   the number in the corner: seconds, or how many
@@ -9,8 +9,12 @@ const ART = {
   answer: 'M12 0l3 8h8l-6.500 5 2.500 8.500-7-5-7 5 2.500-8.500L1 8h8z', start: 'M3 5l7 7-7 7V5zm9-4l10 11-10 11V1z', stance: 'M12 1l9 5v7c0 5-4 8-9 10-5-2-9-5-9-10V6zm0 5l-4 6h3v6l5-8h-4z',
   heavy: 'M2 22L13 11l-3-3 5-6 7 7-6 5-3-3L4 22z', shield: 'M12 1l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V4z', slow: 'M3 3h7v10l9 3c2 1 3 3 3 5H3zM13 3h8v2h-8zM14 7h7v2h-7z', heal: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z', might: 'M12 1l10 10h-6v12H8V11H2z'};
 const RED = '#ff6b7a', BLUE = '#7cc0ff', WHITE = '#eef2ff', GOLD = '#ffd27a', GREEN = '#8fe3a0', sec = v => v >= 9.5 ? Math.round(v) : Math.max(.1, v).toFixed(1);
+// Talus: up to three stats, the ones he has most of. The chip fills as he fights the way the stat wants, and the number is what counts right now
+function stances(w) {
+  return w.H.attrs.filter(a => w.have[a.id] >= 8).sort((a, b) => w.have[b.id] - w.have[a.id]).slice(0, 3).map(a => { const v = w.ways[a.id]; return {id: a.id, name: a.name, d: SIGN[a.key], col: KW[a.key].col, fill: v, num: Math.round(w.pts(a.id)), wait: v < .5, tip: `${Math.round(w.pts(a.id))} of your ${Math.round(w.have[a.id])} ${a.name} counts right now. ${a.text}`}; });
+}
 export function statuses(w) {
-  const out = [], p = w.p, A = w.aug, N = w.knack, add = o => out.push({fill: 1, num: '', ...o}); if (!w.oath) return out;
+  const out = [], p = w.p, A = w.aug, N = w.knack, add = o => out.push({fill: 1, num: '', ...o}); if (w.ways) return stances(w); if (!w.oath) return out;
   const max = w.jawsMax(), wait = A.starving ? D.hungryFast : D.hungry, full = p.guards >= max, soon = Math.max(0, w.hunger);
   add({id: 'devour', name: 'Devour', d: SIGN.devour, col: RED, fill: full ? 1 : p.guards ? 1 : 1 - soon / wait, num: p.guards ? max > 1 ? 'x' + p.guards : '' : Math.ceil(soon), wait: !p.guards,
     tip: p.guards ? `The sword will eat the next ${p.guards > 1 ? p.guards + ' hits' : 'hit'} on you.` : `The sword can Devour again in ${Math.ceil(soon)} seconds. Every foe you kill while you Rush makes it sooner.`});

@@ -6,7 +6,7 @@ import fs from 'node:fs'; import os from 'node:os'; import {fork} from 'node:chi
 import {World} from '../src/sim/world.js'; import {startLog} from '../src/sim/log.js'; import {steer, pick} from '../test/bot.mjs'; import {rng} from '../src/sim/rng.js';
 const REACT = 15;          // steps before he notices something: four looks a second, about a person
 function run({seed, who, hard}) {
-  const w = new World({seed, hard}), st = {}, rnd = rng(seed + 5e5); startLog(w); let mx = 0, my = 0, n = 0;
+  const w = new World({seed, hard, lean: true}), st = {}, rnd = rng(seed + 5e5); startLog(w); let mx = 0, my = 0, n = 0;
   while (!w.over && w.t < 1150) { while (w.choice) who === 'blind' ? w.choose(rnd.int(w.choice.options.length)) : pick(w, {aim: true}); if (n++ % REACT === 0) [mx, my] = steer(w, st); w.step(1 / 60, mx, my); w.fx.length = 0; } return {who, ...w.runlog.report()};
 }
 const mid = l => { const s = l.filter(x => x != null).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; }, mean = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0, pc = x => Math.round(x * 100) + '%', clock = s => s == null ? 'never' : Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');

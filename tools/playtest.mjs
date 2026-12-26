@@ -19,7 +19,7 @@ const digest = r => {
 };
 async function play({root, seed, who, hard}) {
   const at = f => import(pathToFileURL(path.join(root, f)).href), {World} = await at('src/sim/world.js'), {steer, pick} = await at('test/bot.mjs'), {rng} = await at('src/sim/rng.js');
-  const w = new World({seed, hard}), st = {}, rnd = rng(seed + 5e5), h = [], levels = []; let mx = 0, my = 0, n = 0, full = 0;
+  const w = new World({seed, hard, lean: true}), st = {}, rnd = rng(seed + 5e5), h = [], levels = []; let mx = 0, my = 0, n = 0, full = 0;
   while (!w.over && w.t < END) {
     while (w.choice) who === 'blind' ? w.choose(rnd.int(w.choice.options.length)) : pick(w, {aim: true});
     if (n++ % LOOK === 0) [mx, my] = steer(w, st); w.step(1 / 60, mx, my); w.fx.length = 0;
