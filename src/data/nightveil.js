@@ -74,7 +74,7 @@ export const ABILITIES = [
     base: {cd: 1, dmg: 13, n: 1, pierce: 2, speed: 430, range: 400},
     r2: ['+1 Knife', {n: '+1'}], r4: ['+1 Knife, +60% damage', {n: '+1', dmg: 1.6}], r5: ['Knives pierce every foe', {pierce: '+99'}],
     a: {id: 'bothways', name: 'Eyes Behind', text: '*Also throws the same Knives behind you.*'},
-    b: {id: 'heartseeker', name: 'Heartseeker', scale: {best: 1}, text: 'Throws Razor Knife\'s Knives at the highest-HP foe in range instead of the nearest foe. *Razor Knife\'s damage grows from your highest power* instead of from Knife power. Your highest power is the one with the most points.'}}),
+    b: {id: 'heartseeker', name: 'Heartseeker', scale: {best: 1}, text: 'Throws Razor Knife\'s Knives at the highest-HP foe in range instead of the nearest foe. *Razor Knife\'s damage grows from your highest power* instead of from Knife power. Your highest power is the one with the most points. Each Knife deals 25% more damage to every next foe it goes through.'}}),
   A('batblade', 'Bat-Blade', 'knife', 'blade', 'out and back', {scale: {knife: 1}, vs: 'Cross', first: true, makes: ['knife'],
     text: 'Throws a big boomerang blade at the nearest foe. The blade pierces every foe on the way out and again on the way back. It counts as a Knife.',
     base: {cd: 3, dmg: 22, r: 26, n: 1, range: 270, hang: 0},

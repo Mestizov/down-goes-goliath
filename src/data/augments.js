@@ -116,7 +116,7 @@ export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30];          // Nightveil's
 //          read on 24 December 2026). Weapons there are mostly 50 to 100 as well, so a stat and a weapon turn up about equally often.
 export const BODY = [
   {id: 'might', name: 'Heavier Hands', text: 'You deal 8% more damage', max: 8, rarity: 100}, {id: 'reach', name: 'Longer Reach', text: 'Your AoE is 6% bigger', max: 5, rarity: 100},
-  {id: 'tempo', name: 'Quicker Hands', text: 'Your abilities are ready 5% sooner', max: 5, rarity: 50}, {id: 'health', name: 'More of Him', text: '+20 max HP, and heals 20 HP now', max: 6, rarity: 90},
+  {id: 'tempo', name: 'Quicker Hands', text: 'Your abilities are ready 5% sooner', max: 5, rarity: 50}, {id: 'health', name: 'More of Him', text: '+20 max HP, and heals 20 HP', max: 6, rarity: 90},
   {id: 'armor', name: 'Wrapped Arms', text: 'Every hit on you deals 1.5 less damage', max: 4, rarity: 100}, {id: 'speed', name: 'Lighter Feet', text: 'You walk 6% faster', max: 4, rarity: 50},
   {id: 'magnet', name: 'Long Coat', text: 'You pick up XP from 30% further away', max: 4, rarity: 100}, {id: 'mend', name: 'Second Breath', text: 'You heal 0.4 HP a second', max: 5, rarity: 90},
 ];
