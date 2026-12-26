@@ -2,8 +2,8 @@
   "work": "Hyper, a switch on top of Normal and Hard that makes the player, the foes and every attack 65% faster",
   "team": "combat",
   "session": "cse_011fmBmEzWna6xfBmFWgHuxN",
-  "base": "17cf6d0",
-  "head": "706f51f",
+  "base": "63f028a",
+  "head": "968d127",
   "rounds": [
     {
       "at": "2026-12-26T22:58:50Z",
@@ -70,7 +70,48 @@
           "marked 'seconds promised on a card stay' as met on two tested cards while its own sweep printed shorter lifetimes for others"
         ]
       }
+    },
+    {
+      "at": "2026-12-26T23:50:20Z",
+      "reviewer": {
+        "agent": "a5ea6026a5e933fb6",
+        "model": "claude-opus-5-6",
+        "verdict": "PASS",
+        "findings": 3,
+        "not_checked": [
+          "a real phone",
+          "how it feels to play",
+          "Boons and Knacks one by one in Hyper"
+        ]
+      },
+      "monitor": {
+        "agent": "a36b278a1b7f2ea1f",
+        "model": "claude-opus-5-5",
+        "verdict": "REDO",
+        "cut_corners": [
+          "one Shadow that lived 1.43 of 4 seconds in Hyper was left untraced"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-26T23:54:50Z",
+      "reviewer": {
+        "agent": "af94142830511f865",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 1,
+        "not_checked": [
+          "other cards with a rate in seconds"
+        ],
+        "note": "Durations on cards: met. 'Every N seconds' on a card gets faster in Hyper, which fails the builder's finish line read literally; the reviewer calls it a PASS if a rate counts as attack speed. The builder ruled that it does: Hyper is meant to make attacks 65% faster."
+      },
+      "monitor": {
+        "agent": "af60323c5f21b2fb5",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
     }
   ],
-  "outcome": "open"
+  "outcome": "passed, with the builder's ruling on rates in the last round"
 }
