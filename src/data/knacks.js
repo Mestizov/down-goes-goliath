@@ -60,4 +60,13 @@ export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abi
   same('kickthem', {text: 'You deal {v}% more damage to foes below 30% HP.'}), same('notdone', {text: 'You deal {v}% more damage while you are below half HP.'}),
   same('thickofit', {text: 'You deal {v}% more damage for each foe near you, up to 10 foes.'}), same('grudge', {name: 'Old Scores'}),          // Grudge is what one side of Death Mark is called
   ...['trophies', 'elbowroom', 'bigeater', 'goodwork', 'breather', 'oneround', 'quickstudy', 'goodeye'].map(id => same(id)), ...OWN];
-export const KNACK = Object.fromEntries([...KNACKS, ...OWN].map(k => [k.id, k]));
+// Oathless's: the shared ones, the three about a kind of ability, and one for each power. Left out because it is always the same: Jack of All Trades
+const OWN2 = [
+  N('firmgrip', 'Firm Grip', 'Your Cuts deal {v}% more damage.', [10, 15, 23, 38], {key: 'cut'}),
+  N('indigestion', 'Indigestion', 'Bites, and what the sword lets out after a Devour, deal {v}% more damage.', [20, 30, 45, 75], {key: 'devour'}),
+  N('fullspeed', 'Full Speed', 'You deal {v}% more damage while you Rush.', [10, 15, 23, 38], {key: 'rush'}),
+];
+const nights = id => NIGHT_KNACKS.find(k => k.id === id);
+export const OATH_KNACKS = [...['underdog', 'onetrack', 'kickthem', 'notdone', 'thickofit', 'grudge', 'steadyhand', 'homework', 'sharpcorners', 'streetlight'].map(nights), same('impression', {text: 'You deal {v}% more damage to foes at full HP.'}),
+  ...['trophies', 'elbowroom', 'bigeater', 'goodwork', 'breather', 'oneround', 'quickstudy', 'goodeye'].map(id => same(id)), ...OWN2];
+export const KNACK = Object.fromEntries([...KNACKS, ...OWN, ...OWN2].map(k => [k.id, k]));

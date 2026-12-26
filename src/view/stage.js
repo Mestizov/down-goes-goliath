@@ -1,5 +1,6 @@
 import {SHAPE as K, PAL} from './gl.js';
 import {nightFloor, nightMarks, nightFlying} from './fxnight.js';
+import {oathFloor, oathFlying} from './fxoath.js';
 // Everything both views show besides the floor, the crowd and Talus himself. `r` is whichever view is drawing:
 //   fx(kind, x, y, z, halfW, halfH, turn, t, seed, p0, p1, palette, alpha, p2)   an effect shape
 //   spr(name, x, y, z, size, turn, colour, alpha, mirror, flash, stretch)       a drawn object
@@ -15,7 +16,7 @@ export const LENS = {high: 2.3, pitch: 70, fov: 24, get small() { return Math.sq
 export function frame(a) { const h = LENS.high; let H = 563 * h, W = H * a; if (W < 1100) { W = 1100; H = W / a; } if (W > 1240 * h) { W = 1240 * h; H = W / a; } return [W, H]; }
 
 export function drawFloorFx(r, w, t) {
-  const p = w.p; if (w.night) nightFloor(r, w, t);
+  const p = w.p; if (w.night) nightFloor(r, w, t); else if (w.oath) oathFloor(r, w, t);
   for (const z of w.zones) {
     const k = z.t / z.life; if (!(z.kind === 'grave' || z.kind === 'front' || r.vis(z))) continue;
     if (z.kind === 'live') r.fx(K.live, z.x, z.y, 0, z.r * 1.06, z.r * 1.06, 0, k, z.id * 1.7, 0, 0, PAL.charge, 1, 0);
@@ -53,12 +54,12 @@ export function drawMarks(r, w, t) {
 }
 
 export function drawFlying(r, w, t) {
-  const p = w.p; if (w.night) nightFlying(r, w, t);
+  const p = w.p; if (w.night) nightFlying(r, w, t); else if (w.oath) oathFlying(r, w, t);
   // what an Unleashed ability throws, swings or spins has no blast to edge in gold, so gold light goes under it
   const won = new Set(); for (const ab of w.abilities) if (ab.ult) { won.add(ab.id); const o = !(ab.st.on > 0) ? 0 : ab.id === 'debris' ? ab.s.orbit * 1.6 : ab.id === 'ragdoll' ? ab.st.o : ab.id === 'flywheel' ? ab.s.r : ab.id === 'overdrive' ? 90 : 0; if (o) r.fx(K.light, p.x, p.y, 0, o * 1.45, o * 1.45, 0, 0, 0, 0, 0, PAL.tremor, .42, 0); }
   if (won.size) for (const s of w.shots) if (won.has(s.src) && r.vis(s)) r.fx(K.light, s.x, s.y, 0, s.r * 2.6, s.r * 2.6, 0, 0, 0, 0, 0, PAL.tremor, .6, 0);
   for (const s of w.shots) {
-    if (s.kind === 'knife' || s.kind === 'bat' || !r.vis(s)) continue; const an = Math.atan2(s.vy, s.vx), c = Math.cos(an), q = Math.sin(an);
+    if (s.kind === 'knife' || s.kind === 'bat' || s.kind === 'crescent' || !r.vis(s)) continue; const an = Math.atan2(s.vy, s.vx), c = Math.cos(an), q = Math.sin(an);
     if (s.kind === 'flame') r.fx(K.swipe, s.x - c * s.r, s.y - q * s.r, 26, s.r * 2, s.r * 2, an, .34 + (Math.floor(t * 14) % 2) * .06, s.id, .95, 0, PAL.charge, 1, 0);
     else if (s.kind === 'boulder') { r.shadow(s.x, s.y + 4, s.r, .9); r.spr('boulder', s.x, s.y, s.r, s.r * 2.3, s.x * .02, WHITE, 1, 1, 0, 1); }
     else if (s.kind === 'body') { r.shadow(s.x, s.y + 3, 15, .7); r.fx(K.aura, s.x - c * 24, s.y - q * 24, 24, 17, 36, an - Math.PI / 2, 0, s.id, 0, 0, PAL[s.col || 'tremor'], 1, 1); r.body(s.art, s.size, s.x, s.y, 24, t * 17 * (c < 0 ? -1 : 1)); }
@@ -70,7 +71,7 @@ export function drawFlying(r, w, t) {
     if (ab.id === 'debris' && st.on > 0 && st.a !== undefined) for (let ring = 0; ring < (st.outer ? 2 : 1); ring++) for (let i = 0; i < s.n; i++) { const a = (ring ? -st.a * .8 : st.a) + i / s.n * TAU, o = s.orbit * (ring ? 1.6 : 1), x = p.x + Math.cos(a) * o, y = p.y + Math.sin(a) * o, d = a + (ring ? -1 : 1) * Math.PI / 2; r.shadow(x, y + 3, 13, .55); r.fx(K.aura, x - Math.cos(d) * 14, y - Math.sin(d) * 14, 20, 12, 24, d - Math.PI / 2, 0, i * 3.1 + ring, 0, 0, PAL.charge, 1, 1); r.spr('chunk', x, y, 20 + Math.sin(t * 5 + i) * 3, s.r * 1.9, t * 3.4 + i, WHITE, 1, 1, 0, 1); }
     if (ab.id === 'ragdoll' && st.on > 0 && st.o) st.dolls.forEach((D, i) => { const a = st.a + i / st.dolls.length * TAU, x = p.x + Math.cos(a) * st.o * .86, y = p.y + Math.sin(a) * st.o * .86; r.fx(K.swipe, p.x, p.y, 20, st.o + st.r * .5, st.o + st.r * .5, a - .62, .62, i, .62, 0, PAL.pile, .8, 0); r.shadow(x, y + 3, 16, .7); r.body(D.art, D.size, x, y, 26, 0, a); });
   }
-  if (p.guards > 0 && !p.dead && !w.night) for (let i = 0; i < p.guards; i++) { const a = t * 1.8 + i / p.guards * TAU, back = Math.sin(a) < 0; r.spr('pip', p.x + Math.cos(a) * 44, p.y + Math.sin(a) * 44, 44, back ? 17 : 21, 0, back ? [.7, .7, .78] : WHITE, 1, 1, 0, 1); }
+  if (p.guards > 0 && !p.dead && !w.night && !w.oath) for (let i = 0; i < p.guards; i++) { const a = t * 1.8 + i / p.guards * TAU, back = Math.sin(a) < 0; r.spr('pip', p.x + Math.cos(a) * 44, p.y + Math.sin(a) * 44, 44, back ? 17 : 21, 0, back ? [.7, .7, .78] : WHITE, 1, 1, 0, 1); }
 }
 
 // the light in his fists. `hands`: [x, y, z] each

@@ -16,7 +16,7 @@ uniform vec4 cam;out vec2 u;flat out vec4 A;flat out vec4 B;flat out vec4 C;flat
 void main(){vec2 l=q*2.-1.;vec2 p=l*a0.zw;p=vec2(p.x*a1.x-p.y*a1.y,p.x*a1.y+p.y*a1.x)+a0.xy;gl_Position=vec4((p.x-cam.x)*cam.z,-(p.y-cam.y)*cam.w,0,1);u=l;A=vec4(a1.zw,a2.xy);B=vec4(a2.zw,a3.xy);C=a3;H=a0.zw;}`;
 // A: kind, t, seed, p0 · B: p1, palette, alpha, p2 · H: half size in world units
 export const SFS = `#version 300 es
-precision highp float;in vec2 u;flat in vec4 A;flat in vec4 B;flat in vec4 C;flat in vec2 H;out vec4 o;uniform sampler2D N;uniform vec3 P[60];uniform float time;
+precision highp float;in vec2 u;flat in vec4 A;flat in vec4 B;flat in vec4 C;flat in vec2 H;out vec4 o;uniform sampler2D N;uniform vec3 P[72];uniform float time;
 const float PI=3.14159265;
 vec2 nz(vec2 p){return texture(N,p).rg;}
 float tri(float x){return abs(fract(x)-.5)*2.;}
@@ -110,9 +110,10 @@ void main(){
 export const SHAPE = {slam: 0, swipe: 1, fault: 2, cone: 3, spark: 4, puff: 5, seismic: 6, cracks: 7, swirl: 8, tellRound: 9, tellLine: 10, light: 11, punch: 12, lines: 13, live: 14, wheel: 15, ground: 16, aura: 17, blast: 18, glass: 19, tie: 20, wave: 21, cut: 22, cloud: 23, embers: 24};
 // core, mid, rim, ink: ivory, orange, charcoal and navy are the design sheet's own swatches (section 10)
 export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-export const PAL = {force: 0, crack: 1, charge: 2, launch: 3, tremor: 4, pile: 5, danger: 6, dust: 7, night: 8, slash: 9, shade: 10, det: 11, smoke: 12, steel: 13, eye: 14};          // the last six are Nightveil's: the sheet's coal, plum and lilac, and the yellow of the eyes, which nothing but a Mark and what sets it off may use
+export const PAL = {force: 0, crack: 1, charge: 2, launch: 3, tremor: 4, pile: 5, danger: 6, dust: 7, night: 8, slash: 9, shade: 10, det: 11, smoke: 12, steel: 13, eye: 14, blade: 15, maw: 16, haste: 17};          // the last six are Nightveil's: the sheet's coal, plum and lilac, and the yellow of the eyes, which nothing but a Mark and what sets it off may use. After them Oathless's: the edge of the sword, what is inside it, and speed
 export const PALS = [['#fff3dc', '#ff9a2e', '#c24e00', '#1a1a24'], ['#f6f1ff', '#bda6f2', '#5e4a96', '#1c1830'], ['#ffe07a', '#ff6330', '#b0221c', '#2a0d14'], ['#ffffff', '#93e2ff', '#3a7fb4', '#14202e'], ['#fff6cf', '#ffd257', '#b57d14', '#2a1d0a'], ['#f0f3fa', '#aab5cc', '#59638a', '#1a1a24'], ['#ffdfe8', '#ff3f72', '#8f1446', '#2b0718'], ['#e6dcea', '#a394b3', '#665980', '#231d33'], ['#4b4470', '#2b2f5e', '#1f2046', '#12101c'],
-  ['#ffffff', '#cdb2ff', '#7a5fc0', '#14101f'], ['#a58ad4', '#604e8c', '#2b2240', '#0b0b11'], ['#fffce0', '#f5e25a', '#7a5fc0', '#0b0b11'], ['#75669f', '#4a3f6c', '#2b2240', '#0f0c18'], ['#ffffff', '#dfe3f2', '#8f8bb0', '#14101f'], ['#fffce0', '#f5e25a', '#8a7a1c', '#0b0b11']];
+  ['#ffffff', '#cdb2ff', '#7a5fc0', '#14101f'], ['#a58ad4', '#604e8c', '#2b2240', '#0b0b11'], ['#fffce0', '#f5e25a', '#7a5fc0', '#0b0b11'], ['#75669f', '#4a3f6c', '#2b2240', '#0f0c18'], ['#ffffff', '#dfe3f2', '#8f8bb0', '#14101f'], ['#fffce0', '#f5e25a', '#8a7a1c', '#0b0b11'],
+  ['#ffffff', '#dfe6fb', '#7f8db8', '#10121c'], ['#ffffff', '#e8384a', '#6d1022', '#14060a'], ['#ffffff', '#86c6ff', '#2f62c0', '#0a1024']];
 
 export class GL {
   constructor(canvas) {

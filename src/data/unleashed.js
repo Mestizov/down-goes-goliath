@@ -1,6 +1,7 @@
 import {ABILITIES, BY_ID, RANKS} from './abilities.js';
 import {AUG} from './augments.js';
 import {ULT as NIGHT} from './nightveil.js';
+import {ULT as OATH} from './oathless.js';
 // UNLEASHED: what an ability turns into. This is the game's answer to Vampire Survivors' evolutions, and it follows the same rule:
 //   the ability at its last rank  +  its partner, held  +  a boss's chest   =   a new form that plays differently.
 // The partner is an Augment, and it always brings the second keyword the form needs: either a link between the ability's keyword and that one,
@@ -48,7 +49,7 @@ export const ULT = {
   payback: {link: 'stressfracture', name: 'Last Word', text: '*You hit back all the time, even when nothing hurts you*, and always as hard as at your lowest HP. Each hit applies 2 Cracks.', set: {r: 1.3, cd: .75}},
   kineticburst: {link: 'deadlift', name: 'Critical Mass', text: 'Just before every huge blast, *foes are pulled to you from up to twice as far away*. The blast is 40% wider.', set: {r: 1.4, dmg: 1.3}},
 };
-Object.assign(ULT, NIGHT); for (const a of ABILITIES) a.ult = ULT[a.id];
+Object.assign(ULT, NIGHT, OATH); for (const a of ABILITIES) a.ult = ULT[a.id];
 const LINKS = Object.values(AUG).filter(a => a.kind === 'link'), linksOf = u => u.any ? LINKS.filter(l => l.keys.includes(u.any)) : [AUG[u.link]];
 export const WAKES = {}; for (const [id, u] of Object.entries(ULT)) for (const l of linksOf(u)) (WAKES[l.id] ||= []).push(id);          // which abilities a link unleashes
 // what the form does, in words. `link` only matters for the one that takes any

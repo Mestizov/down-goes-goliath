@@ -2,17 +2,18 @@ import {SHAPE as K, PAL} from './gl.js';
 import {KW} from '../data/keywords.js';
 import {LENS} from './stage.js';
 import {nightEvent} from './fxnight.js';
+import {oathEvent} from './fxoath.js';
 // Turns what the simulation says happened into drawings, for the flat view and the 3D one alike: everything has a real height (z).
 // House rules, from the references: the brightest moment sits in the first quarter of an effect; it dies by breaking up, not by
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
 // when the screen is full, new effects skip their flash and come in thinner.
 const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), CH = 30;          // CH: the height of a fist
-const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det};
+const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste};
 const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
 
 export class FX {
   constructor(r) { this.r = r; this.set = {shake: 1, flash: 1, nums: true}; this.clear(); }
-  clear() { this.ground = []; this.air = []; this.top = []; this.parts = []; this.nums = []; this.props = []; this.wait = []; this.trauma = 0; this.kx = this.ky = 0; this.zoom = 0; this.freeze = 0; this.rest = 0; this.red = 0; this.lum = 0; this.t = 0; this.gilt = 0; this.dark = 0; this.sound = []; }
+  clear() { this.ground = []; this.air = []; this.top = []; this.parts = []; this.nums = []; this.props = []; this.wait = []; this.trauma = 0; this.kx = this.ky = 0; this.zoom = 0; this.freeze = 0; this.rest = 0; this.red = 0; this.lum = 0; this.t = 0; this.gilt = 0; this.dark = 0; this.images = []; this.sound = []; }
   // ── building blocks
   s(layer, kind, x, y, z, hw, hh, o) { const L = this[layer]; if (L.length > (layer === 'ground' ? 150 : 130)) { if (o.minor) return null; L.splice(0, 8); } let a = o.alpha ?? 1, t0 = o.t0 || 0; const area = hw * hh * 3 / (1000 * 563); if (layer !== 'ground' && !o.key) { if (this.lum > .32) { a *= .62; t0 = Math.max(t0, .2); } if (this.lum > .7 && o.minor) return null; this.lum += area * a; } const e = {kind, x, y, z, hw, hh, rot: o.rot || 0, t: t0 * o.life, life: o.life, seed: o.seed ?? R() * 40, p0: o.p0 || 0, p1: o.p1 || 0, p2: o.p2 || 0, pal: o.pal ?? 0, alpha: a, follow: o.follow || null, grow: o.grow || 0, rev: !!o.rev}; L.push(e); return e; }
   after(d, fn) { this.wait.push({t: this.t + d, fn}); }
@@ -43,7 +44,7 @@ export class FX {
   // ── one event from the simulation
   event(e, w) {
     const p = w.p, pal = kwPal[e.kw] ?? PAL.force, S = this.sound, lv = w.force >= 100 ? 2 : w.force >= 45 ? 1 : 0;
-    if (e.ult && e.r && !e.small) this.gild(e); if (w.night && nightEvent(this, e, w)) return;
+    if (e.ult && e.r && !e.small) this.gild(e); if (w.night ? nightEvent(this, e, w) : w.oath && oathEvent(this, e, w)) return;
     switch (e.k) {
       case 'num': return this.number(e);
       // his fists

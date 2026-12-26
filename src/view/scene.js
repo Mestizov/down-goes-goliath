@@ -11,12 +11,12 @@ export class Scene {
     const [gear, tal, b, e, foes, fists, ghost, tm, fm] = await Promise.all([img(base + 'night-gear.webp'), img(base + 'talus.webp'), img(base + 'talus-buildup.webp'), img(base + 'talus-encore.webp'), img(base + 'foes.webp'), img(base + 'fists.webp'), img(base + 'ghostfist.webp'), fetch(base + 'talus.json').then(r => r.json()), fetch(base + 'foes.json').then(r => r.json())]);
     this.gl = new GL(this.canvas); this.tm = tm; this.fm = fm; const g = this.gl; this.skins = {talus: g.texture(0, tal)}; g.texture(1, b); g.texture(2, e); g.texture(3, foes); const at = makeAtlas(fists, ghost, gear); g.texture(4, at.canvas); g.texture(5, makeGround(), {repeat: true}); this.S = at.S; this.fxs = new FX(this);
     this.tw = tm.cols * tm.cell; this.th = tm.rows * tm.cell; this.gh = tm.grows * tm.cell; this.U = .64;            // world units per sprite pixel: he stands about 108 tall
-    this.who = this.want = 'talus'; this.night = async () => { const [s, m] = await Promise.all([img(base + 'nightveil.webp'), fetch(base + 'nightveil.json').then(r => r.json())]); this.nm = m; this.skins.nightveil = g.texture(0, s); g.use(0, this.skins[this.who]); this.wear(this.want); };
+    this.who = this.want = 'talus'; this.sheets = {}; this.fetch = async id => { const [s, m] = await Promise.all([img(base + id + '.webp'), fetch(base + id + '.json').then(r => r.json())]); this.sheets[id] = m; this.skins[id] = g.texture(0, s); g.use(0, this.skins[this.who]); this.wear(this.want); };
   }
-  // who is being played. Nightveil's drawings are fetched the first time they are needed
-  wear(id = 'talus') { this.want = id; if (!this.skins[id]) { this.coming ||= this.night().catch(e => { this.coming = null; throw e; }); return this.coming; } if (this.who === id) return; this.who = id; this.gl.use(0, this.skins[id]); this.trail.length = 0; this.fists = null; }
+  // who is being played. The others' drawings are fetched the first time they are needed
+  wear(id = 'talus') { this.want = id; if (!this.skins[id]) { this.coming ||= {}; return this.coming[id] ||= this.fetch(id).catch(e => { this.coming[id] = null; throw e; }); } if (this.who === id) return; this.who = id; this.nm = this.sheets[id]; this.gl.use(0, this.skins[id]); this.trail.length = 0; this.fists = null; }
 
-  // Nightveil is one drawing at a time, legs and cloak together (tools/sheet/night-bake.html)
+  // Nightveil and Oathless are one drawing at a time, legs and cloak together (tools/sheet/night-bake.html)
   poseNight(w) {
     const p = w.p, m = this.nm.clips, a = p.anim, held = (c, k) => { if (!c.hold) return Math.floor(k * c.n) % c.n; let s = 0; for (let i = 0; i < c.n; i++) { s += c.hold[i]; if (k < s) return i; } return c.n - 1; };
     if (p.dead) { this.deadT ??= this.t; return m.dead.at + held(m.dead, Math.min(.999, (this.t - this.deadT) / .9)); } if (w.abilities.some(q => q.id === 'bladehalo' && q.st.on > 0 && (!q.ult || w.t % 2 < .4))) return m.spin.at + Math.floor(w.t * 22) % 4;
@@ -64,7 +64,7 @@ export class Scene {
 
   tick(w, dt) { this.t += dt; for (const e of w.fx) this.fxs.event(e, w); w.fx.length = 0; this.fxs.update(dt); }
   draw(w, dt = 1 / 60) {
-    const nv = w.night && this.nm && this.who === 'nightveil';
+    const nv = this.nm && this.who === (w.night ? 'nightveil' : w.oath ? 'oathless' : '');
     const g = this.gl, fx = this.fxs, p = w.p, t = this.t;
     // camera: leans a little ahead of his run
     const lead = .16, tx = p.x + p.vx * lead, ty = p.y - 18 + p.vy * lead; if (Math.hypot(tx - this.cx, ty - this.cy) > 500) { this.cx = tx; this.cy = ty; } const e = 1 - Math.exp(-dt * 7); this.cx += (tx - this.cx) * e; this.cy += (ty - this.cy) * e; const [sx, sy] = fx.camera(), cx = this.cx + sx, cy = this.cy + sy, Z = 1 + fx.zoom, VW = this.VW / Z, VH = this.VH / Z; w.vw = this.VW; w.vh = this.VH;
@@ -76,9 +76,9 @@ export class Scene {
     stage.drawPickups(this, w, t); for (const f of w.foes) if (!f.held && this.vis(f)) this.shadow(f.x, f.y + 2, f.r * (f.final ? 1.15 : 1) * (f.z > 0 ? Math.max(.55, 1 - f.z / 160) : 1), f.z > 0 ? .5 : .75); this.shadow(p.x, p.y + 1, 25 * (q.z ? .7 : 1), .85); g.flushShapes(); g.flushSprites();
 
     // ── standing things, back to front
-    const list = []; for (const f of w.foes) if (!f.held && this.vis(f)) list.push(f); for (const l of w.lamps) if (this.vis(l)) list.push(l); for (const z of w.zones) if (z.kind === 'slabup') list.push(z); list.push(p); if (nv) for (const s of w.shades) if (this.vis(s)) list.push(s); list.sort((m, n) => m.y - n.y); let lit = 0; const force = Math.min(1, w.force / 100);
+    const list = []; for (const f of w.foes) if (!f.held && this.vis(f)) list.push(f); for (const l of w.lamps) if (this.vis(l)) list.push(l); for (const z of w.zones) if (z.kind === 'slabup') list.push(z); list.push(p); if (nv && w.night) for (const s of w.shades) if (this.vis(s)) list.push(s); list.sort((m, n) => m.y - n.y); let lit = 0; const force = Math.min(1, w.force / 100);
     // his after-image: only while he is in the air
-    if (nv) { const i = this.poseNight(w), on = p.anim && p.anim.name === 'step' && w.t < p.anim.t + p.anim.dur; this.trailK -= dt; if (on && this.trailK <= 0) { this.trailK = .035; this.trail.push({i, x: p.x, y: p.y, side: this.face, t: 0}); } let n = 0; for (const s of this.trail) { s.t += dt; if (s.t < .28) { this.trail[n++] = s; const v = 1 - s.t / .28; this.cellNight(s.i, s.x, s.y, s.side, [.5 * v, .36 * v, .95 * v], v * .8, 0); } } this.trail.length = n; } else {
+    if (nv) { const i = this.poseNight(w), quick = w.oath && p.moving && w.rushing(), on = p.anim && (p.anim.name === 'step' || p.anim.name === 'dash') && w.t < p.anim.t + p.anim.dur; this.trailK -= dt; if ((on || quick) && this.trailK <= 0) { this.trailK = on ? .035 : .09; this.trail.push({i, x: p.x, y: p.y, side: this.face, t: 0}); } let n = 0; for (const s of this.trail) { s.t += dt; if (s.t < .28) { this.trail[n++] = s; const v = 1 - s.t / .28; this.cellNight(s.i, s.x, s.y, s.side, w.oath ? [.3 * v, .6 * v, 1.1 * v] : [.5 * v, .36 * v, .95 * v], v * .8, 0); } } this.trail.length = n; } else {
     this.trailK -= dt; if (p.air > 0 && this.trailK <= 0) { this.trailK = .035; this.trail.push({q, x: p.x, y: p.y, side: this.face, t: 0}); } { let n = 0; for (const s of this.trail) { s.t += dt; if (s.t < .2) this.trail[n++] = s; } this.trail.length = n; } for (const s of this.trail) { const v = .42 * (1 - s.t / .2); this.drawTalus(s.q, s.x, s.y, s.side, [v, v * .55, v * .12], 0, -1); } }
     for (const o of list) {
       if (o === p) { const wink = p.inv > 0 && !p.dead && fx.red > .02 && Math.floor(t * 18) % 2; if (nv) { this.cellNight(this.poseNight(w), p.x, p.y, this.face, [1.25, 1.25, 1.3], 1, wink ? .7 : 0); continue; } this.drawTalus(q, p.x, p.y, this.face, WHITE, 1, wink ? .7 : 0, w.force >= 100 ? .93 + .07 * Math.sin(t * 16) : force * .9); continue; }

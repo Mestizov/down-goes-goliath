@@ -1,0 +1,167 @@
+import {TYPES} from './nightveil.js';
+// OATHLESS, the third character: a masterless samurai with one hungry sword. An original character. The idea of a single enchanted sword whose three powers belong
+// together comes from Enten, Chihiro Rokuhira's sword in the manga Kagurabachi: it cuts from afar, takes in attacks and gives them back, and strengthens the body.
+// The wolf in this one, the names, the look and the loop below are the game's own.
+//
+// One kit, there from the first second (heroes.js, `innate`):
+//   Cut      sword attacks. They finish what is nearly dead
+//   Devour   the sword eats the next hit on you. The next Cut attack lets it out again: a huge slash
+//   Rush     letting it out makes you Rush: faster feet, faster hands. Kills while you Rush make the sword hungry again sooner, and round it goes
+// Nothing in a run is about finding a keyword. The question is which part of the loop to feed.
+// It is the same game underneath: six slots, ranks 1 to 5, a choice of two at rank 3, and rank 5 + a link Art + a boss's chest = Unleashed.
+// This file is plain data. The other data files fold it in, heroes.js says who owns what, and sim/oath.js makes it happen.
+
+const CUT = 'A sword attack. It kills foes it leaves below 15% HP. Bosses below 15% HP take double damage from it instead.';
+const DEVOUR = 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack lets it out as a huge extra slash. The sword is ready to Devour again after 15 seconds.';
+const RUSH = 'For 4 seconds you walk 25% faster and your cooldowns run 40% faster. You Rush each time the sword lets out a hit.';
+const same = (words, t) => Object.fromEntries(words.split(' ').map(w => [w, t]));
+export const KW = {
+  cut: {name: 'Cut', short: CUT, col: '#eef2ff', rgb: [.93, .95, 1], pay: 'Finishing Cut', terms: same('Cut Cuts', CUT), rule: 'Sword attacks. A Cut kills foes it leaves below 15% HP. Bosses below 15% HP take double damage from Cuts instead.'},
+  devour: {name: 'Devour', short: DEVOUR, col: '#ff6b7a', rgb: [1, .42, .48], pay: 'Let out', terms: same('Devour Devours Devoured Devouring', DEVOUR), rule: 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack lets it out as a huge extra slash, and you Rush. The sword is ready to Devour again after 15 seconds. It can only hold one Devour ready at a time.'},
+  rush: {name: 'Rush', short: RUSH, col: '#7cc0ff', rgb: [.49, .75, 1], pay: 'Rush', terms: same('Rush Rushes Rushing', RUSH), rule: 'You Rush for 4 seconds each time the sword lets out a hit. While you Rush, you walk 25% faster and your cooldowns run 40% faster. Every foe you kill while you Rush makes the next Devour ready 0.4 seconds sooner.'},
+};
+export const RESONANCE = {
+  cut: {2: 'Cuts kill foes left below 20% HP instead of 15%.', 3: 'Your Cuts have 25% more range.'},
+  devour: {2: 'The sword can hold 2 Devours ready.', 3: 'What the sword lets out deals 50% more damage.'},
+  rush: {2: 'You Rush for 6 seconds instead of 4.', 3: 'You deal 20% more damage while you Rush.'},
+};
+export {TYPES};
+
+// Tuning
+export const D = {
+  line: .15, lineTwo: .05, lineMore: .1, bossLine: 2, wide: 1.25, reach: 1.2,
+  hungry: 15, hungryFast: 6, soon: .4, soonMore: .8, held: 3, outLen: 330, outW: 150, outMul: .5, outThree: 1.5, outBig: 1.5, outWeak: .6, outAgain: .6,
+  rushFor: 4, rushTwo: 2, rushLong: 2, rushMost: 12, walk: 1.25, fast: 1.4, fastAlways: 1.2, rushDmg: 1.2, paws: 1.2, runOver: 2.2,
+  answer: 3, answerMul: 2, twin: .5, party: 4, packed: 3, start: 3, scraps: 2, mercy: 1, fur: .5, meal: 8, wolfRange: 460,
+  heavy: 1.75, low: 1.4, lowFor: 2, three: 1.2, ronin: 1.4, roninHp: .65, bare: 1.9, foot: 1.6,
+};
+
+// Oathless on Normal and on Hard. The names are explained at STREET in sim/world.js. On Hard the same rules hold, and foes have `hp` times the health and hit `hit` times as hard
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.4, late: 3.7, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.2};
+export const HARD = {hp: 1.3, hit: 1.25};
+
+const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
+export const ABILITIES = [
+  // ───────────── CUT
+  A('firstcut', 'First Cut', 'cut', 'blade', 'wide arc', {text: 'Cuts every foe in an arc toward the nearest foe.',
+    base: {cd: 1.25, dmg: 10, r: 128, arc: 2.2, back: 0},
+    r2: ['20% further, +30% damage', {r: 1.2, dmg: 1.3}], r4: ['+60% damage', {dmg: 1.6}], r5: ['*Also Cuts behind you*', {back: '+1'}],
+    a: {id: 'twostrokes', name: 'Two Strokes', text: '*Cuts a second time* in the same direction for 70% damage.'},
+    b: {id: 'straightthrough', name: 'Straight Through', text: '*Cuts in a straight line twice as long* instead of an arc. The nearest foe in the line takes double damage.'}}),
+  A('flyingcut', 'Flying Cut', 'cut', 'blade', 'a flying slash', {text: 'Sends a Cut flying at the nearest foe. *It goes through every foe in its path.*',
+    base: {cd: 2.6, dmg: 15, r: 38, n: 1, speed: 400, range: 440},
+    r2: ['25% wider, +25% damage', {r: 1.25, dmg: 1.25}], r4: ['+1 slash, +40% damage', {n: '+1', dmg: 1.4}], r5: ['+1 slash', {n: '+1'}],
+    a: {id: 'widening', name: 'Widening', text: '*The slash grows as it flies*, up to twice its width.'},
+    b: {id: 'bothsides', name: 'Both Sides', text: '*Also sends the same slashes behind you.*'}}),
+  A('onestroke', 'One Stroke', 'cut', 'blade', 'the highest-HP foe', {text: 'Cuts the highest-HP foe in range for heavy damage.',
+    base: {cd: 3.4, dmg: 62, range: 330, n: 1, r: 70},
+    r2: ['+50% damage', {dmg: 1.5}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Also Cuts the foe with the next highest HP*', {n: '+1'}],
+    a: {id: 'andthenext', name: 'And the Next', text: '*When it kills its target, it Cuts another foe at once*, up to 4 more times.'},
+    b: {id: 'widestroke', name: 'Wide Stroke', text: '*Also Cuts every foe around the target* for 50% damage.'}}),
+  A('thousandcuts', 'Cuts From Nowhere', 'cut', 'trap', 'random foes near you', {text: 'Cuts {n} random foes near you.',
+    base: {cd: 1.9, dmg: 17, n: 5, r: 250},
+    r2: ['+2 foes', {n: '+2'}], r4: ['+3 foes, +60% damage', {n: '+3', dmg: 1.6}], r5: ['+4 foes', {n: '+4'}],
+    a: {id: 'everylast', name: 'Every Last One', text: '*When there are fewer foes than Cuts, the rest hit the same foes again.*'},
+    b: {id: 'openair', name: 'Cross Cut', text: '*Each one also Cuts every foe around its target* for 60% damage.'}}),
+  // ───────────── DEVOUR
+  A('openjaws', 'Open Jaws', 'devour', 'cover', 'blocks a hit', {text: '*Readies a Devour.* When the sword Devours a hit, it also bites every foe around you for {dmg} damage.',
+    base: {cd: 6, dmg: 34, r: 140},
+    r2: ['+50% damage', {dmg: 1.5}], r4: ['Twice the damage', {dmg: 2}], r5: ['Ready again 2 seconds sooner', {cd: '-2'}],
+    a: {id: 'bitetwice', name: 'Bite Twice', text: '*It bites a second time* half a second later.'},
+    b: {id: 'lickwounds', name: 'Lick Your Wounds', text: '*You heal 6 HP every time the sword Devours a hit.*'}}),
+  A('giveitback', 'Give It Back', 'devour', 'blade', 'heavy swing', {text: 'A heavy swing that hits every foe in a wide arc. *It deals 60% more damage for each hit the sword Devoured since the last swing*, up to 3.',
+    base: {cd: 4.2, dmg: 24, r: 158, arc: 3},
+    r2: ['20% further, +30% damage', {r: 1.2, dmg: 1.3}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Hits all around you*', {arc: '+4'}],
+    a: {id: 'backatyou', name: 'Back at You', text: '*Knocks foes back and stuns them* for 1 second. Doesn\'t stun bosses.'},
+    b: {id: 'withinterest', name: 'With Interest', text: '*Each Devoured hit counts twice* for its bonus, up to 6.'}}),
+  A('comecloser', 'Come Closer', 'devour', 'cover', 'pulls foes in', {text: '*Pulls every foe near you toward you*, deals damage and readies a Devour.',
+    base: {cd: 7, dmg: 24, r: 215},
+    r2: ['20% wider, +35% damage', {r: 1.2, dmg: 1.35}], r4: ['Twice the damage', {dmg: 2}], r5: ['Ready again 1.5 seconds sooner', {cd: '-1.5'}],
+    a: {id: 'stareddown', name: 'Stared Down', text: '*Foes it pulls deal half damage to you* for 3 seconds. Doesn\'t work on Goliath.'},
+    b: {id: 'springtrap', name: 'Spring Trap', text: '*Half a second later, it bites every foe around you* for twice its damage.'}}),
+  A('wolftrap', 'Wolf Trap', 'devour', 'trap', 'the biggest crowd', {text: 'Opens a pair of jaws in the ground under the biggest crowd for {life} seconds. They bite every foe inside once a second. *Every 6th foe that dies in them readies a Devour.*',
+    base: {cd: 6, dmg: 15, r: 100, life: 4, n: 1},
+    r2: ['20% wider, +30% damage', {r: 1.2, dmg: 1.3}], r4: ['Twice the damage, 1 second longer', {dmg: 2, life: '+1'}], r5: ['Opens two pairs of jaws', {n: '+1'}],
+    a: {id: 'dragdown', name: 'Dragged In', text: '*Each bite pulls foes toward the middle.* Doesn\'t work on bosses.'},
+    b: {id: 'clamped', name: 'Clamped', text: '*Stuns every foe inside* for 1.5 seconds when it opens, bosses for 0.3 seconds.'}}),
+  // ───────────── RUSH
+  A('walkpast', 'Walk Past', 'rush', 'cover', 'dash', {makes: ['rush', 'cut'], text: 'Dashes the way you are walking when foes are close. You are invincible during the dash. *Half a second later, it Cuts every foe you passed.* You Rush for {rush} seconds.',
+    base: {cd: 5, dmg: 28, len: 150, w: 74, rush: 1.5},
+    r2: ['+40% damage, 25% further', {dmg: 1.4, len: 1.25}], r4: ['Twice the damage', {dmg: 2}], r5: ['*You Rush 1.5 seconds longer*', {rush: '+1.5'}],
+    a: {id: 'heldbreath', name: 'Held Breath', text: '*Stuns every foe you pass* for 1.5 seconds, bosses for 0.4 seconds.'},
+    b: {id: 'nofootprints', name: 'No Footprints', text: '*You stay invincible for 1 second* after the dash.'}}),
+  A('loosethepack', 'Loose the Pack', 'rush', 'blade', 'homing wolves', {text: 'Sends out {n} wolves. Each one runs down a foe and bites it for {dmg} damage. *While you Rush, it sends 2 more.*',
+    base: {cd: 3, dmg: 21, n: 3},
+    r2: ['+1 wolf', {n: '+1'}], r4: ['+1 wolf, +60% damage', {n: '+1', dmg: 1.6}], r5: ['+2 wolves', {n: '+2'}],
+    a: {id: 'tasteofblood', name: 'Taste of Blood', text: '*A wolf that kills its foe runs at another one*, up to 3 more times.'},
+    b: {id: 'alpha', name: 'Alpha', text: 'Sends half as many wolves. *They are bigger and hit every foe around their target* for triple damage.'}}),
+  A('afterimage', 'Afterimage', 'rush', 'blade', 'repeats an ability', {text: 'Hits foes near you. *Then your afterimage uses {n} of your other Attack or Trap abilities*, chosen at random, for {share}% damage. While you Rush, it uses 1 more.',
+    base: {cd: 5.5, dmg: 18, r: 135, n: 1, share: 60},
+    r2: ['Your afterimage deals 20% more of their damage', {share: '+20'}], r4: ['*Your afterimage uses 1 more ability*', {n: '+1', dmg: 1.5}], r5: ['Your afterimage deals 40% more of their damage', {share: '+40'}],
+    a: {id: 'beststudent', name: 'Best Side', text: '*Your afterimage always uses your highest-ranked abilities* instead of random ones.'},
+    b: {id: 'threeofyou', name: 'Three of You', text: '*Your afterimage uses 2 more abilities*, but deals 30% less damage.'}}),
+  A('burningsteps', 'Burning Steps', 'rush', 'trap', 'where you walk', {text: 'Leaves fire behind you as you walk. It burns foes around it for {life} seconds. *While you Rush, the fire deals double damage.*',
+    base: {cd: .9, dmg: 8, r: 54, life: 4, n: 1},
+    r2: ['20% wider, +35% damage', {r: 1.2, dmg: 1.35}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Leaves two fires side by side*', {n: '+1'}],
+    a: {id: 'lastflare', name: 'Last Flare', text: '*Each fire also explodes when it goes out*, for 5 times its damage.'},
+    b: {id: 'coldflame', name: 'Cold Flame', text: '*Slows foes around it by 35%.* Bosses are slowed by 15%.'}}),
+];
+
+// Arts: what Augments are to Talus. link joins two of the powers · deep works on one · type on a kind of ability, or on how mixed a build is · change bends the whole build, and costs something
+const link = (id, name, keys, text, o) => ({id, name, who: 'oathless', kind: 'link', keys, text, ...o});
+const deep = (id, name, key, text, o) => ({id, name, who: 'oathless', kind: 'deep', keys: [key], text, ...o});
+const kind = (id, name, types, text, o) => ({id, name, who: 'oathless', kind: 'type', keys: [], types, text, ...o});
+const change = (id, name, keys, text, cost, o) => ({id, name, who: 'oathless', kind: 'change', keys, text, cost, ...o});
+export const FIGHT = {bareblade: 'shortwork', shortwork: 'bareblade', neverstop: 'keeprunning', keeprunning: 'neverstop'};
+export const AUGMENTS = [
+  link('answer', 'The Answer', ['devour', 'cut'], 'After the sword Devours a hit, *your next 3 Cut attacks deal double damage*.'),
+  link('cutbothways', 'Cut Both Ways', ['devour', 'cut'], '*When the sword Devours a hit, it also Cuts every foe around you* for twice First Cut\'s damage.'),
+  link('secondhelping', 'Second Helping', ['devour', 'cut'], '*What the sword lets out comes out twice.* The second slash deals 60% damage.'),
+  link('scraps', 'Scraps', ['cut', 'devour'], 'When a Cut attack kills 3 or more foes, *the next Devour is ready 2 seconds sooner*.'),
+  link('headstart', 'Head Start', ['devour', 'rush'], '*You also Rush the moment the sword Devours a hit*, not only when it lets it out.'),
+  link('thickfur', 'Thick Fur', ['rush', 'devour'], '*You take half damage while you Rush.*'),
+  link('theycome', 'They Come Running', ['devour', 'rush'], '*When the sword Devours a hit, 5 wolves run out.* They bite the foes around you.'),
+  link('stillhungry', 'Still Hungry', ['rush', 'devour'], 'Kills while you Rush make the next Devour ready *0.8 seconds sooner* instead of 0.4.'),
+  link('nomercy', 'No Mercy', ['cut', 'rush'], 'When a Cut attack kills 3 or more foes, *you Rush for 1 second longer*. If you weren\'t Rushing, you Rush for 1 second.'),
+  link('twinshadow', 'Twin Shadow', ['rush', 'cut'], '*While you Rush, every 2nd Cut attack happens again* in the same place, for 50% damage.'),
+  link('huntingparty', 'Hunting Party', ['cut', 'rush'], 'When a Cut kills a foe while you Rush, *a wolf runs out*. At most 4 a second.'),
+  link('runningstart', 'Running Start', ['rush', 'cut'], '*The first Cut attack of every Rush deals triple damage.*'),
+
+  deep('shortwork', 'Short Work', 'cut', 'Cuts kill foes left below {line}% HP.', {sure: true}),
+  deep('heavyhand', 'Heavy Hand', 'cut', 'A Cut that hits only 1 or 2 foes deals 75% more damage. Doesn\'t work with Flying Cut or Cuts From Nowhere.'),
+  deep('longreach', 'Long Reach', 'cut', 'Your Cuts have 20% more range.', {sure: true}),
+  deep('twomouths', 'Two Mouths', 'devour', '*The sword can hold 1 more Devour ready.*', {sure: true}),
+  deep('goodmeal', 'Good Meal', 'devour', 'You *heal 8 HP* each time the sword Devours a hit.'),
+  deep('bigbite', 'Big Bite', 'devour', 'What the sword lets out deals 50% more damage and is 30% wider.', {sure: true}),
+  deep('keeprunning', 'Keep Running', 'rush', 'You Rush 2 seconds longer each time.', {sure: true}),
+  deep('heavypaws', 'Heavy Paws', 'rush', 'You deal 20% more damage while you Rush.', {sure: true}),
+  deep('runover', 'Run Them Over', 'rush', '*While you Rush, you hurt every foe you touch* and knock it back.'),
+
+  kind('lowstance', 'Low Stance', ['trap', 'blade'], 'After you use a Trap ability, your Attack abilities deal 40% more damage for 2 seconds.'),
+  kind('threeschools', 'Three Schools', ['blade', 'trap', 'cover'], 'You deal 20% more damage while you have an Attack, a Trap and a Defense ability.', {sure: true}),
+  kind('firstfoot', 'First Foot Forward', [], 'First Cut deals 60% more damage and has 20% more range.', {sure: true}),
+
+  change('bareblade', 'Bare Blade', ['cut'], 'Your Cuts deal 90% more damage.', 'Cuts no longer kill foes left below {line}% HP.', {sure: true}),
+  change('starving', 'Starving', ['devour'], '*The sword is ready to Devour again after 6 seconds* instead of 15.', 'What it lets out deals 40% less damage.', {sure: true}),
+  change('neverstop', 'Never Stop', ['rush'], '*You always Rush.*', 'Rush makes your cooldowns run 20% faster instead of 40%.', {sure: true}),
+  change('ronin', 'Ronin', [], 'You deal 40% more damage.', 'You have 35% less max HP.', {sure: true}),
+];
+// One fixed rarity for each Art: 0 Common, 1 Uncommon, 2 Rare, 3 Legendary. No link Art is Legendary, because an ability needs its own to be Unleashed
+const RARE = ['answer scraps nomercy headstart heavyhand longreach goodmeal lowstance firstfoot', 'cutbothways theycome runningstart huntingparty stillhungry shortwork bigbite keeprunning heavypaws threeschools', 'secondhelping twinshadow thickfur twomouths runover bareblade starving', 'neverstop ronin'];
+RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.id === id).tier = tier; });
+
+// What each ability turns into. First Cut takes any link with Cut in it
+export const ULT = {
+  firstcut: {link: 'answer', any: 'cut', name: 'The Last Cut', text: 'Cuts every foe around you, 50% more often and with 30% more range', by: {devour: 'and every 6th one readies a Devour', rush: 'and Cuts twice each time while you Rush'}, other: 'and the other keyword in the link adds to it: with Devour, every 6th one readies a Devour; with Rush, it Cuts twice each time while you Rush', set: {cd: .667, r: 1.3}},
+  flyingcut: {link: 'twinshadow', name: 'Horizon', text: '*Sends 8 slashes in every direction* that fly 30% further.', set: {range: 1.3, r: 1.15, dmg: 1.2}},
+  onestroke: {link: 'runningstart', name: 'The Duel', text: '*Cuts the 6 highest-HP foes in range*, one after another, with 40% more reach.', set: {n: '+4', range: 1.4, dmg: 1.2}},
+  thousandcuts: {link: 'huntingparty', name: 'Cut to Ribbons', text: '*Never stops.* Cuts 16 random foes near you every second.', set: {dmg: 1.2, r: 1.2}},
+  openjaws: {link: 'headstart', name: 'Bottomless', text: '*The sword can hold 2 more Devours ready*, and this readies 2 at a time. Its bite deals 50% more damage and is 40% wider.', set: {dmg: 1.5, r: 1.4}},
+  giveitback: {link: 'secondhelping', name: 'Paid in Full', text: 'Swings twice. *It always counts as if the sword had just Devoured 3 hits.*', set: {r: 1.25, dmg: 1.2}},
+  comecloser: {link: 'cutbothways', name: 'No Way Past', text: '*Pulls in every foe on screen*, then bites every foe around you 3 times.', set: {r: 1.3, dmg: .8}},
+  wolftrap: {link: 'scraps', name: 'The Ground Is Hungry', text: '*The jaws never close. They crawl to the biggest crowd near you*, bite twice as often and are 40% wider.', set: {r: 1.4, dmg: 1.3}},
+  walkpast: {link: 'nomercy', name: 'Gone Already', text: '*4 afterimages dash too*, each through a different crowd, and Cut every foe they pass.', set: {len: 1.3, w: 1.3, dmg: 1.4}},
+  loosethepack: {link: 'theycome', name: 'The Whole Pack', text: '*A wolf runs out every 0.15 seconds without stopping.*', set: {dmg: 1.3}},
+  afterimage: {link: 'thickfur', name: 'Army of One', text: '*Your afterimage uses all your other Attack and Trap abilities* each time.', set: {n: '+6', dmg: 1.5}},
+  burningsteps: {link: 'stillhungry', name: 'Scorched Earth', text: 'The fires are 40% wider, *last 3 seconds longer* and always deal double damage.', set: {r: 1.4, dmg: 1.2, life: '+3'}},
+};
