@@ -22,7 +22,7 @@ const digest = r => {
 };
 async function play({root, seed, who, hard, hero, set}) {
   const at = f => import(pathToFileURL(path.join(root, f)).href), {World} = await at('src/sim/world.js'), {steer, judge, written} = await at('test/bot.mjs'), {rng} = await at('src/sim/rng.js'), {HEROES} = await at('src/data/heroes.js'); if (set) HEROES[hero].hard = {...HEROES[hero].hard, ...JSON.parse(set)};
-  const w = new World({seed, hard, hero}), st = {}, plan = {...(who === 'stubborn' && written(seed, hero)), few: 2}, look = who === 'expert' ? 6 : LOOK, rnd = rng(seed + 5e5), h = [], levels = []; let mx = 0, my = 0, n = 0, full = 0;
+  const w = new World({seed, hard, hero, lean: true}), st = {way: 'auto'}, plan = {...(who === 'stubborn' && written(seed, hero)), few: 2}, look = who === 'expert' ? 6 : LOOK, rnd = rng(seed + 5e5), h = [], levels = []; let mx = 0, my = 0, n = 0, full = 0;
   while (!w.over && w.t < END) {
     while (w.choice) who === 'blind' || who === 'average' && rnd() < .5 ? w.choose(rnd.int(w.choice.options.length)) : judge(w, plan);
     if (n++ % look === 0) [mx, my] = steer(w, st); w.step(1 / 60, mx, my); w.fx.length = 0;

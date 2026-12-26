@@ -3,8 +3,10 @@ import {AUGMENTS, TALUS_LEVELS, BODY} from './augments.js';
 import {STREET as NIGHT_STREET} from './nightveil.js';
 import {STREET as OATH_STREET} from './oathless.js';
 import {ULT} from './unleashed.js';
+import {ATTRS} from './ways.js';
+import {attrStats} from './attrs.js';
 import {KW} from './keywords.js';
-import {DEAL, HARD_DEAL, KNACKS, NIGHT_KNACKS, OATH_KNACKS} from './knacks.js';
+import {DEAL, TALUS_DEAL, HARD_DEAL, KNACKS, NIGHT_KNACKS, OATH_KNACKS} from './knacks.js';
 // Who there is to play. Ids (of abilities, boons and keywords) are never shared between two characters, so the tables in this folder
 // hold everybody's, and this says whose is whose.
 //   keywords   how many different ones a run may hold      opening   how many abilities before the rest of the deck opens up
@@ -21,12 +23,12 @@ const own = who => {
 };
 // On Hard: how many times the health foes have (hp) and how many times as hard they hit (hit), what changes in their `street`, and what changes in the cards (deal). Everything else is as on Normal, and Goliath's share is in world.js (GIANT)
 export const HARD = {
-  talus: {hp: 1.25, hit: 1.3, street: {late: 4, end: 4}, deal: HARD_DEAL},
+  talus: {hp: 1.25, hit: 1.4, street: {late: 4.8}, deal: HARD_DEAL},
   nightveil: {hp: 1.3, hit: 1.25},
   oathless: {hp: 1.3, hit: 1.25, street: {late: 11, end: 5}},
 };
 export const HEROES = {
-  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: BODY, hard: HARD.talus, deal: DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
+  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: [...attrStats(ATTRS).map((b, i) => ({...b, name: ATTRS[i].card})), ...BODY.filter(b => b.id !== 'might')], attrs: ATTRS, hard: HARD.talus, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
     line: 'Fifteen minutes, thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',
