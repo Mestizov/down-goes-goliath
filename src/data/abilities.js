@@ -89,9 +89,9 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
     a: {id: 'wildfire', name: 'Half Measures', text: '*Foes that survive their Overload keep half their Charge* instead of losing all of it.'},
     b: {id: 'crucible', name: 'Pressure Crack', text: '*Foes it Overloads get 1 Crack for every 2 Charge they had.*', makes: ['crack']}}),
   A('debris', 'Debris Field', 'charge', 'melee phys', 'orbit', {vs: 'King Bible', first: true, makes: ['charge'], uses: ['charge'],
-    text: '{n} glowing chunks of street orbit you for {dur} seconds. Each hit deals damage and applies 1 Charge. Foes that already have 6 or more Charge Overload instead.',
-    base: {cd: 3, dur: 4, n: 2, dmg: 15, orbit: 94, spin: 2, r: 27},
-    r2: ['+1 chunk', {n: '+1'}], r4: ['+1 chunk, twice the damage', {n: '+1', dmg: 2}], r5: ['*The chunks never stop orbiting you*', {}],
+    text: '{n} glowing chunks of street orbit you for {dur} seconds. Each hit deals damage and applies 2 Charge. Foes that already have 6 or more Charge Overload instead.',
+    base: {cd: 3, dur: 4, n: 2, dmg: 15, orbit: 94, spin: 2, r: 34},
+    r2: ['+1 chunk', {n: '+1'}], r4: ['+1 chunk, twice the damage, orbits 50% further out', {n: '+1', dmg: 2, orbit: 1.5}], r5: ['*The chunks never stop orbiting you*', {}],
     a: {id: 'outerring', name: 'Outer Ring', text: '*A second, wider ring of chunks orbits you* in the other direction.'},
     b: {id: 'letfly', name: 'Let Fly', text: 'Every 4 seconds, *the chunks also fly outward*. They Overload burning foes and apply 3 Charge to the others.', also: {force: 'They also fly outward when you Burst.'}}}),
 
