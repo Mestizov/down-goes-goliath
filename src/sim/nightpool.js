@@ -135,7 +135,7 @@ export function installPool(W) {
   };
   P.rolling = function () { if (this.t - this.rollT > 5) this.roll = 0; return 1 + .1 * this.roll; };
   P.wentOff = function (ab, k, s, blade) {
-    const A = this.aug, type = ab.def.type; ab.idleT = 0; if (blade && this.alibi) { this.alibi = null; this.fire('alibi'); } if (ab.id === 'fade') this.calmFor = 0; if (type === 'cover' && A.alibi) this.alibi = ab; 
+    if (this.nowIn) return; const A = this.aug, type = ab.def.type; ab.idleT = 0; if (blade && this.alibi) { this.alibi = null; this.fire('alibi'); } if (ab.id === 'fade') this.calmFor = 0; if (type === 'cover' && A.alibi) this.alibi = ab; 
     if (this.everyThird(ab)) this.later(.5, () => { if (this.abilities.includes(ab)) k.cast(this, ab, s); });
   };
   // Two Jobs at Once
@@ -216,17 +216,18 @@ export function installPool(W) {
   // the ones that never stop: they count as used every 3 seconds
   P.steadyOn = function (ab) { return ab.id === 'badfeeling' || ab.ult && ['whatgoesup', 'redstring', 'bladehalo'].includes(ab.id); };
   // an ability goes off outside its own turn, from you or from somebody else. When a card set it off by itself (a hit, eight kills, a Veil) that is one more use, and `also` counts it.
+  // `casts` stays as it was: only what goes off in its own turn moves it, and Set-Up, Exit Strategy and I Was Never There go by that
   // The second of two (Once More, Two Jobs, a Shadow's) is not: those would set each other off without end
   P.goNow = function (ab, mul = 1, at = null) {
-    if (this.nowIn || !ab) return false; const real = this.p, k = NK2.kit[ab.id], s = {...ab.s}, ult = ab.ult, cd = ab.cd, st = ab.st; for (const x of ['dmg', 'boost']) if (s[x]) s[x] *= mul; let ok = true; this.nowIn = true; if (at) this.lend(at);
+    if (this.nowIn || !ab) return false; const real = this.p, k = NK2.kit[ab.id], s = {...ab.s}, ult = ab.ult, cd = ab.cd, casts = ab.casts, st = ab.st; for (const x of ['dmg', 'boost']) if (s[x]) s[x] *= mul; let ok = true; this.nowIn = true; if (at) this.lend(at);
     this.as(ab, () => { const p = this.p;
-      if (ab.id === 'upyoursleeve') { const was = st.up; st.up = s.n; st.gap = 0; const n = ab.casts; k.step(this, ab, s, 0); ok = ab.casts > n; if (!ok) st.up = was; }
+      if (ab.id === 'upyoursleeve') { const was = st.up; st.up = s.n; st.gap = 0; k.step(this, ab, s, 0); ok = ab.casts > casts; if (!ok) st.up = was; }
       else if (ab.id === 'badfeeling') { const l = this.near(p.x, p.y, s.r).slice(); ok = l.length > 0; for (const f of l) { this.addMark(f, s.dmg, {src: ab.id, holds: true}); this.hit(f, s.dmg, src(ab.id)); } }
-      else if (ab.id === 'lastbreath') { const n = ab.casts; st.set = true; k.unveil(this, ab, s); ok = ab.casts > n; }
+      else if (ab.id === 'lastbreath') { const was = st.set; st.set = true; k.unveil(this, ab, s); ok = ab.casts > casts; if (!ok) st.set = was; }
       else if (ab.id === 'hollowcloak') this.onBlock?.(null);
       else if (ab.id === 'wireddoor') { const l = (st.l || []).filter(z => !z.gone && !z.lit); if (l.length) for (const z of l) z.trip(0); else ok = k.cast(this, ab, s) !== false; }
       else { if (this.steadyOn(ab)) ab.ult = false; st.now = ab.id === 'shadowstep' ? p.face : 1; ok = k.cast(this, ab, s) !== false; st.now = null; ab.ult = ult; } });
-    ab.cd = cd; ab.sawN = ab.casts; if (at) this.giveBack(real); this.nowIn = false; return ok;
+    ab.cd = cd; ab.casts = casts; if (at) this.giveBack(real); this.nowIn = false; return ok;
   };
   P.also = function (ab) { this.tieUsed(ab); if (this.everyThird(ab)) this.later(.5, () => { if (this.abilities.includes(ab)) this.goNow(ab); }); };
   P.watchTies = function (dt) {
