@@ -10,8 +10,8 @@ const forkOf = a => a.fork && a.def[a.fork] || {}, makes = a => [...a.def.makes,
 const put = (id, u, m) => { const s = USES[id][1].replace('{u}', u).replace('{m}', m); return s[0].toUpperCase() + s.slice(1); };
 
 // does an Augment he holds work on an attack with these tags that makes these keywords?
-export function worksOn(w, id, tags, made) {
-  const a = AUG[id]; if (!w.works(a) || id === 'onefist') return false; const need = a.need.map(t => t.replace('ab:', ''));
+export function worksOn(w, id, tags, made, of) {
+  const a = AUG[id]; if (!w.works(a) || id === 'onefist') return false; if (a.own) return a.own === of; const need = a.need.map(t => t.replace('ab:', ''));
   if (need.length) return need.every(t => tags[t]);
   if (id === 'throwstreet') return !!tags.street; if (id === 'blunt') return false;
   return a.kind !== 'master' && made.includes(a.keys[0]);
@@ -23,7 +23,7 @@ export function bondsOf(w, d, {fork, off} = {}) {
   for (const k of made) if (!had.has(k)) for (const a of held) for (const x of [a.def, forkOf(a)]) if (x.also?.[k]) add(3, `${star(a)} gets more: ${x.also[k][0].toLowerCase() + x.also[k].slice(1)}`);
   for (const k of made) for (const a of held) for (const id of uses(a)) if (USES[id][0] === k) add(3, put(id, star(a), 'it'));
   for (const id of uses(me)) { const m = held.filter(a => makes(a).includes(USES[id][0])); if (m.length) add(3, put(id, 'it', and(m.map(star)))); }
-  const on = w.augs.filter(id => worksOn(w, id, tags, made)); if (on.length) add(1 + Math.min(3, on.length), `${and(on.map(aug))} ${on.length > 1 ? 'work' : 'works'} on it.`);
+  const on = w.augs.filter(id => worksOn(w, id, tags, made, d.id)); if (on.length) add(1 + Math.min(3, on.length), `${and(on.map(aug))} ${on.length > 1 ? 'work' : 'works'} on it.`);
   for (const k of made) add(k === d.home ? 1 : .5, general(w, k, held));
   if (!made.includes('tremor') && had.has('tremor')) add(1, `The Tremors from ${from(held, 'tremor')} store its damage.`);
   if (!made.includes('pile') && had.has('pile') && !tags.cleave) add(1, 'When it hits a foe in your Pile, the rest take 30% of that.');
@@ -33,7 +33,7 @@ export function bondsOf(w, d, {fork, off} = {}) {
 // only what a fork adds to that, or takes away
 export function forkBonds(w, a, fork) {
   if (w.kinds) return NB.forkBonds(w, a, fork);
-  const was = new Set(bondsOf(w, a.def).map(b => b.text)), l = bondsOf(w, a.def, {fork}).filter(b => !was.has(b.text) && !b.text.endsWith(' on it.')), on = f => w.augs.filter(id => worksOn(w, id, w.tagsFor(a.def, f), makes({def: a.def, fork: f}))), old = on(), now = on(fork), more = now.filter(id => !old.includes(id)), less = old.filter(id => !now.includes(id));
+  const was = new Set(bondsOf(w, a.def).map(b => b.text)), l = bondsOf(w, a.def, {fork}).filter(b => !was.has(b.text) && !b.text.endsWith(' on it.')), on = f => w.augs.filter(id => worksOn(w, id, w.tagsFor(a.def, f), makes({def: a.def, fork: f}), a.id)), old = on(), now = on(fork), more = now.filter(id => !old.includes(id)), less = old.filter(id => !now.includes(id));
   if (more.length) l.unshift({n: 2, text: `${and(more.map(aug))} ${more.length > 1 ? 'start' : 'starts'} working on it.`}); if (less.length) l.unshift({n: 0, text: `${and(less.map(aug))} ${less.length > 1 ? 'stop' : 'stops'} working on it.`}); return l;
 }
 const from = (held, k) => { const l = held.filter(a => makes(a).includes(k)); return l.length ? and(l.map(star)) : 'your Augments'; };
@@ -50,6 +50,7 @@ function general(w, k, held) {
 // an Augment: which attacks it works on, and which Augments he holds go with it
 export function augmentBonds(w, a) {
   if (w.kinds) return NB.augmentBonds(w, a); const out = [], add = (n, text) => out.push({n, text}), live = w.abilities.filter(b => !b.silent), need = a.need.map(t => t.replace('ab:', ''));
+  if (a.own) { const b = live.find(b => b.id === a.own), n = w.augs.filter(id => AUG[id].own === a.own && id !== a.id); if (b) add(3, `Your ${star(b)} is at rank ${b.rank} and did ${Math.round(100 * (w.bySrc[b.id] || 0) / Math.max(1, w.raw))}% of your damage so far.${n.length ? ` You also have ${and(n.map(aug))} for it.` : ''}`); }
   if (a.kind === 'tag') {
     const l = live.filter(b => need.every(t => w.T[b.id][t]) && !(a.id === 'onetwo' && b.id === 'piledriver')), only = a.need.some(t => t.startsWith('ab:')) || need.includes('melee') || need.includes('proj');
     const M = only ? [] : Object.keys(MOMENTS).filter(m => w.keys.has(Object.keys(MOMENT_OF).find(k => MOMENT_OF[k] === m)) && !(m === 'burst' && w.aug.holditin) && need.every(t => w.M[m][t])).map(m => 'every ' + m[0].toUpperCase() + m.slice(1));

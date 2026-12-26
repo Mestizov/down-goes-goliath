@@ -44,7 +44,7 @@ export function runsHtml() {
 function card(s, r) {
   const [, type, id, tier] = /^([\w?]+):([\w:]+)(?:\^(\d))?$/.exec(s) || []; if (!type) return esc(s); const [a, side] = id.split(':'), d = BY_ID[a], H = HEROES[r.hero], rare = tier > 0 ? ` <small>${TIERS[tier]}</small>` : '';
   if (type === 'augment') return AUG[id] ? `${AUG[id].keys.map(k => sign(k)).join('')} ${esc(AUG[id].name)}` : esc(id); if (type === 'knack') return esc(KNACK[id]?.name || id) + rare; if (type === 'body') return esc(H.body.find(b => b.id === id)?.name || id) + rare;
-  if (type === 'rest') return 'Rest'; if (type === 'lean') return esc(LEAN[id]?.name || id); if (type === 'fork' && d) return `${esc(d.name)}: ${esc(d[side]?.name || side)}`; if (!d) return esc(id); return `${{new: 'New: ', swap: 'Swap in ', drop: 'Give up ', ult: 'Unleashed: ', rank: 'Rank up '}[type] || ''}${esc(type === 'ult' ? ULT[a].name : d.name)}${rare}`;
+  if (type === 'rest') return 'Rest'; if (type === 'lean') return esc(LEAN[id]?.name || id); if (type === 'both' && d) return `${esc(d.name)}: both sides`; if (type === 'fork' && d) return `${esc(d.name)}: ${esc(d[side]?.name || side)}`; if (!d) return esc(id); return `${{new: 'New: ', swap: 'Swap in ', drop: 'Give up ', ult: 'Unleashed: ', rank: 'Rank up '}[type] || ''}${esc(type === 'ult' ? ULT[a].name : d.name)}${rare}`;
 }
 function took(p, r) {
   const did = String(p.did || ''), all = arr(p.cards); if (did.startsWith('got ')) return ['Chest: ' + did.slice(4).split(' ').map(s => card(s, r)).join(', '), []]; if (did === 'reroll') return ['Rerolled', all]; if (did === 'skip') return ['Skipped', all];

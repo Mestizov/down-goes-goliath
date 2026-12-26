@@ -11,6 +11,8 @@ import {installOath} from './oath.js';
 import {installKnacks} from './knacks.js';
 import {installAttrs} from './attrs.js';
 import {installWays} from './ways.js';
+import {installBrawl} from './brawl.js';
+import {installBrawlCards} from './brawlcards.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -32,8 +34,10 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   blow         how much harder the street hits from 4:00 on, growing from 1:00. This is what random cards die of: good play loses little by it
 //   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
 // 2026-12-26, tuned again for about 55% wins with good cards or a plan and very few with random ones: 56, 53 and 6 of 100 fresh runs each
+//   every        after level `flat`, every how manieth card screen brings an Augment
+//   pool         the share of his cards that a run is dealt (offers.js, dealPool)
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.5, late: 3.8, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.4, blow: 2, rerolls: 8};
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.5, late: 3.8, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.4, blow: 2, rerolls: 8, pool: 1, every: 2};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
@@ -53,7 +57,7 @@ export class World {
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = this.street?.rerolls ?? 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
-    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') this.initWays(); this.initSpawner(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
+    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initSpawner(); this.dealPool(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
   }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
@@ -70,14 +74,14 @@ export class World {
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
       air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, veilN: 0, veilHits: 0, meAt: -9, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0, 
       // Set later, by some foes only. They are named here so that every foe has the same shape: with a dozen shapes on the street, stepFoes took over twice as long.
-      barbT: undefined, hot: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
-    this.foes.push(f); return f;
+      barbT: undefined, hot: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined, book: undefined, trashT: undefined, trash: undefined, clamp: undefined, bag: undefined, inBin: undefined, wetT: undefined, shook: undefined, settle: undefined, glass: 1, greeted: undefined};
+    this.foes.push(f); if (this.ways) this.arrive(f); return f;
   }
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
-  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; this.shots.push(s); return s; }
-  zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; this.zones.push(z); return z; }
+  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
+  zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
     if (f.final) return;
@@ -86,7 +90,7 @@ export class World {
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
   }
-  addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
+  addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100) * (this.t < 300 ? 1 + (this.knack.earlybird || 0) / 100 : 1); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % (this.street.every || 3) === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
   quiet(level) { return !!this.H.screens && !this.H.screens(level); }
   steady(level) { return level > (this.street.flat || 1e9); }
@@ -94,7 +98,7 @@ export class World {
   heal(n) { n *= this.mul.heal ?? 1; const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {
-    const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f);
+    const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f); if (this.ways && !((dmg = this.slip(dmg, f, o)) > 0)) return false;
     const S = this.street; if (f && !f.final && S?.hit) dmg *= (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900));
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
@@ -103,7 +107,7 @@ export class World {
       for (const q of this.near(p.x, p.y, 70)) this.push(q, Math.atan2(q.y - p.y, q.x - p.x), 260);
       this.onBlock?.(f); return false;
     }
-    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
+    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= this.ways ? this.soak(d) : d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
     for (const fn of this.hurtHooks) fn(d, f);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.over = {won: false, by: f?.T?.name || 'the street'}; if (this.view) this.fx.push({k: 'dead', x: p.x, y: p.y}); }
@@ -116,8 +120,8 @@ export class World {
     this.t += dt; const p = this.p;
     // the player
     const ml = dist(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
-    let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : 1);
-    if (go && !(p.air > 0)) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
+    let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : this.stride1());
+    if (go && !(p.air > 0) && !(this.aug.holdontight && this.spinning())) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
     p.vx = vx; p.vy = vy; p.x += vx * dt; p.y += vy * dt; p.walked += dist(vx, vy) * dt;
@@ -126,7 +130,7 @@ export class World {
     if (this.aug.handsup && this.force > R.forceMax / 2 && this.t > (this.lwT || 0) && !p.guards) { this.lwT = this.t + 4; this.fire('handsup'); this.addGuard(1); }
 
     this.grid.build(this.foes);
-    this.stepSpawner(dt); if (this.ways) this.stepWays(dt);
+    this.stepSpawner(dt); if (this.ways) { this.stepWays(dt); this.stepBrawl(dt); }
     if (this.queue.length) { const due = []; let n = 0; for (const q of this.queue) { if (q.t <= this.t && due.length < 260) due.push(q); else this.queue[n++] = q; } this.queue.length = n; for (const q of due) { this.cur = q.cur; q.fn(); } this.cur = null; }
     this.stepKit(dt); if (this.night) this.stepNight(dt); else if (this.oath) this.stepOath(dt); else { this.stepForce(dt); this.stepLitter(dt); this.stepBullets(dt); }
     this.stepShots(dt); this.stepZones(dt); this.stepFoes(dt); this.stepPiles(dt); this.stepPickups(dt); this.stepBoss(dt);
@@ -139,16 +143,16 @@ export class World {
   stepFoes(dt) {
     const p = this.p, A = this.aug, frozen = this.frozen > 0; if (frozen) this.frozen -= dt;
     let hitBy = null, crowd = 0; const foes = this.foes, half = (this.frame = (this.frame || 0) + 1) & 1, wild = A.wildfire;
-    const lures = this.night && (this.lures.length > 0 || this.veiled), quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500;
+    const hold = this.ways ? 1 / this.holdK() : 1, surf = A.crowdsurfing, bait1 = this.ways && (this.baits || A.huddled && this.heap); const lures = this.night && (this.lures.length > 0 || this.veiled), quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500;
     for (let i = 0; i < foes.length; i++) {
       const f = foes[i]; if (f.dead) continue; if (f.held) { if (f.flash > 0) f.flash -= dt; f.kx = f.ky = 0; f.dragT = 0; continue; }          // in his hands, or on its way out of them
-      if (f.flash > 0) f.flash -= dt; if (f.stunT > 0) f.stunT -= dt; if (f.rootT > 0) { f.rootT -= dt; if (f.rootT <= 0) { f.pinned = false; if (f.haul) { f.haul = false; this.drag(f, p.x, p.y, .4, 46); } } }
+      if (f.flash > 0) f.flash -= dt; if (f.stunT > 0) f.stunT -= f.boss ? dt : dt * hold; if (f.rootT > 0) { f.rootT -= f.boss ? dt : dt * hold; if (f.rootT <= 0) { f.pinned = false; if (f.haul) { f.haul = false; this.drag(f, p.x, p.y, .4, 46); } } }
       if (f.slowT > 0) { f.slowT -= dt; if (f.slowT <= 0) f.slow = 1; }
       if (f.deafT > 0) f.deafT -= dt;
       if (f.charge > 0) {          // burning only does damage: it is not a hit
         f.chargeK -= dt; if (!A.nevercools) f.chargeT -= dt;
         if (f.chargeK <= 0) {
-          f.chargeK += R.chargeTick; this.hit(f, f.burn * R.chargeTick, {src: f.burnSrc, kw: 'burn'}); if (f.dead) continue; if (A.nevercools) this.stoke(f);
+          f.chargeK += R.chargeTick; if (!A.livewiring) this.hit(f, f.burn * R.chargeTick, {src: f.burnSrc, kw: 'burn'}); if (f.dead) continue; if (A.nevercools) this.stoke(f);
           if (wild && (f.spreadN = (f.spreadN || 0) + 1) % 2 === 0) for (let k = 0; k < 2; k++) { const q = this.nearestFrom(f, 200, q => q !== f && !q.burnt); if (q) { this.fire('wildfire'); this.addCharge(q, 1, 0, {perStack: f.burn / f.charge, src: f.burnSrc}); this.fxArc(f, q, 'charge'); } }
         }
         if (f.chargeT <= 0) { f.charge = 0; f.burn = 0; }
@@ -168,14 +172,14 @@ export class World {
       }
       if (f.dragT > 0) { f.dragT -= dt; f.x += f.kx * dt; f.y += f.ky * dt; if (f.dragT <= 0) { f.kx = f.ky = 0; } }
       else if (f.kx || f.ky) { f.x += f.kx * dt; f.y += f.ky * dt; const e = Math.exp(-7 * dt); f.kx *= e; f.ky *= e; if (Math.abs(f.kx) + Math.abs(f.ky) < 4) f.kx = f.ky = 0; }
-      const dx = p.x - f.x, dy = p.y - f.y, d = dist(dx, dy) || 1, bait = lures && this.lureFor(f, d);
+      const dx = p.x - f.x, dy = p.y - f.y, d = dist(dx, dy) || 1, bait = lures ? this.lureFor(f, d) : bait1 && this.baitFor(f), mad = f.trashT > this.t;
       if (f.fixed) { f.x += f.fixed.vx * dt; f.y += f.fixed.vy * dt; f.face = f.fixed.vx > 0 ? 1 : -1; if (d > gone) { f.dead = true; this.unpile(f); continue; } }
       else if (f.wall) { const w = f.wall; w.k += 0; f.x += dx / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); f.y += dy / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); }
       else if (!(f.stunT > 0 || f.rootT > 0 || frozen) && f.dragT <= 0) {
-        let s = f.speed * (f.final ? 1 : quick) * f.slow * (f.pile && !f.boss ? R.pileSlow : 1) * dt; if (A.wobblyknees && f.tremorT > 0) s *= .5;
+        let s = f.speed * (f.final ? 1 : quick) * f.slow * (f.pile && !f.boss ? R.pileSlow : 1) * dt; if (A.wobblyknees && f.tremorT > 0) s *= .5; if (mad) s *= 1.3;
         if (!this.kinds) {
           if (f.T.runs) { if (f.sprint > 0) { f.sprint -= dt; s *= 1.8; } else if ((f.sprintK -= dt) <= 0 && f.deafT <= 0 && d < 620) { f.sprintK = 3.5 + this.rnd() * 2.5; f.sprint = 1; } }          // a Chaser: it runs you down
-          if (f.T.shoots && f.deafT <= 0) { if ((f.shootK -= dt) <= 0 && d < 620 && this.bullets.length < 60) { f.shootK = 3 + this.rnd() * 2; this.enemyShot(f); } if (d < 330) s *= -.5; else if (d < 430) s = 0; }          // a Shooter: it stays back
+          if (f.T.shoots && f.deafT <= 0) { if ((f.shootK -= dt) <= 0 && d < 620 && this.bullets.length < 60) { f.shootK = 3 + this.rnd() * 2; this.enemyShot(f); } if (mad); else if (d < 330) s *= -.5; else if (d < 430) s = 0; }          // a Shooter: it stays back
         } if (bait) { const u = bait.x - f.x, v = bait.y - f.y, l = dist(u, v) || 1; if (l > f.r + 14) { f.x += u / l * s; f.y += v / l * s; } } else if (d > f.r + 6) { f.x += dx / d * s; f.y += dy / d * s; } f.face = dx > 0 ? 1 : -1; f.ph += dt * (f.flits ? .25 + f.slow * .95 : .2 + f.slow * .6 * quick * Math.min(1.25, f.T.speed / 130));          // legs keep step with the walk; wings and small legs stay quick
       }
       // shoulder room: half the crowd each step
@@ -185,6 +189,7 @@ export class World {
       }
       // out of sight: the horde does not lose him. Bosses included, except Goliath, who jumps.
       if (!f.fixed && !f.wall && !f.final && (Math.abs(f.x - p.x) > farX || Math.abs(f.y - p.y) > farY)) { this.unpile(f); const s = this.edge(.5); f.x = s.x; f.y = s.y; f.kx = f.ky = 0; f.dragT = 0; }
+      if (surf && f.pile && !f.boss) continue;          // he stands on them
       if (d < f.r + p.r + 2 && !f.jump) { if (!f.fixed && !(p.air > 0)) crowd += f.weight >= 1 ? 2 : 1; if ((f.wall || f.final) && d < f.r + p.r - 4 && !(p.air > 0)) { const a = d > 1 ? Math.atan2(dy, dx) : p.face, m = Math.min(f.r + p.r - 4 - d, 420 * dt); p.x += Math.cos(a) * m; p.y += Math.sin(a) * m; } }
       if (d < f.r + p.r - 2 && !f.jump && !(f.stunT > 0) && !frozen && (!hitBy || f.dmg > hitBy.dmg)) hitBy = f;
     }
@@ -196,7 +201,7 @@ export class World {
     for (let i = 0; i < count; i++) {
       const s = this.shots[i]; s.life -= dt; if (s.life <= 0) { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
       if (s.seek) { let g = s.target; if (!g || g.dead || s.seen.has(g.id)) { g = null; let bd = 1e9; for (const f of this.near(s.x, s.y, 340)) if (!s.seen.has(f.id)) { const d = (f.x - s.x) ** 2 + (f.y - s.y) ** 2 - (s.love && f.tremorT > 0 || s.wants === 'mark' && f.markT > 0 ? 9e4 : 0); if (d < bd) { bd = d; g = f; } } s.target = g; } if (g) { const a = Math.atan2(g.y - s.y, g.x - s.x), v = dist(s.vx, s.vy); const k = Math.min(1, dt * 14); s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; const l = dist(s.vx, s.vy) || 1; s.vx *= v / l; s.vy *= v / l; } else if (s.seen.size) { s.seen.clear(); if (s.own) s.seen.add(s.own); s.idle = (s.idle || 0) + 1; if (s.idle > 3) { s.end?.(s); continue; } } }
-      s.x += s.vx * dt; s.y += s.vy * dt; let dead = false; if (s.grows) s.r = s.r0 * (2 - s.life / s.full); if (s.body && !s.body.dead) { s.body.x = s.x; s.body.y = s.y; }
+      s.x += s.vx * dt; s.y += s.vy * dt; s.fly?.(s, dt); let dead = false; this.mailed = !!s.mail; if (s.grows) s.r = s.r0 * (2 - s.life / s.full); if (s.body && !s.body.dead) { s.body.x = s.x; s.body.y = s.y; }
       for (const f of this.near(s.x, s.y, s.r).slice()) {
         if (f.dead || f.held || f.id === s.own || s.seen.has(f.id) || f.air > 0 && (this.kinds || f.fly)) continue; s.seen.add(f.id);
         if (s.on) { if (s.on(f, s) === false) { dead = true; break; } } else if (this.kinds) { this.hit(f, s.dmg, {src: s.src, kw: s.kw || null, gen: s.gen}); this.push(f, Math.atan2(s.vy, s.vx), 60); } else this.blow([f], s.dmg, {src: s.src, t: s.t, at: s.at, ready: s.ready, cracks: s.kind === 'shard' && s.cracks || 0, ang: Math.atan2(s.vy, s.vx), push: 60});
@@ -204,6 +209,7 @@ export class World {
       }
       if (!dead) this.shots[n++] = s; else { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); }
     }
+    this.mailed = false;
     const extra = this.shots.length > count ? this.shots.slice(count) : null; this.shots.length = n; if (extra) for (const e of extra) this.shots.push(e);   // keep what was thrown meanwhile
   }
 
@@ -236,7 +242,7 @@ export class World {
   take(it) {
     if (this.view) this.fx.push({k: 'take', x: it.x, y: it.y, what: it.kind});
     if (it.kind === 'chest') this.pending.push({kind: 'chest', odds: it.odds}); else if (it.kind === 'augment') this.pending.push({kind: 'augment', gift: true});
-    else if (it.kind === 'bread') this.heal(40 + (this.knack.bigeater || 0)); else if (it.kind === 'magnet') { for (const g of this.gems) g.pull = g.pull || 300; }
+    else if (it.kind === 'bread') { this.heal(40 + (this.knack.bigeater || 0)); this.fedT = this.t + 20; } else if (it.kind === 'magnet') { for (const g of this.gems) g.pull = g.pull || 300; }
     else if (it.kind === 'hush') { this.frozen = 6; } else if (it.kind === 'nova') { for (const f of this.foes.slice()) if (!f.boss && !f.dead && Math.abs(f.x - this.p.x) < this.vw * .55 && Math.abs(f.y - this.p.y) < this.vh * .55) this.hit(f, f.maxHp * 2, {src: null, kw: 'nova', gen: 9, shared: true}); }
   }
   // things in the world a blow can break
@@ -248,4 +254,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World);

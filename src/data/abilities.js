@@ -1,7 +1,8 @@
 import {ABILITIES as NIGHT} from './nightveil.js';
 import {ABILITIES as OATH} from './oathless.js';
+import {ABILITIES as MORE} from './more.js';
 import {growFrom} from './ways.js';
-// Talus's thirty. You carry six. `tags` is what makes them work with the Augments: how the attack reaches (Projectile, Melee, Cleave) and what
+// Talus's first thirty; the other 21 are in more.js. You carry six. `tags` is what makes them work with the Augments: how the attack reaches (Projectile, Melee, Cleave) and what
 // damage it does (Physical, Shock). What an ability is (Crack, Charge...) is its home keyword. A fork may change the tags.
 //
 // He is a bruiser: he smashes, claps, grabs, throws and tears up the street, and the more he
@@ -34,7 +35,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
   A('piledriver', 'Pile Driver', 'crack', 'melee phys', 'the nearest foe', {vs: null, makes: ['crack'],
     text: 'Punches the nearest foe and applies 1 Crack. Every 3rd punch is a two-fisted AoE slam that deals 60% more damage.',
     base: {cd: .6, dmg: 9, r: 150, hammer: 1.6, wave: 92, cracks: 1, back: 0},
-    r2: ['*Every punch also hits the nearest foe on your other side*', {back: '+1'}], r4: ['Twice the damage, 10% wider', {dmg: 2, r: 1.1, wave: 1.1}], r5: ['+40% damage, and *every 3rd punch lands twice*', {dmg: 1.4}],
+    r2: ['*Every punch also hits the nearest foe on your other side*', {back: '+1'}], r4: ['+70% damage, 10% wider', {dmg: 1.7, r: 1.1, wave: 1.1}], r5: ['*Every 3rd punch lands twice*', {}],
     a: {id: 'breaker', name: 'Breaker', text: '*Every punch applies 2 Cracks instead of 1.* The 3rd punch no longer deals AoE damage.', makes: ['crack']},
     b: {id: 'longfault', name: 'Long Fault', text: 'The 3rd punch *also hits every foe in a line behind the target* for 75% of its damage and applies 1 Crack.', makes: ['crack']}}),
   A('crater', 'Crater', 'crack', 'melee cleave phys', 'blast around you', {vs: 'Axe', first: true, makes: ['crack'], also: {launch: 'Foes in the air take double damage.'},
@@ -193,7 +194,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
   // ───────────── FORCE: the more he takes, the harder he hits
   A('flywheel', 'Flywheel', 'force', 'melee cleave phys', 'shield and spin', {vs: 'Laurel', first: true, makes: ['force'],
     text: 'Gives you a Guard and spins you for {dur} seconds. The spin hits every foe around you every half second and knocks them back. A Guard blocks one hit, and that hit still fills your Force bar.',
-    base: {cd: 8, dur: 2, dmg: 17, r: 84},
+    base: {cd: 11, dur: 2, dmg: 17, r: 84},
     r2: ['20% wider, +35% damage, ready a second sooner', {r: 1.2, dmg: 1.35, cd: '-1'}], r4: ['+60% damage, spins half a second longer', {dmg: 1.6, dur: '+.5'}], r5: ['The first Guard you lose after a spin starts *comes back at once*. Ready 1 second sooner', {cd: '-1'}],
     a: {id: 'perfectcatch', name: 'Perfect Catch', text: '*Hits blocked by your Guard give twice as much Force*.'},
     b: {id: 'friction', name: 'Keep Spinning', text: '*Every spin lasts twice as long.*', also: {charge: 'Each hit of the spin also applies 1 Charge to the foe it hits.'}}}),
@@ -221,7 +222,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
     r2: ['15% wider, +40% damage', {r: 1.15, dmg: 1.4}], r4: ['+60% damage, 20% wider', {dmg: 1.6, r: 1.2}], r5: ['*Every huge blast gives you 30 Force*', {}],
     a: {id: 'doubletap', name: 'Double Tap', text: '*A second huge blast follows 0.35 seconds later* for 60% of the damage.'},
     b: {id: 'shockfront', name: 'Shockfront', text: '*After the huge blast, a wave rolls out twice as far* and hits the foes the blast missed.', also: {launch: 'The wave also Launches.'}}}),
-  ...NIGHT, ...OATH,
+  ...MORE, ...NIGHT, ...OATH,
 ];
 growFrom(ABILITIES.filter(a => !a.who));
 export const BY_ID = Object.fromEntries(ABILITIES.map(a => [a.id, a]));
