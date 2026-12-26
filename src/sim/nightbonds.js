@@ -13,7 +13,7 @@ const detonates = a => ['wireddoor', 'chainletter'].includes(a.id) || a.id === '
 
 // does a Boon in hand do anything with this ability?
 export function worksOn(w, id, a) {
-  const b = AUG[id]; if (!w.works(b)) return false; if (id === 'firstfoot' || id === 'allfootwork' && a.id === 'firstcut') return a.id === 'firstcut'; if (b.own) return a.id === b.own; if (b.needs) return b.needs.includes(a.id) || b.types?.includes(a.def.type) || false; if (b.id === 'followmylead' || b.id === 'samewound') return makes(a).includes('cut'); if (b.kind === 'type') return b.types.includes(a.def.type);
+  const b = AUG[id]; if (!w.works(b)) return false; if (id === 'firstfoot' || id === 'allfootwork' && a.id === 'firstcut') return a.id === 'firstcut'; if (b.tie) return w.tied[id] === a.id; if (b.own) return a.id === b.own; if (b.needs) return b.needs.includes(a.id) || b.types?.includes(a.def.type) || false; if (b.id === 'followmylead' || b.id === 'samewound') return makes(a).includes('cut'); if (b.kind === 'type') return b.types.includes(a.def.type);
   if (LIVES[id]) return LIVES[id].some(k => makes(a).includes(k)); return b.keys.some(k => makes(a).includes(k));
 }
 export function bondsOf(w, d, {fork, off} = {}) {
@@ -45,6 +45,7 @@ export function augmentBonds(w, a) {
   if (a.id === 'allangles' || a.id === 'threeschools') { const t = ['blade', 'trap', 'cover'].map(t => l.find(b => b.def.type === t)); add(2, `You have all three: ${and(t.map(star))}.`); }
   else if (a.id === 'firstfoot') add(2, `Your *First Cut* is rank ${w.rank('firstcut')}.`); else if (a.id === 'manyfaces') add(2, `You have ${w.keys.size} keywords now, so that is ${7 * w.keys.size}%.`);
   else if (a.id === 'favoritetool') { if (w.favorite()) add(2, `That is ${star(w.favorite())} now.`); } else if (a.own) { const b = l.find(b => b.id === a.own); if (b) add(4, `Your ${star(b)} is rank ${b.rank}.`); const r = w.augs.filter(id => id !== a.id && AUG[id].own === a.own); if (r.length) add(3, `It goes with ${and(r.map(aug))}, made for the same ability.`); }
+  else if (a.tie) { const t = w.tieList(a).find(b => w.cared(b.id, a.id)), r = t && w.augs.filter(id => id !== a.id && (w.tied[id] === t.id || AUG[id].own === t.id || AUG[id].kind === 'own' && AUG[id].needs?.includes(t.id))); if (t) add(4, `On ${star(t)} it goes with ${and(r.map(aug))}.`); }
   else if (a.needs) add(2, `It works on ${and(l.filter(b => a.needs.includes(b.id)).map(star))}.`);
   else if (a.kind === 'type') add(2, up([...new Set(a.types)].map(t => `${TYPES[t]}: ${and(l.filter(b => b.def.type === t).map(star))}`).join('. ')) + '.');
   else for (const k of a.keys) { const m = l.filter(b => makes(b).includes(k) && (k !== 'detonate' || detonates(b) || b.ult)); if (m.length) add(2, `You get ${KW[k].name} from ${and(m.map(star))}.`); }

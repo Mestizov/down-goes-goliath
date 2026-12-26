@@ -261,6 +261,7 @@ const link = (id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'l
 const deep = (id, name, key, text, o) => ({id, name, who: 'nightveil', kind: 'deep', keys: [key], text, ...o});
 const kind = (id, name, types, text, o) => ({id, name, who: 'nightveil', kind: 'type', keys: [], types, text, ...o});
 const turn = (id, name, from, to, text) => ({id, name, who: 'nightveil', kind: 'turn', keys: [from, to], text, turn: {from, to, share: N.half}, sure: true});
+const often = (w, a) => a && w.steadyOn(a) ? 'It never stops, so every 3 seconds count as one use.' : '';
 const tie = (id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'tie', tie: true, keys, text, ...o});
 const only = (own, role, id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'own', own, role, keys, text, ...o});          // one ability as the build. role: more (it comes back more often), sets (it sets something else off), by (something else sets it off)
 const change = (id, name, keys, text, cost, o) => ({id, name, who: 'nightveil', kind: 'change', keys, text, cost, ...o});
@@ -378,14 +379,14 @@ export const AUGMENTS = [
   change('onebigknife', 'One Big Knife', ['knife'], '*Every throw of your Knife abilities becomes one huge Knife* that pierces every foe and deals the damage of all the Knives it replaces.', 'It counts as only 1 Knife toward your next keen Knife.', {sure: true}),
   change('onename', 'One Name', ['mark'], 'The highest-HP foe near you is always Marked. *Its Mark also stores 60% of the damage you deal to any other foe near it.* It counts as 18 Marks for your Mark power.', 'No other foe can be Marked. Half of what your abilities would store in another Mark goes into this one.'),
   // put on one ability you choose (ties.js), whichever you found: when it goes off, or what it sets off. {x} is its name
-  tie('oncemore', 'Once More, With Feeling', [], '*Every 3rd time you use {x}, it goes off twice.* An ability that never stops counts as used every 3 seconds.'),
+  tie('oncemore', 'Once More, With Feeling', [], '*Every 3rd time you use {x}, it goes off twice.* At most once every 1.5 seconds.', {note: often}),
   tie('hadtoask', 'You Had to Ask', [], '*When a foe hits you, {x} goes off at once*, even if it isn\'t ready. At most once every 3 seconds.'),
-  tie('whileimhere', "While I'm Here", [], '*Every 8th foe {x} kills makes it go off again at once.*', {sort: (w, a) => !['grapple', 'blackout', 'alltogether'].includes(a.id)}),
-  tie('overthere', 'From Over There', ['shadow'], '*When you use {x}, your newest Shadow uses it too*, from where it stands, for half the damage.', {sort: (w, a) => a.def.type !== 'cover'}),
-  tie('looseends', 'Loose Ends', ['mark'], '*When {x} kills a foe, the 3 foes nearest to the body are Marked.* Each Mark starts with half its damage.', {sort: (w, a) => a.id !== 'blackout'}),
-  tie('oneforyou', 'And One for You', ['knife'], '*When you use {x}, you also throw a Knife at each of the 5 foes nearest to you.* At most once a second.'),
+  tie('whileimhere', "While I'm Here", [], '*Every 8th foe {x} kills makes it go off again at once.* At most once a second.', {sort: (w, a) => !['grapple', 'blackout', 'alltogether'].includes(a.id)}),
+  tie('overthere', 'From Over There', ['shadow'], '*When you use {x}, your newest Shadow uses it too*, from where it stands, for half the damage. At most once a second.', {note: often, sort: (w, a) => a.def.type !== 'cover'}),
+  tie('looseends', 'Loose Ends', ['mark'], '*When {x} kills a foe, the 3 foes nearest to the body are Marked.* Each Mark starts with half its damage. Up to 6 kills a second.', {sort: (w, a) => a.id !== 'blackout'}),
+  tie('oneforyou', 'And One for You', ['knife'], '*When you use {x}, you also throw a Knife at each of the 5 foes nearest to you.* At most once a second.', {note: often}),
   tie('whiletheylook', 'While They Look for You', ['veil'], '*{x} goes off the moment you vanish, and again when the Veil ends.* Each at most once every 2 seconds.', {sort: (w, a) => a.id !== 'fade' && a.id !== 'lastbreath'}),
-  tie('cleanup', 'Clean Up After Yourself', ['slash'], '*When {x} leaves a foe below 15% HP, a Slash kills it at once.* Doesn\'t work on bosses.'),
+  tie('cleanup', 'Clean Up After Yourself', ['slash'], '*When {x} leaves a foe below 15% HP, a Slash kills it at once*, up to 12 foes a second. Doesn\'t work on bosses.'),
   tie('onegoodtrick', 'One Good Trick', [], '*{x} is ready twice as fast.*', {cost: 'Your other abilities take a third longer to be ready.', sure: true}),
   change('waitforit', 'Wait for It', ['veil'], '*You are Veiled for as long as you stand still*, starting after half a second.', 'Every other Veil lasts half as long.'),
 ];
@@ -411,7 +412,7 @@ export const ULT = {
   cutthroat: {link: 'cutandrun', scale: {veil: .5}, name: 'Every Last One', text: '*Slashes 5 foes instead of 1*, reaches 30% further, and a kill hides you: you are Veiled for 1 second, at most once every 3 seconds.', set: {r: 1.3}},
   fade: {link: 'takemyplace', scale: {shadow: .5}, name: 'Was Never Here', text: '*You leave 3 Shadows when you vanish*, and the cut is 50% wider.', set: {r: 1.5, dmg: 1.5}},
   outofnowhere: {link: 'fromthedark', scale: {knife: .5}, name: 'Hit List', text: '*Three times as many strikes*, and each one also throws a Knife at another foe.', set: {n: 3}},
-  lightsout: {link: 'takemyplace', scale: {shadow: .5}, name: 'Night Falls', text: 'The dark is 50% wider and *follows you*, so you stay Veiled as long as it lasts. Two Shadows stand in it.', set: {r: 1.5, dmg: 2.5}},
+  lightsout: {link: 'takemyplace', scale: {shadow: .5}, name: 'Night Falls', text: 'The dark is 50% wider and *follows you*, so you stay Veiled as long as it lasts. Two Shadows stand in it.', set: {r: 1.5, dmg: 3.2}},
   lastbreath: {link: 'neversawit', scale: {mark: .5}, name: 'Nobody Leaves', text: '*Strikes 6 more foes*, and Marks each of them.', set: {n: '+6'}},
   whatgoesup: {link: 'nowarning', scale: {veil: .5}, name: 'Scattered Showers', text: '*It never stops raining Knives* on the biggest crowd near you, 6 every second.', set: {dmg: 1.1}},
   upyoursleeve: {link: 'underthetable', scale: {shadow: .5}, name: 'Both Sleeves', text: '*Holds twice as many Knives and throws them in every direction.* Half of them go straight back up your sleeve.', set: {n: 2, dmg: 1.2}},

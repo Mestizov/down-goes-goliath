@@ -102,7 +102,7 @@ function snag(w, ab, s, f, key, ang) { if (f.dead || !w.touch(f, key, ab.ult ? .
 
 export function installPool(W) {
   const P = W.prototype;
-  P.initPool = function () { this.fallen = 0; this.host = null; this.askT = this.youT = this.hereT = this.lookIn = this.lookOut = -99; this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
+  P.initPool = function () { this.fallen = 0; this.host = null; this.moreT = this.overT = this.askT = this.youT = this.hereT = this.lookIn = this.lookOut = -99; this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
   // The deck of this run (heroes.js, `deck`: the share of his cards that is in it). With so many cards, two that belong together would hardly ever meet. The rest stays away until the next run.
   // Every keyword keeps two abilities that can start it, and a link that Unleashes an ability of this deck is always in, and so are the cards made for one ability
   P.dealDeck = function (part) {
@@ -193,7 +193,7 @@ export function installPool(W) {
   };
   P.stepPool = function (dt) {
     if (this.unseen && this.t > 420) { for (const id of this.unseen) this.banned.delete(id); this.unseen = null; }          // from minute 7 the Boons this run has not seen yet join in, so there is something new to find when the main abilities are done
-    this.stepTies(dt); const A = this.aug, p = this.p; this.hpWas = p.hp; this.still = p.moving ? 0 : this.still + dt; if (A.slowexhale && this.veiled && !p.moving) this.veilT += dt / 2;
+    this.watchTies(dt); const A = this.aug, p = this.p; this.hpWas = p.hp; this.still = p.moving ? 0 : this.still + dt; if (A.slowexhale && this.veiled && !p.moving) this.veilT += dt / 2;
     if (A.waitforit && this.still >= .5) { this.calm = true; if (!this.veiled) this.fire('waitforit'); this.vanish(.3, true); this.calm = false; }
     if (A.paranoia && this.veiled && (this.mobT = (this.mobT || 0) - dt) <= 0) { this.mobT = 1; const d = this.boonDmg('mark') * 1.5; let n = 0; for (const f of this.foes.slice()) { if (f.dead || f.boss || f.final || !(f.markT > 0) || !this.inView(f)) continue; if (++n > 40) break; const q = this.nearestTo(f.x, f.y, 150, q => q !== f && !q.dead); if (q) { this.fire('paranoia'); f.face = q.x > f.x ? 1 : -1; this.fxn('tick', q.x, q.y - q.z, {ang: atan(q.y - f.y, q.x - f.x)}); this.hit(q, d, {src: f.markSrc || this.H.first, kw: 'mark', gen: 2}); } } }
   };
@@ -219,20 +219,20 @@ export function installPool(W) {
       else { if (this.steadyOn(ab)) ab.ult = false; st.now = ab.id === 'shadowstep' ? p.face : 1; ok = k.cast(this, ab, s) !== false; st.now = null; ab.ult = ult; } });
     ab.cd = cd; ab.sawN = ab.casts; if (at) this.giveBack(real); this.nowIn = false; return ok;
   };
-  P.stepTies = function (dt) {
+  P.watchTies = function (dt) {
     if (!this.tied) return; const done = new Set(); for (const id in this.tied) { const ab = this.tieOf(id); if (!ab || done.has(ab)) continue; done.add(ab); let n = ab.casts - (ab.sawN ?? ab.casts); ab.sawN = ab.casts; if (this.steadyOn(ab) && (ab.steadyT = (ab.steadyT || 0) + dt) >= 3) { ab.steadyT = 0; n = 1; } if (n > 0) this.tieUsed(ab); }
   };
   P.tieUsed = function (ab) {
     const p = this.p, id = ab.id;
-    if (this.tiedOn('oncemore', id) && (ab.moreN = (ab.moreN || 0) + 1) % 3 === 0) this.later(.4, () => { if (this.tieOf('oncemore') === ab && this.goNow(ab)) this.fire('oncemore'); });
+    if (this.tiedOn('oncemore', id) && (ab.moreN = (ab.moreN || 0) + 1) % 3 === 0 && !(this.t - this.moreT < 1.5)) this.later(.4, () => { if (this.tieOf('oncemore') === ab && this.goNow(ab)) { this.moreT = this.t; this.fire('oncemore'); } });
     if (this.tiedOn('oneforyou', id) && !(this.t - this.youT < 1)) { const l = this.near(p.x, p.y, 380).slice().sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 5); if (l.length) { this.youT = this.t; this.fire('oneforyou'); for (const f of l) this.knife({x: p.x, y: p.y, ang: this.aim(f), dmg: this.boonDmg('knife') * 2, src: id, pierce: 3}); } }
-    if (this.tiedOn('overthere', id)) { const q = standing(this).pop(); if (q) this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.fire('overthere'); } }); }
+    if (this.tiedOn('overthere', id) && !(this.t - this.overT < 1)) { const q = standing(this).pop(); if (q) this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.overT = this.t; this.fire('overthere'); } }); }
   };
   P.tieWound = function () { const ab = this.tieOf('hadtoask'); if (ab && !(this.t - this.askT < 3) && this.goNow(ab)) { this.askT = this.t; this.fire('hadtoask'); } };
   P.tieVeil = function () { const ab = this.tieOf('whiletheylook'); if (!ab || this.nowIn) return; const k = this.veiled ? 'lookIn' : 'lookOut'; if (this.t - this[k] < 2) return; if (this.goNow(ab)) { this[k] = this.t; this.fire('whiletheylook'); } };
-  P.tieKill = function (f, o) {
+  P.tieSlain = function (f, o) {
     const id = o.src, w = this; if (!id) return;
-    if (this.tiedOn('whileimhere', id) && !this.nowIn) { const ab = this.tieOf('whileimhere'); if ((ab.killN = (ab.killN || 0) + 1) >= 8 && !(this.t - this.hereT < .8)) { ab.killN = 0; this.hereT = this.t; this.later(.05, () => { if (this.goNow(ab)) this.fire('whileimhere'); }); } }
+    if (this.tiedOn('whileimhere', id) && !this.nowIn) { const ab = this.tieOf('whileimhere'); if ((ab.killN = (ab.killN || 0) + 1) >= 8 && !(this.t - this.hereT < 1)) { ab.killN = 0; this.hereT = this.t; this.later(.05, () => { if (this.goNow(ab)) this.fire('whileimhere'); }); } }
     if (this.tiedOn('looseends', id) && this.ration('ends', 6)) { const l = this.near(f.x, f.y, 240).filter(q => q !== f && !q.dead).sort((a, b) => d2(a, f) - d2(b, f)).slice(0, 3), d = (this.tieOf('looseends').s.dmg || 20) * .5; if (l.length) this.fire('looseends'); for (const q of l) { this.addMark(q, d, {src: id, holds: true}); this.fxArc(f, q, 'mark'); } }
   };
   P.tieHit = function (f, o) { if (!this.tiedOn('cleanup', o.src) || f.dead || f.boss || f.final || !(f.hp > 0) || f.hp > f.maxHp * .15 || o.clean) return; this.later(.05, () => { if (f.dead || !this.ration('clean', 12)) return; this.fire('cleanup'); this.fxn('kill', f.x, f.y - f.z, {ang: this.aim(f), r: f.r}); this.hit(f, f.hp + 1, {src: o.src, cut: true, echo: true, clean: true}); }); };

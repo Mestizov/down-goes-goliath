@@ -90,7 +90,7 @@ export function installNight(W) {
     }
   };
   P.nightKill = function (f, o, gen) {
-    this.tieKill(f, o);
+    this.tieSlain(f, o);
     if (f.boss) this.bossesDown++; if (this.aug.quietwork && this.ambAt === f && this.calmed < 6) { this.calmed++; this.heal(1); this.fire('quietwork'); }
     if (this.veiled && this.longer < N.runMost && this.has('coldtrail')) { this.longer += N.runFor; this.veilT += N.runFor; } for (const z of this.zones) if (z.kind === 'dark' && z.spreads && z.r < z.r0 * 2 && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < z.r * z.r) z.r *= 1.03;
     if (!(f.markT > 0)) return; this.deadMark(f); const held = f.markDmg, src = f.markSrc, A = this.aug;
