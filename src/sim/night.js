@@ -27,7 +27,7 @@ export function installNight(W) {
       let m = 0; if (this.keys.has('mark')) for (const f of this.foes) if (f.markT > 0 && !f.dead && this.inView(f)) m++; this.lookPool(); this.markN = this.aug.onename && this.named?.markT > 0 ? POWER.marks : m;
       let d = 1e9; for (const s of this.shades) if (!s.follow && !s.dash && !s.brief) d = Math.min(d, hyp(s.x - p.x, s.y - p.y)); this.shadeAt = POWER.by + (1 - POWER.by) * Math.min(1, Math.max(0, (d - 50) / (POWER.apart - 50)));
     }
-    if (this.veiled && !shut) { this.veiled = false; for (const a of this.abilities) if (!a.silent) NK[a.id].unveil?.(this, a, a.s); this.fxn('unveil', p.x, p.y, {}); }
+    if (this.veiled && !shut) { this.veiled = false; for (const a of this.abilities) if (!a.silent) if (NK[a.id].unveil) this.as(a, () => NK[a.id].unveil(this, a, a.s)); this.fxn('unveil', p.x, p.y, {}); }
   };
   // a foe got through: what it costs besides health
   P.nightWound = function (f) { this.poolWound(f); this.streak *= 1 - POWER.hurt; if (this.keys.has('shadow') && !this.aug.onlyone) { const s = this.shades.find(s => !s.free && !s.follow); if (s) this.dropShade(s); } if (this.aug.behindyou) { this.fire('behindyou'); for (let i = 0; i < N.behind; i++) { const a = i * TAU / N.behind + this.p.face; this.flicker(this.p.x + Math.cos(a) * 46, this.p.y + Math.sin(a) * 46, 2); } } };
@@ -344,9 +344,9 @@ export const NK = {
   }},
   hollowcloak: {
     own(w, ab) {
-      const old = w.onBlock; w.onBlock = f => { old?.(f); const p = w.p, s = ab.s, r = s.r; p.inv = Math.max(p.inv, s.safe); w.act('burst', undefined, .5, true); w.fxn('cloak', p.x, p.y, {r}); if (w.forkIs(ab, 'givenback')) w.heal(12);
+      const old = w.onBlock; w.onBlock = f => { old?.(f); w.as(ab, () => { const p = w.p, s = ab.s, r = s.r; p.inv = Math.max(p.inv, s.safe); w.act('burst', undefined, .5, true); w.fxn('cloak', p.x, p.y, {r}); if (w.forkIs(ab, 'givenback')) w.heal(12);
         const burst = (x, y) => { const l = w.near(x, y, r).slice(); for (const q of l) if (q.markT > 0) w.detonate(q, 0); w.cut(l, s.dmg, src(ab.id)); for (const q of l) { if (q.dead) continue; w.push(q, atan(q.y - y, q.x - x), 230); if (w.forkIs(ab, 'nothinginside')) w.addMark(q, s.dmg, src(ab.id)); } w.strikeLamps(x, y, r); };
-        burst(p.x, p.y); if (ab.ult) w.shade({x: p.x, y: p.y, dmg: s.dmg * N.shadeShare, src: ab.id, free: true, onGo: q => { w.fxn('cloak', q.x, q.y, {r, shade: true}); burst(q.x, q.y); }}); };
+        burst(p.x, p.y); if (ab.ult) w.shade({x: p.x, y: p.y, dmg: s.dmg * N.shadeShare, src: ab.id, free: true, onGo: q => { w.fxn('cloak', q.x, q.y, {r, shade: true}); burst(q.x, q.y); }}); }); };
     },
     cast(w, ab, s) { const p = w.p; if (p.guards >= s.guards) return false; w.addGuard(1); w.act('wrap', undefined, .4); w.fxn('wrap', p.x, p.y, {}); },
   },

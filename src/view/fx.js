@@ -4,7 +4,7 @@ import {LENS} from './stage.js';
 import {nightEvent} from './fxnight.js';
 import {oathEvent} from './fxoath.js';
 import {stage, grow, kwOf} from './anime.js';
-import {LOOK} from './looks.js';
+import {LOOK, stroke, rim} from './looks.js';
 import {BY_ID} from '../data/abilities.js';
 // Turns what the simulation says happened into drawings, for the flat view and the 3D one alike: everything has a real height (z).
 // House rules, from the references: the brightest moment sits in the first quarter of an effect; it dies by breaking up, not by
@@ -17,7 +17,7 @@ const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
 const bright = c => { const m = 1 / Math.max(c[0], c[1], c[2], .01); return m > 1 ? c.map(v => v * m) : c; };
 // Events that belong to a keyword, not to the ability that set them off: these look the same whoever does them. Everything else is drawn with the ability's own stroke and rim
 const KEYED = new Set(['num', 'shatter', 'boom', 'crash', 'quake', 'det', 'ambush', 'mark', 'markend', 'letout', 'devour', 'rush', 'burst', 'full', 'veil', 'unveil', 'tick', 'hungry', 'block', 'level', 'hurt', 'die', 'dead', 'unleash', 'stand', 'shade', 'shadego', 'finish', 'cross', 'image', 'eaten', 'howl']), keyed = e => KEYED.has(e.k) || e.shade && (e.k === 'sheathed' || e.k === 'dashed');
-const ROUND = new Map([[K.slam, 1.25], [K.seismic, 1], [K.swirl, 1], [K.blast, 1.1], [K.glass, .8]]), ARC = new Set([K.swipe, K.cone, K.cut]), OWNS = {shadowslash: K.cut, firstcut: K.cut, roar: K.cone, crater: K.cracks, epicenter: K.cracks, earthquake: K.cracks, faultline: K.cracks};
+const ROUND = new Map([[K.slam, 1.25], [K.seismic, 1], [K.swirl, 1], [K.blast, 1.1], [K.glass, .8]]), ARC = new Set([K.swipe, K.cone, K.cut]), OWNS = {shadowslash: K.cut, lastbreath: K.cut, firstcut: K.cut, roar: K.cone, crater: K.cracks, epicenter: K.cracks, earthquake: K.cracks, faultline: K.cracks};
 export class FX {
   constructor(r) { this.r = r; this.set = {shake: 1, flash: 1, nums: true}; this.clear(); }
   clear() { this.ground = []; this.air = []; this.top = []; this.parts = []; this.nums = []; this.props = []; this.wait = []; this.trauma = 0; this.kx = this.ky = 0; this.zoom = 0; this.freeze = 0; this.rest = 0; this.red = 0; this.lum = 0; this.t = 0; this.gilt = 0; this.dark = 0; this.images = []; this.sound = []; this.giants = []; this.stepT = {}; this.stageT = {}; this.clashT = 0; this.recent = []; this.holes = []; this.look = null; this.rides = {}; }
@@ -87,7 +87,7 @@ export class FX {
       // the guard
       case 'wheel': this.s('air', K.swipe, e.x, e.y, 20, e.r * 1.1, e.r * 1.1, {life: .3, pal: PAL.force, p0: 3.1, key: true}); S.push(['guard', .8]); return;
       case 'immovable': this.slam(e.x, e.y, e.r * .8, {small: true, pal: e.kw === 'tremor' ? PAL.tremor : PAL.force}); this.s('ground', K.seismic, e.x, e.y, 0, e.r * 1.1, e.r * 1.1, {life: .5, pal: e.kw === 'tremor' ? PAL.tremor : PAL.force, key: true}); this.shake(.22); S.push(['slam', .9]); return;
-      case 'payback': { const q = .6 + e.hurt; this.s('ground', K.slam, e.x, e.y, 0, e.r * 1.05, e.r * 1.05, {life: .42, pal: PAL.force, key: true}); this.s('air', K.cone, e.x, e.y, 20, e.r, e.r, {life: .36, p0: 3.2, pal: e.hurt > .5 ? PAL.charge : PAL.force, key: true}); this.rocks(e.x, e.y, Math.round(5 * q), e.r * .5); this.shake(.18 + .3 * e.hurt); if (e.hurt > .5) this.hold(.05); S.push(['roar', .7 + e.hurt * .6]); return; }
+      case 'payback': { const q = .6 + e.hurt; rim(this, 'payback', e.ult ? 6 : e.rk || 1, e.x, e.y, e.r * 1.05, PAL.force, {life: .42, key: true}); for (let i = 0, n = 5 + Math.round(5 * e.hurt); i < n; i++) { const b = i / n * TAU + .2; stroke(this, 'payback', e.ult ? 6 : e.rk || 1, e.x + Math.cos(b) * e.r * .66, e.y + Math.sin(b) * e.r * .66, 20, b, e.r * .7, 38, e.hurt > .5 ? PAL.charge : PAL.force, {life: .34, key: true}); } this.rocks(e.x, e.y, Math.round(5 * q), e.r * .5); this.shake(.18 + .3 * e.hurt); if (e.hurt > .5) this.hold(.05); S.push(['roar', .7 + e.hurt * .6]); return; }
       case 'stand': this.s('top', K.lines, e.x, e.y, 0, 640, 400, {life: .5, pal: PAL.force, key: true, alpha: .85 * this.set.flash}); this.s('air', K.blast, e.x, e.y, 20, e.r, e.r, {life: .6, pal: PAL.force, key: true}); this.shake(.8); this.hold(.2); S.push(['burst', 1.3], ['roar', 1.3]); return;
       // payoffs
       case 'boom': this.s('air', K.blast, e.x, e.y, 12, e.r * 1.08, e.r * 1.08, {life: .4, pal: PAL.charge, minor: e.n < 4}); this.charge(e.x, e.y, 2 + Math.min(6, e.n / 2), e.r * .5); if (e.n >= 8) this.shake(.05); S.push(['boom', Math.min(1, .4 + e.n / 12)]); return;

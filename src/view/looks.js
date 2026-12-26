@@ -56,7 +56,7 @@ export const LOOK = {
   flywheel: L([6.25, 9], [1, 16], null, 9),          // the wheel itself (lasting.js)
   immovable: L([8.25, 3], [9.25, 4], /immovable/, .3, q => { for (const [b, s] of q.ult ? [[-PI / 2, .95], [PI * .93, .72], [PI * .07, .72]] : [[-PI / 2, .8]]) { const d = min(104, q.r * .62); rise(q, 'wall', s * (q.ult ? 1 : .75), {x: cos(b) * d, y: sin(b) * d * .8, yaw: b < 0 ? 0 : b > 1 ? .9 : -.9, lean: .24, hold: .6, h: 90}); } }),
   haymaker: L([15, 2], [1.25, 9], /punch/, .3, q => fly(q, 'rockfist', 1.45 * q.k, -10, min(320, q.r * .62), .14, {beside: 58, up: 46 * q.k})),
-  payback: L([1.25, 4], [15.25, 7], /payback/, .3, q => { const n = q.ult ? 5 : 3, d1 = q.r * .7; for (let i = 0; i < n; i++) { const b = i / n * TAU + PI / 2 / n; giant(q.fx, {pose: 'echo', shade: true, dye: [2.7, 1.15, .62], line: [1, .62, .2], life: .5, at: t => { const d = 20 + d1 * out(t / .3); return {m: lay(q.x + cos(b) * d, 0, q.y + sin(b) * d, {yaw: PI / 2 - b, lean: .3, s: q.ult ? 1 : .8}), gone: .2 + apart(t, .22, .26) * .8}; }}); } }),
+  payback: L([1.25, 4], [14.5, 7], /payback/, .3, q => { const n = q.ult ? 5 : 3, d1 = q.r * .7; for (let i = 0; i < n; i++) { const b = i / n * TAU + PI / 2 / n; giant(q.fx, {pose: 'echo', shade: true, dye: [2.7, 1.15, .62], line: [1, .62, .2], life: .5, at: t => { const d = 20 + d1 * out(t / .3); return {m: lay(q.x + cos(b) * d, 0, q.y + sin(b) * d, {yaw: PI / 2 - b, lean: .3, s: q.ult ? 1 : .8}), gone: .2 + apart(t, .22, .26) * .8}; }}); } }),
   kineticburst: L([13.25, 9], [13.25, 14], /slam/, .3, q => put(q, 'shell', .5, t => ({x: 0, y: 0, up: 0, yaw: t * 1.4, s: q.r / 92 * (.3 + .75 * out(t / .34)), gone: .16 + clamp((t - .12) / .36) * .85}))),
 
   // ── Nightveil
