@@ -1,0 +1,73 @@
+{
+  "work": "Card texts of all three fighters say exactly who does what, when and to what",
+  "team": "other",
+  "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
+  "base": "2f0e790",
+  "head": "58650bd",
+  "rounds": [
+    {
+      "at": "2026-12-26T22:58:00Z",
+      "reviewer": {
+        "agent": "aa21d20352175cb2d",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 9,
+        "not_checked": [
+          "most texts read against the code, not run",
+          "real phone",
+          "rank-up, chest and stat screens"
+        ]
+      },
+      "monitor": {
+        "agent": "ad4543a8220b16271",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      },
+      "part": "Talus"
+    },
+    {
+      "at": "2026-12-26T22:58:00Z",
+      "reviewer": {
+        "agent": "adf5bcf43e3f677af",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 11,
+        "not_checked": [
+          "most texts read against the code, not run",
+          "real phone",
+          "rank-up and chest screens"
+        ]
+      },
+      "monitor": {
+        "agent": "a45caff77d0399d96",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      },
+      "part": "Nightveil"
+    },
+    {
+      "at": "2026-12-26T22:58:00Z",
+      "reviewer": {
+        "agent": "a35894ca84ccc0a79",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 12,
+        "not_checked": [
+          "smaller effects read, not run",
+          "real phone",
+          "tooltips and move list"
+        ]
+      },
+      "monitor": {
+        "agent": "aec9aca01d78fca92",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      },
+      "part": "Oathless"
+    }
+  ],
+  "outcome": "in progress"
+}
