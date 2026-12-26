@@ -114,7 +114,7 @@ export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abi
 // Oathless's: the shared ones, the three about a kind of ability, one for each power, and fifteen about feet, the sword and single abilities. Left out because it is always the same: Jack of All Trades
 const OWN2 = [
   N('firmgrip', 'Firm Grip', 'Your Cuts deal {v}% more damage.', [10, 15, 23, 38], {key: 'cut'}),
-  N('indigestion', 'Indigestion', 'Your bites and Counters deal {v}% more damage.', [20, 30, 45, 75], {key: 'devour'}),
+  N('indigestion', 'Indigestion', 'Your Counters and the sword\'s own bites deal {v}% more damage. Bites from Wolf Trap and from wolves don\'t count.', [20, 30, 45, 75], {key: 'devour'}),
   N('fullspeed', 'Full Speed', 'You deal {v}% more damage while you Rush.', [10, 15, 23, 38], {key: 'rush'}),
   N('secondlook', 'Second Look', 'Your Afterimages deal {v}% more damage.', [15, 23, 35, 55], {key: 'image', sends: true}),
   // feet
@@ -132,7 +132,7 @@ const OWN2 = [
   N('practice', 'Practice', 'Your highest-ranked ability deals {v}% more damage.', [12, 18, 28, 45], {many: 2}),
   N('oldhabits', 'Old Habits', 'From now on, each rank you give an ability also makes it deal {v}% more damage.', [6, 9, 14, 24]),
   N('neversame', 'Never the Same Twice', 'An ability deals {v}% more damage if the ability that went off before it was of another kind (Attack, Trap or Defense).', [10, 15, 23, 38], {many: 3}),
-  N('stayonit', 'Stay on It', 'Each hit on a boss makes your next hits on that boss deal {v}% more damage, up to 10 times. The bonus starts over after 3 seconds without hitting that boss.', [1.5, 2, 3, 5]),
+  N('stayonit', 'Stay on It', 'Each hit on a boss makes your next hits on that boss deal {v}% more damage, up to 10 times. The bonus starts over when you hit another boss, or after 3 seconds without hitting that boss.', [1.5, 2, 3, 5]),
   N('farside', 'The Far Side', 'You deal {v}% more damage to foes that are too far away for First Cut to reach.', [12, 18, 28, 45]),
 ];
 const nights = id => NIGHT_KNACKS.find(k => k.id === id);

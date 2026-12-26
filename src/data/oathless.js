@@ -15,7 +15,7 @@ import {TYPES} from './nightveil.js';
 // This file is plain data. The other data files fold it in, heroes.js says who owns what, and sim/oath.js makes it happen.
 
 const CUT = 'A sword attack. A Cut kills any foe it leaves below 15% HP. Bosses below 15% HP take double damage from Cuts instead.';
-const DEVOUR = 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack also fires a Counter. The sword is ready to Devour again after 26 seconds, or sooner with more Devour power.';
+const DEVOUR = 'The sword eats the next hit on you, so that hit deals no damage. Your next Cut attack also fires a Counter. The sword is ready to Devour again after 26 seconds, or sooner with more Devour power.';
 const COUNTER = 'A huge slash that goes through every foe in front of you. After the sword Devours a hit, your next Cut attack fires a Counter. You Rush each time you fire one.';
 const RUSH = 'For 4 seconds you walk 25% faster and your cooldowns run 40% faster. You Rush each time you fire a Counter.';
 const IMAGE = 'A copy of you that runs in a straight line through a crowd. At the end of its run, it Cuts every foe it passed and disappears. These Cuts are not your Cut attacks, so they don\'t fire Counters.';
@@ -23,14 +23,14 @@ const DASH = 'A burst of movement. Nothing can hurt you during it. Walk Past, Zi
 const same = (words, t) => Object.fromEntries(words.split(' ').map(w => [w, t]));
 export const KW = {
   cut: {name: 'Cut', short: CUT, col: '#eef2ff', rgb: [.93, .95, 1], pay: 'Finishing Cut', terms: same('Cut Cuts', CUT), rule: 'Sword attacks. A Cut kills foes it leaves below 15% HP. Bosses below 15% HP take double damage from Cuts instead.'},
-  devour: {name: 'Devour', short: DEVOUR, col: '#ff6b7a', rgb: [1, .42, .48], pay: 'Counter', terms: {...same('Devour Devours Devoured Devouring', DEVOUR), Counter: COUNTER}, rule: 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack also fires a Counter, a huge slash through every foe in front of you, and you Rush. The sword is ready to Devour again after 26 seconds, or sooner with more Devour power. It can only hold one Devour ready at a time.'},
+  devour: {name: 'Devour', short: DEVOUR, col: '#ff6b7a', rgb: [1, .42, .48], pay: 'Counter', terms: {...same('Devour Devours Devoured Devouring', DEVOUR), Counter: COUNTER}, rule: 'The sword eats the next hit on you, so that hit deals no damage. Your next Cut attack also fires a Counter, a huge slash through every foe in front of you, and you Rush. The sword is ready to Devour again after 26 seconds, or sooner with more Devour power. It can only hold one Devour ready at a time.'},
   rush: {name: 'Rush', short: RUSH, col: '#7cc0ff', rgb: [.49, .75, 1], pay: 'Rush', terms: same('Rush Rushes Rushing', RUSH), rule: 'You Rush for 4 seconds each time you fire a Counter. While you Rush, you walk 25% faster and your cooldowns run 40% faster. Every foe you kill while you Rush makes the next Devour ready a little sooner. The more Rush power you have, the sooner the next Devour is ready.'},
   image: {name: 'Afterimage', short: IMAGE, col: '#c6a4ff', rgb: [.78, .64, 1], pay: 'Afterimage', terms: {...same('Afterimage Afterimages', IMAGE), ...same('Dash Dashes', DASH)}, rule: 'A copy of you that runs in a straight line through a crowd. At the end of its run, it Cuts every foe it passed and disappears. These Cuts are not your Cut attacks: they don\'t fire Counters, and cards about Cut attacks don\'t count them. Afterimages hit hardest just after you Dash, and what they kill makes the next Devour ready a little sooner. Walk Past, Zigzag and Wrong One are your Dashes. Nothing can hurt you during a Dash, and you can Dash once a second at most.'},
 };
 export const RESONANCE = {
   cut: {2: 'Cuts kill foes left below 20% HP instead of 15%.', 3: 'Your Cuts have 25% more range.'},
   devour: {2: 'The sword can hold 2 Devours ready.', 3: 'Your Counters deal 50% more damage.'},
-  rush: {2: 'You Rush for 6 seconds instead of 4.', 3: 'You deal 20% more damage while you Rush.'},
+  rush: {2: 'The Rush from a Counter or from Head Start lasts 6 seconds instead of 4.', 3: 'You deal 20% more damage while you Rush.'},
   image: {2: 'Your Afterimages deal 25% more damage.', 3: 'When you Dash, 2 Afterimages also run out.'},
 };
 export {TYPES};
@@ -99,7 +99,7 @@ export const ABILITIES = [
     a: {id: 'onyourheel', name: 'On Your Heel', text: 'If Second Thought hits 5 or more foes, *it is ready again at once*.'},
     b: {id: 'pivot', scale: {cut: .7, rush: .7}, name: 'Pivot', text: '*Cuts a full circle around you* instead of a line.'}}),
   // ───────────── DEVOUR
-  A('openjaws', 'Open Jaws', 'devour', 'cover', 'blocks a hit', {scale: {devour: 1}, text: '*Readies a Devour.* When the sword Devours a hit, it also bites every foe around you for {dmg} damage.',
+  A('openjaws', 'Open Jaws', 'devour', 'cover', 'blocks a hit', {scale: {devour: 1}, text: '*Readies a Devour.* When the sword Devours a hit, the sword also bites every foe around you for {dmg} damage.',
     base: {cd: 12, dmg: 40, r: 140},
     r2: ['+50% damage', {dmg: 1.5}], r4: ['Twice the damage', {dmg: 2}], r5: ['Ready again 2 seconds sooner', {cd: '-2'}],
     a: {id: 'bitetwice', name: 'Bite Twice', text: '*The sword bites a second time* half a second later.'},
@@ -109,17 +109,17 @@ export const ABILITIES = [
     r2: ['20% further, +30% damage', {r: 1.2, dmg: 1.3}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Hits all around you*', {arc: '+4'}],
     a: {id: 'backatyou', name: 'Back at You', text: '*Knocks foes back and stuns them* for 1 second. Doesn\'t stun bosses.'},
     b: {id: 'withinterest', scale: {devour: 1.2}, name: 'With Interest', text: '*Each hit the sword Devoured counts as 2 hits* for Give It Back\'s extra damage, up to 6.'}}),
-  A('comecloser', 'Come Closer', 'devour', 'cover', 'pulls foes in', {scale: {devour: 1}, text: '*Pulls every foe near you toward you*, deals damage and readies a Devour.',
+  A('comecloser', 'Come Closer', 'devour', 'cover', 'pulls foes in', {scale: {devour: 1}, text: '*Pulls every foe near you toward you*, damages each of those foes and readies a Devour. Bosses take the damage but aren\'t pulled.',
     base: {cd: 9, dmg: 24, r: 215},
     r2: ['20% wider, +35% damage', {r: 1.2, dmg: 1.35}], r4: ['Twice the damage', {dmg: 2}], r5: ['Ready again 1.5 seconds sooner', {cd: '-1.5'}],
-    a: {id: 'stareddown', name: 'Stared Down', text: '*Foes it pulls deal half damage to you* for 3 seconds. Doesn\'t work on Goliath.'},
+    a: {id: 'stareddown', name: 'Stared Down', text: '*Foes that Come Closer hits deal half damage to you* for 3 seconds. Doesn\'t work on Goliath.'},
     b: {id: 'springtrap', name: 'Spring Trap', text: '*Half a second later, the sword bites every foe around you* for twice the damage of Come Closer.'}}),
   A('wolftrap', 'Wolf Trap', 'devour', 'trap', 'the biggest crowd', {scale: {devour: 1}, text: 'Opens a pair of jaws in the ground under the biggest crowd for {life} seconds. The jaws bite every foe inside once a second. *Every 10th foe that dies in the jaws readies a Devour.*',
     base: {cd: 6, dmg: 15, r: 100, life: 4, n: 1},
     r2: ['20% wider, +30% damage', {r: 1.2, dmg: 1.3}], r4: ['Twice the damage, 1 second longer', {dmg: 2, life: '+1'}], r5: ['Opens two pairs of jaws', {n: '+1'}],
     a: {id: 'dragdown', name: 'Dragged In', text: '*Each bite pulls foes toward the middle.* Doesn\'t work on bosses.'},
     b: {id: 'clamped', scale: {cut: 1}, name: 'Clamped', text: '*Stuns every foe inside* for 1.5 seconds when the jaws open, bosses for 0.3 seconds.'}}),
-  A('cleanplate', 'Clean Plate', 'devour', 'trap', 'nearly dead foes', {scale: {devour: 1}, text: 'Bites the {n} foes near you with the least HP left. *The sword eats each of those foes that is below {low}% HP.* Each foe the sword eats makes your next Counter deal 8% more damage, up to 120% more. Bosses can\'t be eaten.',
+  A('cleanplate', 'Clean Plate', 'devour', 'trap', 'nearly dead foes', {scale: {devour: 1}, text: 'Bites the {n} foes near you with the lowest % of their HP left. *The sword eats each of those foes that is below {low}% HP.* Each foe the sword eats makes your next Counter deal 8% more damage, up to 120% more. Bosses can\'t be eaten.',
     base: {cd: 5, dmg: 24, r: 175, n: 6, low: 30},
     r2: ['+3 foes, +30% damage', {n: '+3', dmg: 1.3}], r4: ['Eats foes below 45% HP, twice the damage', {low: '+15', dmg: 2}], r5: ['+4 foes, 30% more range', {n: '+4', r: 1.3}],
     a: {id: 'stillchewing', name: 'Still Chewing', text: '*You heal 1 HP for every 2 foes the sword eats.*'},
@@ -135,7 +135,7 @@ export const ABILITIES = [
     r2: ['The abilities that go off again deal another 20% of their damage', {share: '+20'}], r4: ['*1 more ability goes off again*', {n: '+1', dmg: 1.5}], r5: ['The abilities that go off again deal another 40% of their damage', {share: '+40'}],
     a: {id: 'beststudent', name: 'Best Side', text: '*Muscle Memory always repeats your highest-ranked other Attack or Trap abilities* instead of random ones.'},
     b: {id: 'threeofyou', name: 'All of It', text: '*2 more abilities go off again*, but every ability that goes off again deals 30% less damage.'}}),
-  A('burningsteps', 'Burning Steps', 'rush', 'trap', 'where you walk', {scale: {rush: 1}, text: 'Leaves fires behind you as you walk. Each fire burns the foes around it for {life} seconds. *While you Rush, the fire deals double damage.*',
+  A('burningsteps', 'Burning Steps', 'rush', 'trap', 'where you walk', {scale: {rush: 1}, text: 'Leaves fires behind you as you walk. Each fire lasts {life} seconds and burns the foes around it. *While you Rush, the fire deals double damage.*',
     base: {cd: .9, dmg: 8, r: 54, life: 4, n: 1},
     r2: ['20% wider, +35% damage', {r: 1.2, dmg: 1.35}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Leaves two fires side by side*', {n: '+1'}],
     a: {id: 'lastflare', name: 'Last Flare', text: '*Each fire also explodes when it goes out*, for 3 times its damage.'},
@@ -163,7 +163,7 @@ export const ABILITIES = [
     b: {id: 'straightthroughthem', scale: {image: .6, cut: .6}, name: 'Straight Through Them', text: 'All the stretches go straight ahead, and *you also Cut every foe you pass*.'}}),
   A('whereyouwere', 'Where You Were', 'image', 'trap', 'the path you walked', {scale: {image: 1}, text: '*An Afterimage runs the exact path you took during the last {life} seconds* and Cuts every foe on it. Extra Afterimages run the same path for 40% damage.',
     base: {cd: 4, dmg: 60, w: 84, life: 3, back: 0},
-    r2: ['Your path of 1 more second', {life: '+1'}], r4: ['Twice the damage, 40% wider', {dmg: 2, w: 1.4}], r5: ['*A second Afterimage runs the path the other way*', {back: '+1'}],
+    r2: ['The Afterimage runs 1 more second of your path', {life: '+1'}], r4: ['Twice the damage, 40% wider', {dmg: 2, w: 1.4}], r5: ['*A second Afterimage runs the path the other way*', {back: '+1'}],
     a: {id: 'fullcircle', name: 'Full Circle', text: '*If your path crosses itself, every foe inside the loop is Cut too*, for double damage.'},
     b: {id: 'notimetowait', scale: {image: .7, rush: .7}, name: 'No Time to Wait', text: '*While you Rush, Where You Were is ready twice as fast.*'}}),
   A('wrongone', 'Wrong One', 'image', 'cover', 'Dash when you are hit', {scale: {image: .6, devour: .6}, text: '*When a foe hits you, the hit lands on an Afterimage instead.* You take no damage and Dash to the emptiest spot near you, and the Afterimage Cuts every foe around the spot you left. If a Devour is ready, the Devour takes the hit instead.',
@@ -203,11 +203,11 @@ export const AUGMENTS = [
   link('nomercy', 'No Mercy', ['cut', 'rush'], 'When a Cut attack kills 3 or more foes, *you Rush for 1 second longer*. If you weren\'t Rushing, you Rush for 1 second.'),
   link('twinshadow', 'Twin Shadow', ['rush', 'cut'], '*While you Rush, every 2nd Cut attack happens again* in the same place, for 50% damage.'),
   link('huntingparty', 'Hunting Party', ['cut', 'rush'], 'When a Cut kills a foe while you Rush, *a wolf runs out*. At most 4 a second.'),
-  link('runningstart', 'Running Start', ['rush', 'cut'], '*Each time you start or lengthen a Rush, your next Cut attack deals triple damage.*'),
+  link('runningstart', 'Running Start', ['rush', 'cut'], '*Each time you start or lengthen a Rush, your next Cut attack deals triple damage.* The Rush from No Mercy doesn\'t count.'),
   link('leftovers', 'Leftovers', ['cut', 'devour'], 'While a Devour is ready, each foe your Cuts kill makes your next Counter deal 3% more damage, *up to 60% more*.'),
   link('sharpturn', 'Sharp Turn', ['cut', 'rush'], '*After you turn by 90 degrees or more, your next Cut attack reaches 50% further.* At most once every 2 seconds.'),
   link('catchbreath', 'Catch Your Breath', ['rush', 'devour'], '*When a Rush ends, you heal 1 HP for every 6 foes you killed during it*, up to 8 HP.'),
-  link('closebehind', 'Close Behind', ['rush', 'image'], '*When you start to Rush, 2 Afterimages run out* through crowds near you.'),
+  link('closebehind', 'Close Behind', ['rush', 'image'], '*When you start to Rush, 2 Afterimages run out* through crowds near you. The Rush from No Mercy doesn\'t count.'),
   link('twostepsahead', 'Two Steps Ahead', ['image', 'rush'], 'When an Afterimage kills 3 or more foes, *your Dashes are ready 1 second sooner*. At most once a second.', {needs: STARTED}),
   link('samewound', 'Same Wound', ['cut', 'image'], '*Your own Cuts deal 60% more damage to foes an Afterimage Cut in the last 2 seconds.*', {sends: true}),
   link('followmylead', 'Follow My Lead', ['cut', 'image'], '*Every 5th Cut attack also sends an Afterimage* the same way.'),
@@ -216,12 +216,12 @@ export const AUGMENTS = [
   link('everyoneanswers', 'Everyone Answers', ['devour', 'image'], 'When you fire a Counter, *an Afterimage fires another Counter the opposite way*, for 50% damage.'),
 
   deep('shortwork', 'Short Work', 'cut', 'Cuts kill foes left below {line}% HP.', {sure: true}),
-  deep('heavyhand', 'Heavy Hand', 'cut', 'A Cut that hits only 1 or 2 foes deals 75% more damage. Doesn\'t work with Flying Cut or Cuts From Nowhere.'),
+  deep('heavyhand', 'Heavy Hand', 'cut', 'A Cut attack that hits only 1 or 2 foes deals 75% more damage. Doesn\'t work with Flying Cut, Cuts From Nowhere, Counters or the Cuts of Afterimages.'),
   deep('longreach', 'Long Reach', 'cut', 'Your Cuts have 20% more range.', {sure: true}),
   deep('twomouths', 'Two Mouths', 'devour', '*The sword can hold 1 more Devour ready.*', {sure: true}),
   deep('goodmeal', 'Good Meal', 'devour', 'You *heal 8 HP* each time the sword Devours a hit.'),
   deep('bigbite', 'Big Bite', 'devour', 'Your Counters deal 50% more damage and are 30% wider.', {sure: true}),
-  deep('keeprunning', 'Keep Running', 'rush', 'You Rush 2 seconds longer each time.', {sure: true}),
+  deep('keeprunning', 'Keep Running', 'rush', 'The Rush from a Counter or from Head Start lasts 2 seconds longer.', {sure: true}),
   deep('heavypaws', 'Heavy Paws', 'rush', 'You deal 20% more damage while you Rush.', {sure: true}),
   deep('runover', 'Run Them Over', 'rush', '*While you Rush, you hurt every foe you touch* and knock that foe back.'),
 
@@ -246,7 +246,7 @@ export const AUGMENTS = [
   tie('neveralone', 'Never Alone', ['image'], '*Each time {x} goes off, an Afterimage also runs* through the biggest crowd near you. At most once a second.', () => true, goesOff),
   tie('swordsays', 'The Sword Has the Last Word', ['devour'], '*Every 5th time {x} goes off, you fire a Counter*, even if the sword Devoured nothing. At most once every 4 seconds.', () => true, goesOff),
   tie('calltheothers', 'Call the Others', ['rush'], '*Each foe {x} kills sends out a wolf.* At most 3 a second. Kills by these wolves don\'t count.', () => true),
-  tie('everyblade', 'Everything Is a Blade', ['cut'], '*Every hit from {x} counts as a Cut*, so {x} kills any foe it leaves below {line}% HP. Hits from {x} still don\'t fire Counters.', (w, ab) => UNCUT.includes(ab.id)),
+  tie('everyblade', 'Everything Is a Blade', ['cut'], '*Every hit from {x} counts as a Cut*, so {x} kills any foe it leaves below {line}% HP. Hits from {x} still don\'t fire Counters.', (w, ab) => UNCUT.includes(ab.id), w => w.aug.bareblade ? 'With Bare Blade, these hits don\'t kill foes that way.' : ''),
 
   kind('lowstance', 'Low Stance', ['trap', 'blade'], 'After you use a Trap ability, your Attack abilities deal 40% more damage for 2 seconds.'),
   kind('threeschools', 'Three Schools', ['blade', 'trap', 'cover'], 'You deal 20% more damage while you have an Attack, a Trap and a Defense ability.', {sure: true}),
@@ -276,13 +276,13 @@ export const ULT = {
   thousandcuts: {link: 'huntingparty', name: 'Cut to Ribbons', text: '*Never stops.* Cuts 16 random foes near you every second.', set: {dmg: 1.2, r: 1.2}},
   openjaws: {link: 'headstart', name: 'Bottomless', text: '*The sword can hold 2 more Devours ready*, and Open Jaws readies 2 at a time. The bite deals 50% more damage and is 40% wider.', set: {dmg: 1.5, r: 1.4}},
   giveitback: {link: 'secondhelping', name: 'Paid in Full', text: 'Swings twice. *Every swing deals damage as if the sword had just Devoured 3 hits.*', set: {r: 1.25, dmg: 1.2}},
-  comecloser: {link: 'cutbothways', name: 'No Way Past', text: '*Pulls in every foe on screen*, then bites every foe around you 3 times.', set: {r: 1.3, dmg: .5}},
+  comecloser: {link: 'cutbothways', name: 'No Way Past', text: '*Pulls in every foe on screen* except bosses, then bites every foe around you 3 times.', set: {r: 1.3, dmg: .5}},
   wolftrap: {link: 'scraps', name: 'The Ground Is Hungry', text: '*The jaws never close, and they crawl to the biggest crowd near you.* The jaws also bite twice as often and are 40% wider.', set: {r: 1.4, dmg: 1.3}},
   walkpast: {link: 'followmylead', name: 'Gone Already', text: '*4 more Afterimages run out each time*, each through a different crowd. You Dash 30% further.', set: {len: 1.3, w: 1.3, dmg: 1.4, images: '+4'}},
-  alreadythere: {link: 'closebehind', name: 'A Street Full of You', text: '*Every Afterimage that kills a foe sends out 1 more*, up to 10 each time you use it.', set: {dmg: 1.7}},
+  alreadythere: {link: 'closebehind', name: 'A Street Full of You', text: '*Every Afterimage that kills a foe sends out 1 more*, up to 10 each time you use Already There.', set: {dmg: 1.7}},
   zigzag: {link: 'twostepsahead', name: 'Can\'t Be Drawn', text: '*6 stretches in a row*, and nothing can hurt you until 1 second after the last one.', set: {n: '+3', dmg: 1.2}},
   whereyouwere: {link: 'samewound', name: 'Every Step You Took', text: '*The Afterimage runs your path of the last 8 seconds*, and Where You Were is ready again in less than half the time.', set: {life: '+4', cd: .42}},
-  wrongone: {link: 'feedthemtoo', name: 'Which One Is It', text: '*Wrong One can take 2 hits before it has to get ready again*, and each time all your other Dashes are ready at once.', set: {dmg: 1.6, r: 1.25}},
+  wrongone: {link: 'feedthemtoo', name: 'Which One Is It', text: '*Wrong One can be ready for 2 hits at a time.* Each hit it takes also makes all your other Dashes ready at once.', set: {dmg: 1.6, r: 1.25}},
   allatonce: {link: 'everyoneanswers', name: 'The Whole School', text: '*The Afterimages then go on to the foe with the next highest HP*, for 4 foes in a row.', set: {dmg: 1.1}},
   secondthought: {link: 'sharpturn', name: 'Never Turn Your Back', text: '*Cuts 5 lines in a fan, each more than twice as long.*', set: {len: 2.2}},
   cleanplate: {link: 'leftovers', name: 'Bottomless Stomach', text: '*A Counter no longer uses up all of Clean Plate\'s extra damage*, only a quarter of it. Clean Plate also bites 6 more foes at a time.', set: {n: '+6', dmg: 1.3, r: 1.2}},

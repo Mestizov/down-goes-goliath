@@ -29,7 +29,7 @@ export const AUGMENTS = [
   C('rollingstone', 'Rolling Stone', 'change', ['pile'], ['cleave', 'phys'], 'Your Pile *becomes a ball of foes that rolls after you*. The ball damages every foe it rolls over and adds them to your Pile.', {cost: "Hitting one foe no longer Crushes the rest, and the ball can't pick up bosses."}),
   C('mountain', 'Mountain', 'change', ['force'], [], '*You take half damage from every hit*, and your Force bar fills twice as fast.', {cost: 'You move a third slower.'}),
   C('holditin', 'Hold It In', 'change', ['force'], [], '*Your attacks deal more damage the fuller your Force bar is*, up to double. Effects your attacks set off get no bonus.', {cost: 'You never Burst, and Burst Augments no longer come up.'}),
-  C('onefist', 'One Fist', 'change', [], [], 'Choose one of your abilities. *That ability goes off twice every time.*', {cost: 'You then choose two other abilities that stop working for the rest of the run.'}),
+  C('onefist', 'One Fist', 'change', [], [], 'Choose one of your abilities. *That ability goes off twice every time.* Skyvault, Flashpoint, Overdrive, Debris Field and Break Apart go off once for double damage instead.', {cost: 'You then choose two other abilities that stop working for the rest of the run.'}),
 
   // ── Crack
   C('sorespot', 'Sore Spot', 'deep', ['crack'], [], 'Each time a foe Shatters, *that foe needs 1 Crack less for its next Shatter*, down to 2.'),
@@ -51,7 +51,7 @@ export const AUGMENTS = [
   C('jugglingact', 'Juggling Act', 'deep', ['launch'], [], "Each hit on a foe in the air *makes that foe's Crash deal 200% more damage*, up to 3 hits."),
   C('heavyweight', 'Heavyweight', 'deep', ['launch'], [], '*You can Launch Armored foes and bosses into the air.* Their Crash deals double damage.'),
   C('comet', 'Comet', 'link', ['launch', 'charge'], [], 'When a burning foe Crashes, *that foe also Overloads* for 50% more damage.'),
-  C('hardlanding', 'Hard Landing', 'link', ['launch', 'tremor'], [], "When a foe with a Tremor Crashes, *that foe also Quakes*. The foe that Crashed takes 4 times the Quake's damage. A Tremor from the same attack that made the foe Crash doesn't count."),
+  C('hardlanding', 'Hard Landing', 'link', ['launch', 'tremor'], [], "When a foe with a Tremor Crashes, *that foe also Quakes*. The foe that Crashed takes 4 times the damage it would normally take from its own Quake. A Tremor from the same attack that made the foe Crash doesn't count."),
   // ── Tremor
   C('domino', 'Domino', 'deep', ['tremor'], [], 'When a Quake hits another foe with a Tremor, *that foe Quakes too* for 2.5 times the damage.'),
   C('onetoomany', 'One Too Many', 'deep', ['tremor'], [], 'Applying Tremor to a foe that already has one *makes that foe Quake at once* for double damage. The foe keeps the new Tremor.'),
@@ -61,7 +61,7 @@ export const AUGMENTS = [
   // ── Pile
   C('nextinline', 'Next in Line', 'deep', ['pile'], [], 'When a foe in your Pile dies, *the farthest foe on screen is pulled into the Pile*, up to 12 every second.'),
   C('squeezein', 'Squeeze In', 'deep', ['pile'], [], 'When a foe is pulled into your Pile, *every foe in the Pile takes heavy damage*. At most once every second.'),
-  C('deadweight', 'Dead Weight', 'deep', ['pile'], [], 'When a foe in your Pile dies, *every other foe in the Pile loses a quarter of its max HP*. Bosses lose much less.'),
+  C('deadweight', 'Dead Weight', 'deep', ['pile'], [], 'When a foe in your Pile dies, *every other foe in the Pile takes damage equal to 25% of the dead foe\'s max HP*, or 3% if the dead foe was a boss. In a Pile of more than 12 foes, each takes less.'),
   C('humanshield', 'Human Shield', 'deep', ['pile'], [], 'Your Pile *blocks enemy shots*. A foe in the Pile takes the damage instead of you.', {shots: true}),
   C('heave', 'Heave', 'link', ['pile', 'launch'], [], 'When you Launch one foe in your Pile, *you Launch the whole Pile*. The other foes Crash for double damage.'),
   // ── Force
@@ -116,7 +116,7 @@ export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30];          // Nightveil's
 //          read on 24 December 2026). Weapons there are mostly 50 to 100 as well, so a stat and a weapon turn up about equally often.
 export const BODY = [
   {id: 'might', name: 'Heavier Hands', text: 'You deal 8% more damage', max: 8, rarity: 100}, {id: 'reach', name: 'Longer Reach', text: 'Your AoE is 6% bigger', max: 5, rarity: 100},
-  {id: 'tempo', name: 'Quicker Hands', text: 'Your abilities are ready 5% sooner', max: 5, rarity: 50}, {id: 'health', name: 'More of Him', text: '+20 max HP, and heals 20 HP', max: 6, rarity: 90},
+  {id: 'tempo', name: 'Quicker Hands', text: 'Your cooldowns run 5% faster', max: 5, rarity: 50}, {id: 'health', name: 'More of Him', text: '+20 max HP, and heals 20 HP', max: 6, rarity: 90},
   {id: 'armor', name: 'Wrapped Arms', text: 'Every hit on you deals 1.5 less damage', max: 4, rarity: 100}, {id: 'speed', name: 'Lighter Feet', text: 'You walk 6% faster', max: 4, rarity: 50},
   {id: 'magnet', name: 'Long Coat', text: 'You pick up XP from 30% further away', max: 4, rarity: 100}, {id: 'mend', name: 'Second Breath', text: 'You heal 0.4 HP a second', max: 5, rarity: 90},
 ];

@@ -46,8 +46,8 @@ export const ABILITIES = [
   A('jumpercables', 'Jumper Cables', 'charge', 'cleave shock', 'the highest-HP foes', {heat: .7, grip: .5}, {first: false,
     text: '*Clamps the {n} highest-HP foes near you together for {life} seconds.* Each clamped foe also takes {share}% of the damage the other clamped foes take. Every half second, each clamped foe takes damage and gets 1 Charge.',
     base: {cd: 6, dmg: 16, n: 2, life: 4, share: 40},
-    r2: ['Clamps 3 foes', {n: '+1'}], r4: ['They share 60% instead of 40%, for 1 second longer. +60% damage', {share: '+20', life: '+1', dmg: 1.6}], r5: ['Clamps 4 foes', {n: '+1'}],
-    a: {id: 'shortcircuit', name: 'Short Circuit', text: '*Foes that stand between two clamped foes take the half-second damage too* and get 1 Charge.'},
+    r2: ['Clamps 3 foes', {n: '+1'}], r4: ['Each clamped foe takes 60% of the damage the others take instead of 40%. Lasts 1 second longer, +60% damage', {share: '+20', life: '+1', dmg: 1.6}], r5: ['Clamps 4 foes', {n: '+1'}],
+    a: {id: 'shortcircuit', name: 'Short Circuit', text: '*Foes that stand between two clamped foes also take damage every half second* and get 1 Charge.'},
     b: {id: 'pulltheleads', name: 'Pull the Leads', text: 'When the clamps come off, *the clamped foes are pulled into each other* and stunned for 1 second. Bosses are only stunned, for 0.25 seconds.', scale: {grip: 1.1}}}),
 
   // ───────────── LAUNCH
@@ -64,10 +64,10 @@ export const ABILITIES = [
     a: {id: 'serve', name: 'Serve', text: 'The Crash where the smacked foe lands *deals 15% more damage for each foe it hit on the way*.'},
     b: {id: 'setup', name: 'Set Up', text: '*Volley also smacks foes near you that another card Launched*, up to 4 a second.'}}),
   A('longtoss', 'Long Toss', 'launch', 'proj phys', 'the highest-HP foe', {throw: 1.2}, {through: true,
-    text: '*Throws the smallest foe near you at the highest-HP foe on screen.* The further the thrown foe flies, the more damage the throw deals: 3 times as much from a third of the screen away. The highest-HP foe then Crashes where it stands.',
+    text: '*Throws the lowest-HP foe near you at the highest-HP foe on screen.* The further the thrown foe flies, the more damage the throw deals: 3 times as much from a third of the screen away. The highest-HP foe then Crashes where it stands.',
     base: {cd: 4, dmg: 58, n: 1},
     r2: ['+40% damage', {dmg: 1.4}], r4: ['Twice the damage', {dmg: 2}], r5: ['Throws 2 foes', {n: '+1'}],
-    a: {id: 'aimforthehead', name: 'Aim for the Head', text: '*Stuns the highest-HP foe it hits for 1 second*, bosses for 0.3 seconds. For 3 seconds, that foe also deals half damage to you.'},
+    a: {id: 'aimforthehead', name: 'Aim for the Head', text: '*The highest-HP foe is stunned for 1 second when the thrown foe hits it*, bosses for 0.3 seconds. For 3 seconds, the highest-HP foe also deals half damage to you.'},
     b: {id: 'skippingstones', name: 'Skipping Stones', text: '*The thrown foe skips off 3 foes on the way* and Launches each of the 3.', scale: {throw: .8, fists: .5}}}),
   A('hydrant', 'Hydrant', 'launch', 'cleave phys', 'water that throws foes', {throw: .7, weight: .5}, {put: true,
     text: 'Kicks the top off a hydrant under the biggest crowd. *For {life} seconds, the water Launches every foe that walks over it*, at most once every 2 seconds for each foe.',
@@ -184,7 +184,7 @@ export const AUGMENTS = [
   tie('personal', 'Now It\'s Personal', 1, '*{x} is ready at once when a hit takes HP from you.* At most once every 3 seconds.', quick, {also: {force: '{x} is also ready at once when a Guard blocks a hit.'}}),
   tie('crowdpleaser', 'Crowd Pleaser', 0, '*Each time {x} goes off, you get 8 Force.* At most once a second.', goes, {keys: ['force']}),
   tie('thrownout', 'Thrown Out', 1, '*Foes that {x} kills fly into the next crowd*, up to 3 a second. Each body deals the damage of the hit that killed it to every foe where it lands, and half of that to the foes on its way.', () => true, {note: walked}),
-  tie('mixedarts', 'Mixed Martial Arts', 1, '*Each hit from {x} also applies the keyword of your highest-ranked other ability*, not counting Pile Driver. At most once a second for each foe.', () => true, {note: mixes}),
+  tie('mixedarts', 'Mixed Martial Arts', 1, '*Each hit from {x} also applies the keyword of your highest-ranked other ability*, not counting Pile Driver and abilities with the same keyword as {x}. At most once a second for each foe.', () => true, {note: mixes}),
   tie('passiton', 'Pass It On', 0, '*Every hit from {x} also hits the 2 foes nearest to the foe it hit* for half the damage. At most twice a second for each foe.', () => true, {note: walked}),
   // ── the pairs of keywords that had no link, and a second one for some
   C('glassjaw', 'Glass Jaw', 'link', ['crack', 'launch'], 1, '*Each Crack on a foe makes it fly 15% further when you Launch it* and its Crash deal 15% more damage, up to 5 Cracks.'),
