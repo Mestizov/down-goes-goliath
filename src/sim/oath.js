@@ -104,9 +104,9 @@ export function installOath(W) {
   // ── wolves: they run along the ground, each at a foe of its own
   P.wolfDmg = function () { return (8 + .9 * this.level) * this.mul.dmg * this.growth({rush: 1}); };          // one that an Art brings: it grows with your level
   P.pack = function (n, dmg, src, o = {}) { const p = this.p, taken = new Set(); for (let i = 0; i < n; i++) { const f = this.nearest(D.wolfRange, q => !taken.has(q.id)) || this.nearest(D.wolfRange); if (f) taken.add(f.id); const a = f ? this.aim(f) : p.face + i; this.wolves.push({id: ++this.ids, x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, t: 0, v: 240, dmg, src, target: f, left: o.more ? 4 : 1, big: !!o.big, made: !!o.made, echo: !!this.cur?.copy, seen: new Set()}); } while (this.wolves.length > 50) this.wolves.shift(); if (n) this.fxd('howl', p.x, p.y, {n}); };
-  P.stepWolves = function (dt) {
-    let n = 0; for (const s of this.wolves.slice()) {
-      s.t += dt; let f = s.target; if (!f || f.dead || s.seen.has(f.id)) f = s.target = this.nearestFrom(s, D.wolfRange, q => !s.seen.has(q.id)); if (s.t > 4 || !f && s.t > 1) { s.off = true; continue; }
+  P.stepWolves = function (real) {
+    const dt = real * this.fast; let n = 0; for (const s of this.wolves.slice()) {
+      s.t += real; let f = s.target; if (!f || f.dead || s.seen.has(f.id)) f = s.target = this.nearestFrom(s, D.wolfRange, q => !s.seen.has(q.id)); if (s.t > 4 || !f && s.t > 1) { s.off = true; continue; }
       s.v = Math.min(520, s.v + 700 * dt); if (f) { const d = atan(f.y - s.y, f.x - s.x) - s.a; s.a += atan(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 14); } s.x += Math.cos(s.a) * s.v * dt; s.y += Math.sin(s.a) * s.v * dt; if (!f || hyp(f.x - s.x, f.y - s.y) > f.r + 14) continue;
       s.seen.add(f.id); const r = 74 * this.mul.area; this.fxd('snap', f.x, f.y - f.z, {ang: s.a, big: s.big, r}); const n = this.strike(s.big ? [...new Set([f, ...this.near(f.x, f.y, r)])] : [f], s.dmg, {src: s.src, kw: 'rush', wolf: true, made: s.made}).killed; if (n && !s.echo && this.aug.theyknowtheway && (this.wolfKills += n) >= D.know && this.t - this.packT >= D.knowGap) { const a = this.find('loosethepack'); if (a) { this.wolfKills = 0; this.packT = this.t; this.fire('theyknowtheway'); this.echo(a, 1); } } s.target = null; if (!f.dead || --s.left <= 0) s.off = true;
     }

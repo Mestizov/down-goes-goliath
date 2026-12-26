@@ -62,7 +62,7 @@ const clear = () => { noTip(); screen.innerHTML = ''; mode = ''; back = null; };
 const up = v => Math.round(v * 100 - 100) + '%', hardly = H => { const [a, b] = [false, true].map(hard => new World({hero: H.id, hard}).street), last = H.hard.hp * b.late * (b.end || 1) / a.late / (a.end || 1); return `Hard: foes have ${up(H.hard.hp)} more HP${last > H.hard.hp + .01 ? `, rising to ${up(last)} more by the end,` : ''} and hit ${up(H.hard.hit)} harder.${H.hard.deal ? ' You see fewer rank cards while your build is small.' : ''}`; };
 // Hyper opens with the first win, whoever wins it. A test page has it open from the start (data-hyper="open" on its html tag)
 const hyperOpen = () => document.documentElement.dataset.hyper === 'open' || HERO_IDS.some(id => records[id].wins), hyperOn = () => set.hyper && hyperOpen(), FASTER = Math.round(HYPER * 100 - 100) + '%';
-const hyperNote = () => !hyperOpen() ? 'Beat Goliath once to unlock Hyper.' : set.hyper ? `Hyper: you and the foes walk ${FASTER} faster. Your attacks recharge ${FASTER} faster, and what they throw flies ${FASTER} faster. The waves, the clock and Goliath stay the same.` : '';
+const hyperNote = () => !hyperOpen() ? 'Beat Goliath once to unlock Hyper.' : set.hyper ? `Hyper: you and the foes walk ${FASTER} faster. Your attacks recharge ${FASTER} faster and your projectiles fly ${FASTER} faster. The waves, the clock and Goliath stay the same.` : '';
 // the poster of each fighter: the giant name behind them, and the small line down the side
 const POSTER = {talus: ['TALUS', 'ダウン・ゴーズ・ゴライアス'], nightveil: ['NIGHT<wbr>VEIL', 'ナイトヴェイル'], oathless: ['オースレス', 'OATHLESS']};
 function title() {

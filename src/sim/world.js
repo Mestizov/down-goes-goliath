@@ -86,7 +86,7 @@ export class World {
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
-  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways || this.oath ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed * this.fast, vy: Math.sin(o.ang) * o.speed * this.fast, seen: new Set()}; s.life /= this.fast; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
+  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways || this.oath ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed * this.fast, vy: Math.sin(o.ang) * o.speed * this.fast, seen: new Set()}; if (!s.lasts) s.life /= this.fast; /* lasts: its card gives it a time, not a distance */ if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
   zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
@@ -188,7 +188,7 @@ export class World {
         if (!this.kinds) {
           if (f.T.runs) { if (f.sprint > 0) { f.sprint -= dt; s *= 1.8; } else if ((f.sprintK -= dt) <= 0 && f.deafT <= 0 && d < 620) { f.sprintK = 3.5 + this.rnd() * 2.5; f.sprint = 1; } }          // a Chaser: it runs you down
           if (f.T.shoots && f.deafT <= 0) { if ((f.shootK -= dt) <= 0 && d < 620 && this.bullets.length < 60) { f.shootK = 3 + this.rnd() * 2; this.enemyShot(f); } if (mad); else if (d < 330) s *= -.5; else if (d < 430) s = 0; }          // a Shooter: it stays back
-        } if (bait) { const u = bait.x - f.x, v = bait.y - f.y, l = dist(u, v) || 1; if (l > f.r + 14) { f.x += u / l * s; f.y += v / l * s; } } else if (d > f.r + 6) { f.x += dx / d * s; f.y += dy / d * s; } f.face = dx > 0 ? 1 : -1; f.ph += dt * (f.flits ? .25 + f.slow * .95 : .2 + f.slow * .6 * quick * Math.min(1.25, f.T.speed / 130));          // legs keep step with the walk; wings and small legs stay quick
+        } if (bait) { const u = bait.x - f.x, v = bait.y - f.y, l = dist(u, v) || 1; if (l > f.r + 14) { f.x += u / l * s; f.y += v / l * s; } } else if (d > f.r + 6) { f.x += dx / d * s; f.y += dy / d * s; } f.face = dx > 0 ? 1 : -1; f.ph += dt * (f.flits ? .25 + f.slow * .95 : .2 + f.slow * .6 * quick * (f.final ? 1 : this.fast) * Math.min(1.25, f.T.speed / 130));          // legs keep step with the walk; wings and small legs stay quick
       }
       // shoulder room: half the crowd each step
       if ((i & 1) === half && !f.fixed && !f.final) {

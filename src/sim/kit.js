@@ -68,7 +68,7 @@ export function installKit(W) {
   P.slab = function (ab, f, fn, dx = 0) { const p = this.p; this.fire('throwstreet'); this.shoot({x: p.x + dx, y: p.y, ang: Math.atan2(f.y - p.y, f.x - p.x - dx), speed: 520, life: .9, r: 16 * this.mul.area, pierce: 1, src: ab.id, kind: 'slab', on: q => fn(q)}); };
   // something thrown in an arc that lands on a spot. Ricochet makes it bounce to one more
   P.lob = function (x, y, r, fn, t = .28, show = true) {
-    if (show) this.boom('fall', x, y, r, {t}); this.later(t, () => { fn(x, y); const q = this.aug.ricochet && this.nearestFrom({x, y}, 360, q => dist(q.x - x, q.y - y) > r * .8); if (!q) return this.drop1(x, y); this.fire('ricochet'); const x2 = q.x, y2 = q.y; this.boom('fall', x2, y2, r, {t: .3}); this.later(.3, () => { fn(x2, y2); this.drop1(x2, y2); }); });
+    const again = .3 / this.fast; t /= this.fast; if (show) this.boom('fall', x, y, r, {t}); this.later(t, () => { fn(x, y); const q = this.aug.ricochet && this.nearestFrom({x, y}, 360, q => dist(q.x - x, q.y - y) > r * .8); if (!q) return this.drop1(x, y); this.fire('ricochet'); const x2 = q.x, y2 = q.y; this.boom('fall', x2, y2, r, {t: again}); this.later(again, () => { fn(x2, y2); this.drop1(x2, y2); }); });
   };
   // anything but a boss, and nobody already in the air or in his hands
   P.canGrab = function (f) { return !f.dead && !f.boss && !f.final && !f.held && !f.balled && !f.fixed && !f.wall && !(f.air > 0); };
