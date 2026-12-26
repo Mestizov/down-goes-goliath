@@ -39,7 +39,7 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   packs        from second `from` to `to`, `n` of `foe` every `every` seconds on top of the waves, growing from the first number to the second. The late waves are slow foes that die before they get to him; a Gazebloom shoots from where it stands. They bring no XP
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 8, pool: 1,
-  hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 2.9], [600, 4.7], [900, 16]], hits: [[20, 1], [90, 1.45], [200, 1.8], [300, 1.8], [420, 1.4], [540, 1.4], [660, 2.05], [780, 2.55], [900, 2.4]],
+  hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 2.9], [600, 4.7], [900, 16]], hits: [[20, 1], [90, 1.35], [200, 1.65], [300, 1.7], [420, 1.35], [540, 1.4], [660, 1.95], [780, 2.4], [900, 2.3]],
   packs: {from: 450, to: 780, every: 5, n: [1, 6], foe: 'bloom'}};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
