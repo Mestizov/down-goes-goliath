@@ -1,4 +1,6 @@
 import {FS, SFS, PALS, hex, makeNoise} from './gl.js';
+import {makeFolds} from './folds.js';
+import {WHITE} from './hero3d.js';
 // The 3D renderer. Four things to draw: the street, solid models (each kind of foe is one instanced draw call, its moving parts read
 // from a table), Talus himself, and the same effect shapes and small sprites the flat view uses, laid on the ground or turned to the camera.
 // The look is the sheet's: flat planes, three hard tones, black ink. The ink is each model drawn again slightly swollen, inside out.
@@ -12,14 +14,14 @@ precision highp float;precision highp int;`;
 //   black is leather  it stays black, with lilac folds and a white one where the light hits            the rest is paint  one hard white glint
 // up: how far the eye is above the street. air: the colour of the shade, which changes with the hour
 const TONE = `
-uniform vec3 L,air;uniform vec2 up;uniform sampler2D Z;uniform float time;
+uniform vec3 L,air;uniform vec2 up;uniform sampler2D Z;uniform float time;float fd=0.,fs=0.;          // fd, fs: what a crease in the cloth adds to the light and to the shine (fighters only, see folds.js)
 float grain(){vec2 p=gl_FragCoord.xy+floor(time*12.)*vec2(17.,31.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453)-.5;}
 vec3 tone(vec3 c,vec3 N,vec2 q,float worn){
- vec3 V=vec3(0.,up.x,up.y),R=reflect(-V,N);float n=texture(Z,q).r-.5,m2=texture(Z,q*2.3+.4).g-.5,d=dot(N,L)+n*.24,s=dot(R,L)+n*.16;
+ vec3 V=vec3(0.,up.x,up.y),R=reflect(-V,N);float n=texture(Z,q).r-.5,m2=texture(Z,q*2.3+.4).g-.5,w1=1.-.8*worn,d=dot(N,L)+n*.24*w1+fd,s=dot(R,L)+n*.16*w1+fs;
  float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/(mx+.001),lum=dot(c,vec3(.3,.59,.11));
  vec3 b=max(vec3(0),mix(vec3(lum),c,1.28)),o=d>.29?b*1.1:d>.24?b*mix(vec3(1),air,.45)*vec3(1.22,.86,1.):d>-.16?b*air:dot(N,V)<.42?b*.3+air*vec3(.14,.12,.34):b*.12+vec3(.03,.02,.06);
  bool gold=c.r>c.b*2.2&&c.g>c.b*1.6&&c.g>c.r*.55&&mx>.5;
- if(lum<mix(.17,.33,worn)){o=d>.5?b*1.25+vec3(.03,.03,.06):vec3(.035,.028,.06)+b*mix(.25,.14,worn);float f=s+m2*.3-worn*.09;if(f>.80)o=vec3(.97,.96,1.);else if(f>.60)o=vec3(.55,.53,.92);else if(f>.46&&f<.51)o=vec3(.24,.22,.50);}
+ if(lum<mix(.17,.33,worn)){o=d>.5?b*1.25+vec3(.03,.03,.06):vec3(.035,.028,.06)+b*mix(.25,.14,worn);float f=s+m2*.3*w1-worn*.09;if(f>.80)o=vec3(.97,.96,1.);else if(f>.60)o=vec3(.55,.53,.92);else if(f>.46&&f<.51)o=vec3(.24,.22,.50);}
  else if(gold||(worn<.5&&sat<.27&&lum<.86)){float t=R.y*.72+R.x*-.34+R.z*.2+n*.34;vec3 k=gold?c/mx:mix(vec3(1),c/mx,.6);
   o=t>.86?k*(gold?vec3(1.,.86,.5):vec3(.66,.69,.97)):t>.60?mix(k,vec3(1),.86):t>.44?k*vec3(.80,.78,.96):t>.12?(gold?vec3(.36,.14,.03):vec3(.07,.06,.15)):k*(gold?vec3(.86,.50,.10):vec3(.36,.35,.66));if(d<-.3)o*=.45;}
  else if(s>.93)o=vec3(1.);else if(s>.80)o=mix(o,vec3(1),.34);
@@ -38,18 +40,21 @@ in vec3 wp,nn,op;in vec4 col;flat in vec2 fx;out vec4 o;uniform float ink;unifor
 void main(){if(lay.z>0.){o=dusk;return;}if(ink>0.){o=vec4(.043,.031,.078,1);return;}vec3 F=normalize(cross(dFdx(wp),dFdy(wp))),N=normalize(F*.55+normalize(nn+1e-4)*.7);vec3 c=col.a>.5?glow:tone(col.rgb,N,op.xy*.31+op.z*.23,0.);c=mix(c,vec3(1),fx.x);o=vec4(c,1);}`;
 // ── Talus
 const HVS = `${HEAD}
-layout(location=0) in vec3 P;layout(location=1) in vec3 N;layout(location=2) in vec2 uv;layout(location=3) in vec4 C;uniform mat4 M;uniform float ink;uniform vec2 px;uniform vec4 spot;uniform vec2 tip;uniform vec3 lay;out vec3 wp,nn;out vec2 u;out vec3 col;flat out float kind;
+layout(location=0) in vec3 P;layout(location=1) in vec3 N;layout(location=2) in vec2 uv;layout(location=3) in vec4 C;layout(location=4) in vec4 rest;uniform mat4 M;uniform float ink;uniform vec2 px;uniform vec4 spot;uniform vec2 tip;uniform vec3 lay;out vec3 wp,nn;out vec2 u;out vec3 col;out vec3 rp;flat out float kind,stuff;
 vec3 yw(vec3 v){v=vec3(v.x*spot.z+v.z*spot.w,v.y,v.z*spot.z-v.x*spot.w);return vec3(v.x,v.y*tip.x+v.z*tip.y,v.z*tip.x-v.y*tip.y);}          // spot: where a Shadow stands and which way it looks. For the one you play it is 0,0,1,0
-void main(){wp=yw(P)+vec3(spot.x,0,spot.y);nn=yw(N);u=uv;col=C.rgb;kind=C.a;if(lay.z>0.){wp.y=max(wp.y,0.);wp=vec3(wp.x+lay.x*wp.y,.2,wp.z+lay.y*wp.y);}gl_Position=M*vec4(wp,1);if(ink>0.){vec2 d=(M*vec4(yw(N),0)).xy/px;float l=length(N);gl_Position.xy+=normalize(d+1e-5)*step(.05,l)*px*ink*gl_Position.w;gl_Position.z+=.0009*gl_Position.w;}}`;
+void main(){wp=yw(P)+vec3(spot.x,0,spot.y);nn=yw(N);u=uv;col=C.rgb;kind=C.a;rp=rest.xyz;stuff=rest.w;if(lay.z>0.){wp.y=max(wp.y,0.);wp=vec3(wp.x+lay.x*wp.y,.2,wp.z+lay.y*wp.y);}gl_Position=M*vec4(wp,1);if(ink>0.){vec2 d=(M*vec4(yw(N),0)).xy/px;float l=length(N);gl_Position.xy+=normalize(d+1e-5)*step(.05,l)*px*ink*gl_Position.w;gl_Position.z+=.0009*gl_Position.w;}}`;
 const HFS = `${HEAD}
-in vec3 wp,nn;in vec2 u;in vec3 col;flat in float kind;out vec4 o;uniform float ink,lit,flash;uniform sampler2D K;uniform vec3 lay;uniform vec4 dusk;uniform float tint;uniform vec4 ghost;uniform vec3 lining,inkc;uniform vec2 shade;uniform vec3 dye;${TONE}
+in vec3 wp,nn;in vec2 u;in vec3 col;in vec3 rp;flat in float kind,stuff;out vec4 o;uniform sampler2D W;uniform float ink,lit,flash;uniform sampler2D K;uniform vec3 lay;uniform vec4 dusk;uniform float tint;uniform vec4 ghost;uniform vec3 lining,inkc;uniform vec2 shade;uniform vec3 dye;${TONE}
 void main(){if(lay.z>0.){o=dusk;return;}if(ghost.a>0.){o=ghost;return;}
  if(shade.x>0.){          // a Shadow: the same body with nobody in it. Flat plum and coal, a lilac edge, the eyes. shade.y: how far it has come apart
   if(texture(Z,wp.xz*.011+wp.y*.013).r<shade.y*1.15-.08)discard;if(ink>0.){o=vec4(inkc,1);return;}if(kind>2.5){o=vec4(col,1);return;}vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));float d=dot(n,L);o=vec4(d>.72?vec3(.215,.16,.39):d>.25?vec3(.13,.10,.245):vec3(.075,.06,.15),1)*vec4(dye,1);return;}
  if(ink>0.){o=vec4(inkc,1);return;}if(kind>2.5){o=vec4(mix(col,vec3(1),flash),1);return;}vec3 F=normalize(cross(dFdx(wp),dFdy(wp))),N=normalize(F*.6+(length(nn)>.05?normalize(nn)*(gl_FrontFacing?1.:-1.)*.6:vec3(0))),t=texture(K,u).rgb*tint,c;vec2 g=u*2.6;
+ // creases, laid on the body as it stands at rest, so they move with it. stuff: 0 bare (faces, skin) · 1 cloth · 2 hair · 3 the blade
+ if(stuff>.5&&stuff<2.5){vec3 a=abs(cross(dFdx(rp),dFdy(rp)));vec2 q=a.y>max(a.x,a.z)?rp.xz:a.x>a.z?rp.zy:rp.xy;vec3 f=texture(W,q*(stuff>1.5?.021:.0088)).rgb;if(stuff>1.5){fd=(f.g-.5)*1.5;fs=(f.g-.5)*.9;}else{fd=(f.r-.5)*1.25;fs=(f.b-.12)*.62+(f.r-.5)*.5;}}
  if(kind>1.5&&!gl_FrontFacing){c=tone(lining*(.9+.35*step(.5,fract(u.x*37.))),N,g,1.);}
  else if(kind>.5&&kind<1.5){vec3 b=texture(K,u+vec2(0.,${134 / 1024})).rgb,e=texture(K,u+vec2(0.,${266 / 1024})).rgb;float kb=smoothstep(.2,.5,lit),ke=smoothstep(.62,.96,lit);vec3 q=mix(mix(t,b,kb),e,ke);float hot=smoothstep(.12,.5,q.r-q.b*.9-.25)*smoothstep(.62,.95,q.g+q.r*.25)*max(kb,ke);c=mix(tone(q,N,g,1.),q*(1.05+.12*sin(time*13.)),hot);c+=vec3(.16,.06,.0)*ke*(.6+.4*sin(time*9.));}
  else c=tone(t*col,N,g,1.);
+ if(stuff>2.5&&col.b>.5){float k=fract((rp.z+rp.y*1.7)/52.);if(k>.62&&k<.80)c=k<.66||k>.77?vec3(.62,.61,.95):vec3(.10,.08,.22);}          // a blade is a mirror: dark bars lie across it
  o=vec4(mix(c,vec3(1),flash),1);}`;
 // ── the street
 const GVS = `${HEAD}
@@ -65,12 +70,15 @@ const PVS = `${HEAD}
 layout(location=0) in vec2 q;layout(location=1) in vec4 a0;layout(location=2) in vec4 a1;layout(location=3) in vec4 a2;layout(location=4) in vec4 a3;uniform mat4 M;uniform vec3 R,U;uniform vec2 px;out vec2 uv;flat out vec4 col;flat out vec2 ex;
 void main(){vec2 p=(q-.5)*a3.xy;float c=cos(a0.w),s=sin(a0.w);p=vec2(p.x*c-p.y*s,p.x*s+p.y*c);if(a3.z>1.5)gl_Position=vec4(a0.xy+p*px*vec2(1,-1),0,1);else{vec3 w=vec3(a0.x,a0.z,a0.y);w+=a3.z>.5?vec3(p.x,0,p.y):R*p.x-U*p.y;gl_Position=M*vec4(w,1);if(a3.z<-.5)gl_Position.z=-gl_Position.w*.98;else gl_Position.z-=.004*gl_Position.w;}uv=mix(a1.xy,a1.zw,q);col=a2;ex=vec2(4.,a3.w);}`;
 
+// what a corner of a fighter is made of. Painted heads and arms are left alone: their creases are in the picture
+const stuff = v => { const [r, g, b] = v.col, plain = Math.min(r, g, b), pale = plain > .68 && b >= r, head = v.bone === 2, flat = v.uv[0] === WHITE[0] && v.uv[1] === WHITE[1]; return v.bone === 13 ? 3 : v.kind === 1 || head && !flat ? 0 : flat && pale && (head || v.bone < 0) ? 2 : head || r > g * 1.25 && g > b * 1.1 ? 0 : 1; };
+
 export class GL3 {
   constructor(canvas, aa = true) {
     const gl = this.gl = canvas.getContext('webgl2', {alpha: false, antialias: aa, depth: true, stencil: true, powerPreference: 'high-performance'}); if (!gl) throw new Error('This game needs WebGL 2.');
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) + s.slice(0, 200)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {p}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const q = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[q] = gl.getUniformLocation(p, q); } return u; };
     this.pm = prog(MVS, MFS); this.ph = prog(HVS, HFS); this.pg = prog(GVS, GFS); this.ps = prog(SVS3, SFS); this.pp = prog(PVS, FS);
-    gl.useProgram(this.pp.p); gl.uniform1iv(this.pp.T, [0, 1, 2, 3, 4, 5]); gl.useProgram(this.ps.p); gl.uniform1i(this.ps.N, 6); gl.uniform3fv(this.ps.P, new Float32Array(PALS.flat().flatMap(hex))); gl.useProgram(this.pg.p); gl.uniform1i(this.pg.G, 5); gl.useProgram(this.ph.p); gl.uniform1i(this.ph.K, 3); gl.uniform1i(this.ph.Z, 6); gl.useProgram(this.pm.p); gl.uniform1i(this.pm.T, 7); gl.uniform1i(this.pm.Z, 6);
+    gl.useProgram(this.pp.p); gl.uniform1iv(this.pp.T, [0, 1, 2, 3, 4, 5]); gl.useProgram(this.ps.p); gl.uniform1i(this.ps.N, 6); gl.uniform3fv(this.ps.P, new Float32Array(PALS.flat().flatMap(hex))); gl.useProgram(this.pg.p); gl.uniform1i(this.pg.G, 5); gl.useProgram(this.ph.p); gl.uniform1i(this.ph.K, 3); gl.uniform1i(this.ph.Z, 6); gl.uniform1i(this.ph.W, 8); this.texture(8, makeFolds(), {repeat: true}); gl.useProgram(this.pm.p); gl.uniform1i(this.pm.T, 7); gl.uniform1i(this.pm.Z, 6);
     const quad = this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); this.MAX = 6000;
     const batch = () => { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, this.MAX * 64, gl.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(i + 1, 1); } return {v, b, d: new Float32Array(this.MAX * 16), n: 0}; };
     this.S = batch(); this.P = batch(); this.gv = gl.createVertexArray(); gl.bindVertexArray(this.gv); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
@@ -87,7 +95,7 @@ export class GL3 {
   }
   // the one being played. look: the colour inside the coat or cloak, of the outline, and of the shape seen through a crowd
   hero(h, look = {}) { this.h = h; this.look3 = {lining: [.17, .184, .37], ink: [.055, .045, .085], ghost: [.42, .21, .05, .42], ...look}; const q = h.gl ||= this.body(h, h.data, this.gl.DYNAMIC_DRAW); this.hv = q.v; this.hb = q.b; }
-  body(h, data, use) { const gl = this.gl, v = gl.createVertexArray(), b = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, use); [[3, 0], [3, 12], [2, 24], [4, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, h.m.index, gl.STATIC_DRAW); gl.bindVertexArray(null); return {v, b}; }
+  body(h, data, use) { const gl = this.gl, v = gl.createVertexArray(), b = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, use); [[3, 0], [3, 12], [2, 24], [4, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o); }); h.m.still ||= (gl.bindBuffer(gl.ARRAY_BUFFER, h.m.still = gl.createBuffer()), gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(h.m.verts.flatMap(v => [...v.p, stuff(v)])), gl.STATIC_DRAW), h.m.still); gl.bindBuffer(gl.ARRAY_BUFFER, h.m.still); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, h.m.index, gl.STATIC_DRAW); gl.bindVertexArray(null); return {v, b}; }
   // Shadows: each is one of a few held poses of the same body, put down somewhere. l: [{v, x, y, yaw, gone}]
   drawShades(l, ink, h = this.h, line = [.45, .345, .80], dye = [1, 1, 1]) {
     if (!l.length) return; const gl = this.gl, u = this.ph, a = h.m.solid, b = h.m.sheet; gl.useProgram(u.p); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform2fv(u.px, this.px); this.sun(u); gl.uniform4f(u.ghost, 0, 0, 0, 0); gl.uniform3fv(u.inkc, line); gl.uniform3fv(u.dye, dye); gl.uniform2f(u.tip, Math.cos(h.tip || 0), Math.sin(h.tip || 0));
