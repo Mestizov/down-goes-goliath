@@ -1,9 +1,9 @@
 import {GL, SHAPE as K, PAL} from './gl.js';
-import {makeAtlas, makeGround} from './atlas.js';
+import {makeAtlas, makeGround, TILE} from './atlas.js';
 import {FX} from './fx.js';
 import * as stage from './stage.js';
 // The flat view: drawn figures cut from the design sheet, seen from above. Draws a World and never changes it.
-const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, TILE = 1080, WHITE = [1, 1, 1];
+const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1];
 const ONCE = {left: 1, right: 1, hammer: 1, fault: 1, clap: 1, roar: 1, guard: 1, land: 1, dive: 1};
 export class Scene {
   constructor(canvas) { this.canvas = canvas; this.VW = 1000; this.VH = 563; this.quality = 1; this.trail = []; this.trailK = 0; this.cx = this.cy = 0; this.t = 0; this.face = 1; this.box = [0, 0, 0, 0]; }
@@ -69,7 +69,7 @@ export class Scene {
     // camera: leans a little ahead of his run
     const lead = .16, tx = p.x + p.vx * lead, ty = p.y - 18 + p.vy * lead; if (Math.hypot(tx - this.cx, ty - this.cy) > 500) { this.cx = tx; this.cy = ty; } const e = 1 - Math.exp(-dt * 7); this.cx += (tx - this.cx) * e; this.cy += (ty - this.cy) * e; const [sx, sy] = fx.camera(), cx = this.cx + sx, cy = this.cy + sy, Z = 1 + fx.zoom, VW = this.VW / Z, VH = this.VH / Z; w.vw = this.VW; w.vh = this.VH;
     this.view = {x: cx, y: cy, w: VW, h: VH}; this.box = [cx - VW / 2 - 90, cx + VW / 2 + 90, cy - VH / 2 - 60, cy + VH / 2 + 130]; g.begin(cx, cy, 2 / VW, 2 / VH, t);
-    const dim = 1 - .72 * Math.min(1, fx.dark * 1.6), hue = (w.frozen > 0 ? [.62, .8, 1.15] : w.finale ? [1.05, .72, .82] : WHITE).map(v => v * dim); g.spr(cx, cy, VW + 4, VH + 4, (cx - VW / 2 - 2) / TILE, (cy - VH / 2 - 2) / TILE, (cx + VW / 2 + 2) / TILE, (cy + VH / 2 + 2) / TILE, hue[0], hue[1], hue[2], 1, 0, 5, 0); g.flushSprites();
+    const dim = 1 - .72 * Math.min(1, fx.dark * 1.6), hue = (w.frozen > 0 ? [.62, .82, 1.12] : stage.hour(w).hue).map(v => v * dim); g.spr(cx, cy, VW + 4, VH + 4, (cx - VW / 2 - 2) / TILE, (cy - VH / 2 - 2) / TILE, (cx + VW / 2 + 2) / TILE, (cy + VH / 2 + 2) / TILE, hue[0], hue[1], hue[2], 1, 0, 5, 0); g.flushSprites();
     stage.drawFloorFx(this, w, t); fx.drawShapes(fx.ground); g.flushShapes();
 
     const over = stage.overdriven(w), q = this.pose(w); if (p.look && w.t < p.lookT) this.face = p.look; else if (p.moving || !p.lookT) this.face = p.side;

@@ -4,41 +4,58 @@ import {FS, SFS, PALS, hex, makeNoise} from './gl.js';
 // The look is the sheet's: flat planes, three hard tones, black ink. The ink is each model drawn again slightly swollen, inside out.
 const HEAD = `#version 300 es
 precision highp float;precision highp int;`;
+// THE LOOK (the style Christan chose: ninety's cel animation and the posters made of it). Every surface is cut into hard areas with ragged edges, never blended:
+// its own colour in the light, the same colour pulled to violet in the shade, and ink where the light does not reach at all. On top of that, what it is made of:
+//   grey is chrome    it mirrors a sky that is not there: pale blue, white, then a black horizon       yellow is gold    the same in brown and cream
+//   (worn: what a fighter wears is cloth and leather, so there grey is only grey)
+//   where light turns to shade runs a thin line of richer colour, and the far edge of what is in ink catches a little light back from the street
+//   black is leather  it stays black, with lilac folds and a white one where the light hits            the rest is paint  one hard white glint
+// up: how far the eye is above the street. air: the colour of the shade, which changes with the hour
 const TONE = `
-uniform vec3 L;uniform vec4 fogc;
-vec3 tone(vec3 c,vec3 N){float d=dot(N,L),mid=smoothstep(-.02,.02,d-.10),hi=smoothstep(-.015,.015,d-.80);float lum=dot(c,vec3(.3,.59,.11));vec3 sh=c*mix(vec3(.52,.47,.66),vec3(.62,.57,.72),lum);return mix(sh,c,mid)+(c*.16+vec3(.03,.028,.045))*hi;}`;
+uniform vec3 L,air;uniform vec2 up;uniform sampler2D Z;uniform float time;
+float grain(){vec2 p=gl_FragCoord.xy+floor(time*12.)*vec2(17.,31.);return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453)-.5;}
+vec3 tone(vec3 c,vec3 N,vec2 q,float worn){
+ vec3 V=vec3(0.,up.x,up.y),R=reflect(-V,N);float n=texture(Z,q).r-.5,m2=texture(Z,q*2.3+.4).g-.5,d=dot(N,L)+n*.24,s=dot(R,L)+n*.16;
+ float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b)),sat=(mx-mn)/(mx+.001),lum=dot(c,vec3(.3,.59,.11));
+ vec3 b=max(vec3(0),mix(vec3(lum),c,1.28)),o=d>.29?b*1.1:d>.24?b*mix(vec3(1),air,.45)*vec3(1.22,.86,1.):d>-.16?b*air:dot(N,V)<.42?b*.3+air*vec3(.14,.12,.34):b*.12+vec3(.03,.02,.06);
+ bool gold=c.r>c.b*2.2&&c.g>c.b*1.6&&c.g>c.r*.55&&mx>.5;
+ if(lum<mix(.17,.33,worn)){o=d>.5?b*1.25+vec3(.03,.03,.06):vec3(.035,.028,.06)+b*mix(.25,.14,worn);float f=s+m2*.3-worn*.09;if(f>.80)o=vec3(.97,.96,1.);else if(f>.60)o=vec3(.55,.53,.92);else if(f>.46&&f<.51)o=vec3(.24,.22,.50);}
+ else if(gold||(worn<.5&&sat<.27&&lum<.86)){float t=R.y*.72+R.x*-.34+R.z*.2+n*.34;vec3 k=gold?c/mx:mix(vec3(1),c/mx,.6);
+  o=t>.86?k*(gold?vec3(1.,.86,.5):vec3(.66,.69,.97)):t>.60?mix(k,vec3(1),.86):t>.44?k*vec3(.80,.78,.96):t>.12?(gold?vec3(.36,.14,.03):vec3(.07,.06,.15)):k*(gold?vec3(.86,.50,.10):vec3(.36,.35,.66));if(d<-.3)o*=.45;}
+ else if(s>.93)o=vec3(1.);else if(s>.80)o=mix(o,vec3(1),.34);
+ return o+grain()*.045;}`;
 // ── solid models. Instance: position+size, turn/tumble/frame/flash, tint+alpha
 const MVS = `${HEAD}
 layout(location=0) in vec3 P;layout(location=1) in vec4 N;layout(location=2) in vec4 C;layout(location=3) in vec4 i0;layout(location=4) in vec4 i1;layout(location=5) in vec4 i2;
-uniform mat4 M;uniform float ink;uniform vec2 px;uniform sampler2D T;uniform float mid;out vec3 wp;out vec4 col;flat out vec2 fx;
+uniform mat4 M;uniform float ink;uniform vec2 px;uniform sampler2D T;uniform float mid;uniform vec3 lay;out vec3 wp,nn,op;out vec4 col;flat out vec2 fx;
 void main(){int f=int(i1.z+.5),p=int(N.w*127.+.5)*3;vec4 a=texelFetch(T,ivec2(p,f),0),b=texelFetch(T,ivec2(p+1,f),0),c=texelFetch(T,ivec2(p+2,f),0);
  vec4 v=vec4(P,1);vec3 q=vec3(dot(a,v),dot(b,v),dot(c,v)),n=vec3(dot(a.xyz,N.xyz),dot(b.xyz,N.xyz),dot(c.xyz,N.xyz));
  float ct=cos(i1.y),st=sin(i1.y),cy=cos(i1.x),sy=sin(i1.x);q.y-=mid;q=vec3(q.x,q.y*ct-q.z*st,q.y*st+q.z*ct);q.y+=mid;n=vec3(n.x,n.y*ct-n.z*st,n.y*st+n.z*ct);q=vec3(q.x*cy+q.z*sy,q.y,-q.x*sy+q.z*cy);n=vec3(n.x*cy+n.z*sy,n.y,-n.x*sy+n.z*cy);
- wp=q*i0.w+i0.xyz;gl_Position=M*vec4(wp,1);if(ink>0.){vec2 d=(M*vec4(n,0)).xy/px;gl_Position.xy+=normalize(d+1e-5)*px*ink*gl_Position.w;gl_Position.z+=.0006*gl_Position.w;}
+ wp=q*i0.w+i0.xyz;nn=n;op=P;if(lay.z>0.){wp.y=max(wp.y,0.);wp=vec3(wp.x+lay.x*wp.y,.2,wp.z+lay.y*wp.y);}gl_Position=M*vec4(wp,1);if(ink>0.){vec2 d=(M*vec4(n,0)).xy/px;gl_Position.xy+=normalize(d+1e-5)*px*ink*gl_Position.w;gl_Position.z+=.0006*gl_Position.w;}
  col=vec4(C.rgb*i2.rgb,C.a);fx=vec2(i1.w,i2.w);}`;
 const MFS = `${HEAD}
-in vec3 wp;in vec4 col;flat in vec2 fx;out vec4 o;uniform float ink;uniform vec3 glow;${TONE}
-void main(){if(ink>0.){o=vec4(.055,.045,.085,1);return;}vec3 N=normalize(cross(dFdx(wp),dFdy(wp)));vec3 c=col.a>.5?glow:tone(col.rgb,N);c=mix(c,vec3(1),fx.x);o=vec4(c,1);}`;
+in vec3 wp,nn,op;in vec4 col;flat in vec2 fx;out vec4 o;uniform float ink;uniform vec3 glow,lay;uniform vec4 dusk;${TONE}
+void main(){if(lay.z>0.){o=dusk;return;}if(ink>0.){o=vec4(.043,.031,.078,1);return;}vec3 F=normalize(cross(dFdx(wp),dFdy(wp))),N=normalize(F*.55+normalize(nn+1e-4)*.7);vec3 c=col.a>.5?glow:tone(col.rgb,N,op.xy*.31+op.z*.23,0.);c=mix(c,vec3(1),fx.x);o=vec4(c,1);}`;
 // ── Talus
 const HVS = `${HEAD}
-layout(location=0) in vec3 P;layout(location=1) in vec3 N;layout(location=2) in vec2 uv;layout(location=3) in vec4 C;uniform mat4 M;uniform float ink;uniform vec2 px;uniform vec4 spot;uniform vec2 tip;out vec3 wp;out vec2 u;out vec3 col;flat out float kind;
+layout(location=0) in vec3 P;layout(location=1) in vec3 N;layout(location=2) in vec2 uv;layout(location=3) in vec4 C;uniform mat4 M;uniform float ink;uniform vec2 px;uniform vec4 spot;uniform vec2 tip;uniform vec3 lay;out vec3 wp,nn;out vec2 u;out vec3 col;flat out float kind;
 vec3 yw(vec3 v){v=vec3(v.x*spot.z+v.z*spot.w,v.y,v.z*spot.z-v.x*spot.w);return vec3(v.x,v.y*tip.x+v.z*tip.y,v.z*tip.x-v.y*tip.y);}          // spot: where a Shadow stands and which way it looks. For the one you play it is 0,0,1,0
-void main(){wp=yw(P)+vec3(spot.x,0,spot.y);u=uv;col=C.rgb;kind=C.a;gl_Position=M*vec4(wp,1);if(ink>0.){vec2 d=(M*vec4(yw(N),0)).xy/px;float l=length(N);gl_Position.xy+=normalize(d+1e-5)*step(.05,l)*px*ink*gl_Position.w;gl_Position.z+=.0009*gl_Position.w;}}`;
+void main(){wp=yw(P)+vec3(spot.x,0,spot.y);nn=yw(N);u=uv;col=C.rgb;kind=C.a;if(lay.z>0.){wp.y=max(wp.y,0.);wp=vec3(wp.x+lay.x*wp.y,.2,wp.z+lay.y*wp.y);}gl_Position=M*vec4(wp,1);if(ink>0.){vec2 d=(M*vec4(yw(N),0)).xy/px;float l=length(N);gl_Position.xy+=normalize(d+1e-5)*step(.05,l)*px*ink*gl_Position.w;gl_Position.z+=.0009*gl_Position.w;}}`;
 const HFS = `${HEAD}
-in vec3 wp;in vec2 u;in vec3 col;flat in float kind;out vec4 o;uniform float ink,lit,flash,time;uniform sampler2D K,Z;uniform vec4 ghost;uniform vec3 lining,inkc;uniform vec2 shade;uniform vec3 dye;${TONE}
-void main(){if(ghost.a>0.){o=ghost;return;}
+in vec3 wp,nn;in vec2 u;in vec3 col;flat in float kind;out vec4 o;uniform float ink,lit,flash;uniform sampler2D K;uniform vec3 lay;uniform vec4 dusk;uniform float tint;uniform vec4 ghost;uniform vec3 lining,inkc;uniform vec2 shade;uniform vec3 dye;${TONE}
+void main(){if(lay.z>0.){o=dusk;return;}if(ghost.a>0.){o=ghost;return;}
  if(shade.x>0.){          // a Shadow: the same body with nobody in it. Flat plum and coal, a lilac edge, the eyes. shade.y: how far it has come apart
   if(texture(Z,wp.xz*.011+wp.y*.013).r<shade.y*1.15-.08)discard;if(ink>0.){o=vec4(inkc,1);return;}if(kind>2.5){o=vec4(col,1);return;}vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));float d=dot(n,L);o=vec4(d>.72?vec3(.215,.16,.39):d>.25?vec3(.13,.10,.245):vec3(.075,.06,.15),1)*vec4(dye,1);return;}
- if(ink>0.){o=vec4(inkc,1);return;}if(kind>2.5){o=vec4(mix(col,vec3(1),flash),1);return;}vec3 N=normalize(cross(dFdx(wp),dFdy(wp))),t=texture(K,u).rgb,c;
- if(kind>1.5&&!gl_FrontFacing){c=tone(lining*(.9+.35*step(.5,fract(u.x*37.))),N);}
- else if(kind>.5&&kind<1.5){vec3 b=texture(K,u+vec2(0.,${134 / 1024})).rgb,e=texture(K,u+vec2(0.,${266 / 1024})).rgb;float kb=smoothstep(.2,.5,lit),ke=smoothstep(.62,.96,lit);vec3 q=mix(mix(t,b,kb),e,ke);float hot=smoothstep(.12,.5,q.r-q.b*.9-.25)*smoothstep(.62,.95,q.g+q.r*.25)*max(kb,ke);c=mix(tone(q,N),q*(1.05+.12*sin(time*13.)),hot);c+=vec3(.16,.06,.0)*ke*(.6+.4*sin(time*9.));}
- else c=tone(t*col,N);
+ if(ink>0.){o=vec4(inkc,1);return;}if(kind>2.5){o=vec4(mix(col,vec3(1),flash),1);return;}vec3 F=normalize(cross(dFdx(wp),dFdy(wp))),N=normalize(F*.6+(length(nn)>.05?normalize(nn)*(gl_FrontFacing?1.:-1.)*.6:vec3(0))),t=texture(K,u).rgb*tint,c;vec2 g=u*2.6;
+ if(kind>1.5&&!gl_FrontFacing){c=tone(lining*(.9+.35*step(.5,fract(u.x*37.))),N,g,1.);}
+ else if(kind>.5&&kind<1.5){vec3 b=texture(K,u+vec2(0.,${134 / 1024})).rgb,e=texture(K,u+vec2(0.,${266 / 1024})).rgb;float kb=smoothstep(.2,.5,lit),ke=smoothstep(.62,.96,lit);vec3 q=mix(mix(t,b,kb),e,ke);float hot=smoothstep(.12,.5,q.r-q.b*.9-.25)*smoothstep(.62,.95,q.g+q.r*.25)*max(kb,ke);c=mix(tone(q,N,g,1.),q*(1.05+.12*sin(time*13.)),hot);c+=vec3(.16,.06,.0)*ke*(.6+.4*sin(time*9.));}
+ else c=tone(t*col,N,g,1.);
  o=vec4(mix(c,vec3(1),flash),1);}`;
 // ── the street
 const GVS = `${HEAD}
 layout(location=0) in vec2 q;uniform mat4 M;uniform vec4 box;uniform float tile;out vec2 u;out vec2 w;void main(){w=mix(box.xy,box.zw,q);u=w/tile;gl_Position=M*vec4(w.x,0,w.y,1);}`;
 const GFS = `${HEAD}
-in vec2 u;in vec2 w;out vec4 o;uniform sampler2D G;uniform vec3 hue,eye;uniform vec4 fogc;void main(){vec3 c=texture(G,u).rgb*hue*1.12;float d=length((w-eye.xy)*vec2(.8,1.))*eye.z;c*=1.12-.62*smoothstep(180.,900.,d);o=vec4(mix(c,fogc.rgb,smoothstep(620.,1150.,d)),1);}`;
+in vec2 u;in vec2 w;out vec4 o;uniform sampler2D G;uniform vec3 hue,eye;uniform float time;void main(){vec3 c=texture(G,u).rgb*hue;vec2 p=gl_FragCoord.xy+floor(time*12.)*vec2(17.,31.);c+=(fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453)-.5)*.034;float d=length((w-eye.xy)*vec2(.8,1.))*eye.z;o=vec4(c*(1.-.18*smoothstep(330.,760.,d)),1);}`;
 // ── effect shapes. a0 x,y,z,turn · a1 half sizes, kind, t · a2 seed,p0,p1,palette · a3 alpha,p2,how it lies (0 ground, 1 faces you, 2 whole screen),nearer
 const SVS3 = `${HEAD}
 layout(location=0) in vec2 q;layout(location=1) in vec4 a0;layout(location=2) in vec4 a1;layout(location=3) in vec4 a2;layout(location=4) in vec4 a3;uniform mat4 M;uniform vec3 R,U;out vec2 u;flat out vec4 A;flat out vec4 B;flat out vec4 C;flat out vec2 H;
@@ -53,11 +70,11 @@ export class GL3 {
     const gl = this.gl = canvas.getContext('webgl2', {alpha: false, antialias: aa, depth: true, stencil: true, powerPreference: 'high-performance'}); if (!gl) throw new Error('This game needs WebGL 2.');
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o) + s.slice(0, 200)); gl.attachShader(p, o); } gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); const u = {p}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++) { const q = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[q] = gl.getUniformLocation(p, q); } return u; };
     this.pm = prog(MVS, MFS); this.ph = prog(HVS, HFS); this.pg = prog(GVS, GFS); this.ps = prog(SVS3, SFS); this.pp = prog(PVS, FS);
-    gl.useProgram(this.pp.p); gl.uniform1iv(this.pp.T, [0, 1, 2, 3, 4, 5]); gl.useProgram(this.ps.p); gl.uniform1i(this.ps.N, 6); gl.uniform3fv(this.ps.P, new Float32Array(PALS.flat().flatMap(hex))); gl.useProgram(this.pg.p); gl.uniform1i(this.pg.G, 5); gl.useProgram(this.ph.p); gl.uniform1i(this.ph.K, 3); gl.uniform1i(this.ph.Z, 6); gl.useProgram(this.pm.p); gl.uniform1i(this.pm.T, 7);
+    gl.useProgram(this.pp.p); gl.uniform1iv(this.pp.T, [0, 1, 2, 3, 4, 5]); gl.useProgram(this.ps.p); gl.uniform1i(this.ps.N, 6); gl.uniform3fv(this.ps.P, new Float32Array(PALS.flat().flatMap(hex))); gl.useProgram(this.pg.p); gl.uniform1i(this.pg.G, 5); gl.useProgram(this.ph.p); gl.uniform1i(this.ph.K, 3); gl.uniform1i(this.ph.Z, 6); gl.useProgram(this.pm.p); gl.uniform1i(this.pm.T, 7); gl.uniform1i(this.pm.Z, 6);
     const quad = this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); this.MAX = 6000;
     const batch = () => { const v = gl.createVertexArray(), b = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, this.MAX * 64, gl.DYNAMIC_DRAW); for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i + 1); gl.vertexAttribPointer(i + 1, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(i + 1, 1); } return {v, b, d: new Float32Array(this.MAX * 16), n: 0}; };
     this.S = batch(); this.P = batch(); this.gv = gl.createVertexArray(); gl.bindVertexArray(this.gv); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
-    makeNoise(gl); this.lists = new Map(); this.draws = 0; this.light = [-.42, .80, .43]; this.fog = [.075, .062, .125, 1]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
+    makeNoise(gl); this.lists = new Map(); this.draws = 0; this.light = [-.55, .74, .39]; this.fog = [.17, .15, .59, 1]; this.air = [.47, .40, .86]; this.dusk = [.115, .10, .40, .74]; this.cast = [.95, -.42]; gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
   }
   texture(unit, img, o = {}) { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const w = o.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w); const ex = gl.getExtension('EXT_texture_filter_anisotropic'); if (ex && o.repeat) gl.texParameteri(gl.TEXTURE_2D, ex.TEXTURE_MAX_ANISOTROPY_EXT, 4); return t; }
   use(unit, t) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); }
@@ -73,27 +90,34 @@ export class GL3 {
   body(h, data, use) { const gl = this.gl, v = gl.createVertexArray(), b = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, use); [[3, 0], [3, 12], [2, 24], [4, 32]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 48, o); }); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, h.m.index, gl.STATIC_DRAW); gl.bindVertexArray(null); return {v, b}; }
   // Shadows: each is one of a few held poses of the same body, put down somewhere. l: [{v, x, y, yaw, gone}]
   drawShades(l, ink, h = this.h, line = [.45, .345, .80], dye = [1, 1, 1]) {
-    if (!l.length) return; const gl = this.gl, u = this.ph, a = h.m.solid, b = h.m.sheet; gl.useProgram(u.p); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform2fv(u.px, this.px); gl.uniform3fv(u.L, this.light); gl.uniform4f(u.ghost, 0, 0, 0, 0); gl.uniform3fv(u.inkc, line); gl.uniform3fv(u.dye, dye); gl.uniform2f(u.tip, Math.cos(h.tip || 0), Math.sin(h.tip || 0));
+    if (!l.length) return; const gl = this.gl, u = this.ph, a = h.m.solid, b = h.m.sheet; gl.useProgram(u.p); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform2fv(u.px, this.px); this.sun(u); gl.uniform4f(u.ghost, 0, 0, 0, 0); gl.uniform3fv(u.inkc, line); gl.uniform3fv(u.dye, dye); gl.uniform2f(u.tip, Math.cos(h.tip || 0), Math.sin(h.tip || 0));
     for (const s of l) { gl.uniform4f(u.spot, s.x, s.y, Math.cos(s.yaw), Math.sin(s.yaw)); gl.uniform2f(u.shade, 1, s.gone); gl.bindVertexArray(s.v); gl.uniform1f(u.ink, ink); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, a, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, b, gl.UNSIGNED_SHORT, a * 2); gl.uniform1f(u.ink, 0); gl.drawElements(gl.TRIANGLES, a + b, gl.UNSIGNED_SHORT, 0); this.draws += 3; }
     gl.uniform2f(u.shade, 0, 0); gl.bindVertexArray(null);
   }
   // camera: looks at (x, y, up) from `dist` away, tipped down by `pitch`
   begin(x, y, up, dist, pitch, fov, time) {
     const gl = this.gl, W = gl.canvas.width, H = gl.canvas.height, cp = Math.cos(pitch), sp = Math.sin(pitch), ex = x, ey = up + dist * sp, ez = y + dist * cp, f = 1 / Math.tan(fov / 2), a = W / H, near = dist * .25, far = dist * 3.2; this.R = [1, 0, 0]; this.U = [0, cp, -sp]; const F = [0, -sp, -cp]; const r = [f / a, 0, 0, -ex * f / a], u = [0, cp * f, -sp * f, -(cp * ey - sp * ez) * f], A = (far + near) / (near - far), Bq = 2 * far * near / (near - far), zc = [0, sp, cp, -(sp * ey + cp * ez)], z = zc.map((v, i) => v * A + (i === 3 ? Bq : 0)), w = zc.map(v => -v);
-    this.M = new Float32Array([0, 1, 2, 3].flatMap(i => [r[i], u[i], z[i], w[i]])); this.eye = [ex, ey, ez]; this.px = [2 / W, 2 / H]; this.time = time; this.draws = 0; this.look = [x, y]; gl.viewport(0, 0, W, H); gl.clearColor(...this.fog); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    this.M = new Float32Array([0, 1, 2, 3].flatMap(i => [r[i], u[i], z[i], w[i]])); this.eye = [ex, ey, ez]; this.tilt = [sp, cp]; this.px = [2 / W, 2 / H]; this.time = time; this.draws = 0; this.look = [x, y]; gl.viewport(0, 0, W, H); gl.clearColor(...this.fog); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
   }
   project(x, y, z) { const m = this.M, X = m[0] * x + m[4] * z + m[8] * y + m[12], Y = m[1] * x + m[5] * z + m[9] * y + m[13], W = m[3] * x + m[7] * z + m[11] * y + m[15]; return [X / W, Y / W, W]; }
-  floor(box, tile, hue, near = 1) { const gl = this.gl, u = this.pg; gl.useProgram(u.p); gl.disable(gl.DEPTH_TEST); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform4fv(u.box, box); gl.uniform1f(u.tile, tile); gl.uniform3fv(u.hue, hue); gl.uniform3f(u.eye, this.look[0], this.look[1], near); gl.uniform4fv(u.fogc, this.fog); gl.bindVertexArray(this.gv); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); this.draws++; }
+  floor(box, tile, hue, near = 1) { const gl = this.gl, u = this.pg; gl.useProgram(u.p); gl.disable(gl.DEPTH_TEST); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform4fv(u.box, box); gl.uniform1f(u.tile, tile); gl.uniform3fv(u.hue, hue); gl.uniform3f(u.eye, this.look[0], this.look[1], near); gl.uniform1f(u.time, this.time); gl.bindVertexArray(this.gv); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); this.draws++; }
   model(name, x, y, z, size, yaw, tilt = 0, frame = 0, flash = 0, r = 1, g = 1, b = 1) { const m = this.meta.models[name], L = this.lists.get(name); L.push(x, z, y, size, yaw, tilt, m.frame + frame % m.frames, flash, r, g, b, 1); }
+  // what every solid thing needs to know: where the light is, where the eye is, what colour the shade has
+  sun(u) { const gl = this.gl; gl.uniform3fv(u.L, this.light); gl.uniform3fv(u.air, this.air); gl.uniform2fv(u.up, this.tilt); gl.uniform1f(u.time, this.time); gl.uniform3f(u.lay, 0, 0, 0); }
+  // Shadows on the street: the same model pressed flat along the light, in one hard colour. The stencil sees to it that two of them never add up
+  casting(u, on) { const gl = this.gl; if (on) { const [r, g, b, a] = this.dusk; gl.uniform4f(u.dusk, r * a, g * a, b * a, a); gl.uniform3f(u.lay, ...this.cast, 1); gl.uniform1f(u.ink, 0); gl.disable(gl.DEPTH_TEST); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 2, 2); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); } else { gl.uniform3f(u.lay, 0, 0, 0); gl.disable(gl.STENCIL_TEST); gl.enable(gl.DEPTH_TEST); } }
+  castHero() { const gl = this.gl, u = this.ph, h = this.h; gl.useProgram(u.p); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform4f(u.spot, 0, 0, 1, 0); gl.uniform2f(u.tip, 1, 0); gl.bindVertexArray(this.hv); gl.bindBuffer(gl.ARRAY_BUFFER, this.hb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.data); this.casting(u, true); gl.drawElements(gl.TRIANGLES, h.m.solid + h.m.sheet, gl.UNSIGNED_SHORT, 0); this.casting(u, false); gl.bindVertexArray(null); this.draws++; }
   flushModels(ink) {
-    const gl = this.gl, u = this.pm; gl.useProgram(u.p); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform2fv(u.px, this.px); gl.uniform3fv(u.L, this.light); gl.uniform3f(u.glow, .45, .95, 1); gl.bindVertexArray(this.mv); gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf);
+    const gl = this.gl, u = this.pm; gl.useProgram(u.p); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform2fv(u.px, this.px); this.sun(u); gl.uniform3f(u.glow, .45, .95, 1); gl.bindVertexArray(this.mv); gl.bindBuffer(gl.ARRAY_BUFFER, this.ibuf);
     let at = 0; const runs = []; for (const [k, L] of this.lists) { if (!L.length) continue; const n = Math.min(L.length / 12, this.IM - at); if (n <= 0) break; this.id.set(n * 12 === L.length ? L : L.slice(0, n * 12), at * 12); runs.push([k, at, n]); at += n; L.length = 0; } if (!at) return; gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.id, 0, at * 12);
-    for (const [k, i0, n] of runs) { const m = this.meta.models[k]; for (let i = 0; i < 3; i++) gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, 48, i0 * 48 + i * 16); gl.uniform1f(u.mid, m.top * .48); const warm = k === 'chunk' || k === 'lamp'; gl.uniform3f(u.glow, warm ? 1 : .45, warm ? .72 : .95, warm ? .3 : 1);
+    const aim = ([k, i0]) => { const m = this.meta.models[k]; for (let i = 0; i < 3; i++) gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, 48, i0 * 48 + i * 16); gl.uniform1f(u.mid, m.top * .48); return m; };
+    if (!this.castOff) { this.casting(u, true); for (const r of runs) { const m = aim(r); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, m.i * 4, r[2]); this.draws++; } this.casting(u, false); }
+    for (const r of runs) { const [k, , n] = r, m = aim(r); const warm = k === 'chunk' || k === 'lamp'; gl.uniform3f(u.glow, warm ? 1 : .45, warm ? .72 : .95, warm ? .3 : 1);
       if (ink > 0) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.uniform1f(u.ink, ink); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, m.i * 4, n); gl.disable(gl.CULL_FACE); this.draws++; } gl.uniform1f(u.ink, 0); gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, m.i * 4, n); this.draws++; }
     gl.bindVertexArray(null);
   }
   drawHero(ink, lit, flash) {
-    const gl = this.gl, u = this.ph, h = this.h; gl.useProgram(u.p); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform2fv(u.px, this.px); gl.uniform3fv(u.L, this.light); gl.uniform1f(u.lit, lit); gl.uniform1f(u.flash, flash); gl.uniform1f(u.time, this.time); gl.uniform4f(u.ghost, 0, 0, 0, 0); gl.uniform4f(u.spot, 0, 0, 1, 0); gl.uniform2f(u.tip, 1, 0); gl.uniform2f(u.shade, 0, 0); gl.uniform3fv(u.lining, this.look3.lining); gl.uniform3fv(u.inkc, this.look3.ink); gl.bindVertexArray(this.hv); gl.bindBuffer(gl.ARRAY_BUFFER, this.hb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.data);
+    const gl = this.gl, u = this.ph, h = this.h; gl.useProgram(u.p); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.uniformMatrix4fv(u.M, false, this.M); gl.uniform2fv(u.px, this.px); this.sun(u); gl.uniform1f(u.tint, this.look3.tint || 1); gl.uniform1f(u.lit, lit); gl.uniform1f(u.flash, flash); gl.uniform4f(u.ghost, 0, 0, 0, 0); gl.uniform4f(u.spot, 0, 0, 1, 0); gl.uniform2f(u.tip, 1, 0); gl.uniform2f(u.shade, 0, 0); gl.uniform3fv(u.lining, this.look3.lining); gl.uniform3fv(u.inkc, this.look3.ink); gl.bindVertexArray(this.hv); gl.bindBuffer(gl.ARRAY_BUFFER, this.hb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, h.data);
     const a = h.m.solid, b = h.m.sheet; gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 1); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.uniform1f(u.ink, ink); gl.enable(gl.CULL_FACE); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, a, gl.UNSIGNED_SHORT, 0); gl.disable(gl.CULL_FACE); gl.drawElements(gl.TRIANGLES, b, gl.UNSIGNED_SHORT, a * 2); gl.uniform1f(u.ink, 0); gl.drawElements(gl.TRIANGLES, a + b, gl.UNSIGNED_SHORT, 0);
     if (this.ghostOff) { gl.disable(gl.STENCIL_TEST); gl.bindVertexArray(null); return; }
     // seen through whatever stands in front of him: a thin warm shadow, so he is never lost in a crowd

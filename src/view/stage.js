@@ -15,6 +15,13 @@ const TAU = Math.PI * 2, WHITE = [1, 1, 1], SIZE = {chest: 50, augment: 48, brea
 export const LENS = {high: 2.3, pitch: 70, fov: 24, get small() { return Math.sqrt(this.high); }};
 export function frame(a) { const h = LENS.high; let H = 563 * h, W = H * a; if (W < 1100) { W = 1100; H = W / a; } if (W > 1240 * h) { W = 1240 * h; H = W / a; } return [W, H]; }
 
+// THE HOUR. The run goes from noon to dusk, and Goliath comes out on bare poster paper, where only ink and red are left.
+//   hue  what the light does to the street        air  the colour of the shade on everything solid        dusk  the colour of the shadows on the street, and how strong
+const HOURS = [[0, {hue: [1, 1, 1], air: [.47, .40, .86], dusk: [.115, .10, .40, .74]}], [270, {hue: [1, .99, 1], air: [.47, .40, .86], dusk: [.115, .10, .40, .74]}], [450, {hue: [1.04, .87, .80], air: [.50, .34, .74], dusk: [.17, .08, .36, .74]}], [660, {hue: [.80, .72, .98], air: [.40, .34, .84], dusk: [.08, .06, .32, .78]}], [840, {hue: [.60, .60, .95], air: [.36, .34, .90], dusk: [.045, .04, .24, .80]}]], END = {hue: [1.14, 1.16, 1.03], air: [.46, .40, .74], dusk: [.05, .035, .10, .86]};
+export function hour(w) {
+  if (w.finale) return END; let i = 1; while (i < HOURS.length - 1 && w.t > HOURS[i][0]) i++; const [t0, a] = HOURS[i - 1], [t1, b] = HOURS[i], k = Math.max(0, Math.min(1, (w.t - t0) / (t1 - t0))), m = n => a[n].map((v, j) => v + (b[n][j] - v) * k); return {hue: m('hue'), air: m('air'), dusk: m('dusk')};
+}
+
 export function drawFloorFx(r, w, t) {
   const p = w.p; if (w.night) nightFloor(r, w, t); else if (w.oath) oathFloor(r, w, t);
   for (const z of w.zones) {

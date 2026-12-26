@@ -68,7 +68,7 @@ void main(){
  }else if(k==10){                                                                     // TELL, straight
   float e=1.-abs(u.y);if(e<px*H.x/H.y*1.4+.05)c=ink(mid,.9);else c=ink(abs(u.y)<p0?mid:rim,abs(u.y)<p0?.36:.24);
  }else if(k==11){                                                                     // soft light
-  float g=max(0.,1.-r);g*=g;c=vec4(mid*g,0.);
+  float g=max(0.,1.-r);g=g>.62?.62:g>.34?.38:g>.02?.17:0.;c=ink(mid,g);                    // in three flat rings, like everything else
  }else if(k==12){                                                                     // PUNCH: bow wave and speed lines
   float X=(u.x+1.)*.5,bow=1.-u.y*u.y*.5,fr=min(1.,t*4.+.25)*bow,ln=nz(vec2(X*.18-t*.5+sd,u.y*1.7)).r,ta=1.-abs(u.y);float cut=smoothstep(.25,1.,t);
   if(X<fr&&X>fr-.2*(1.-t)&&ta>.04&&ln>cut*.8){float b=(fr-X)/(.2*(1.-t)+.001);c=ink(b<.3?hot:b<.75?mid:dk,1.);}

@@ -11,6 +11,7 @@ const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), CH =
 const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste};
 const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
 
+const bright = c => { const m = 1 / Math.max(c[0], c[1], c[2], .01); return m > 1 ? c.map(v => v * m) : c; };
 export class FX {
   constructor(r) { this.r = r; this.set = {shake: 1, flash: 1, nums: true}; this.clear(); }
   clear() { this.ground = []; this.air = []; this.top = []; this.parts = []; this.nums = []; this.props = []; this.wait = []; this.trauma = 0; this.kx = this.ky = 0; this.zoom = 0; this.freeze = 0; this.rest = 0; this.red = 0; this.lum = 0; this.t = 0; this.gilt = 0; this.dark = 0; this.images = []; this.sound = []; }
@@ -129,11 +130,12 @@ export class FX {
       if (s.x0 !== undefined) { x = s.x0 + (s.x - s.x0) * k; y = s.y0 + (s.y - s.y0) * k; z = Math.sin(k * Math.PI) * s.arc + 20 * (1 - k); rot = k * 11; if (land) continue; if (s.art) { g.body(s.art, s.asize, x, y, z, rot); continue; } }
       const after = land ? (s.t - s.life) / (s.stay || 1) : 0, sq = land ? 1 + .3 * Math.exp(-after * 9) * Math.cos(after * 22) : .9, a = after > .6 ? 1 - (after - .6) / .4 : 1;
       if (s.trail !== undefined && !land) for (let i = 1; i < 5; i++) g.fx(K.aura, x + (s.side || 0) * .1 * i, y, z + s.size * .5 + i * 26, 30 - i * 3, 46, 0, 0, i, 0, 0, s.trail, 1, 0);
-      if (s.ghost && !land) for (let i = 1; i < 4; i++) g.spr('ghost', x, y, z + s.size * .45 + i * 46, s.size * .9, Math.PI / 2, [.5 - i * .1, .5 - i * .1, .5 - i * .1], 0, 1, 0, 1);
+      if (s.ghost && !land) for (let i = 1; i < 4; i++) g.spr('ghost', x, y, z + s.size * .45 + i * 46, s.size * .9, Math.PI / 2, [1, 1, 1], .8 - i * .2, 1, 0, 1);
       if (s.down) g.spr(s.spr, x, y, z + s.size * .42, s.size * sq, Math.PI / 2, [a, a, a], a, 1, !land && k > .8 ? .5 : 0, 1); else g.spr(s.spr, x, y, z + s.size * .46, s.size * sq, rot, [a, a, a], a, 1, !land && k > .75 ? .5 : 0, 1);
     }
   }
-  drawParts() { for (const s of this.parts) { const k = s.t / s.life, z = s.end ? 1 + (s.end - 1) * k : k > .72 ? 1 - (k - .72) / .28 : 1, fade = s.a === 0 ? 1 - k : 1; this.r.spr(s.spr, s.x, s.y, s.z, s.w * z, s.k < 0 ? s.rot + Math.PI : s.rot, s.a === 0 ? s.c.map(v => v * fade) : s.c, s.a, s.k, 0, s.stretch); } }
+  // on pale paper, light can't be added: what used to glow is drawn in its full colour and fades out
+  drawParts() { for (const s of this.parts) { const k = s.t / s.life, z = s.end ? 1 + (s.end - 1) * k : k > .72 ? 1 - (k - .72) / .28 : 1, fade = s.a === 0 ? 1 - k : 1; this.r.spr(s.spr, s.x, s.y, s.z, s.w * z, s.k < 0 ? s.rot + Math.PI : s.rot, s.a === 0 ? bright(s.c) : s.c, s.a === 0 ? fade : s.a, s.k, 0, s.stretch); } }
   drawNums() {
     const col = {null: [1, .97, .9], crack: [.88, .8, 1], charge: [1, .5, .34], launch: [.62, .9, 1], tremor: [1, .84, .4], pile: [.82, .87, .97], nova: [1, .84, .4], shadow: [.72, .62, 1], mark: [.96, .89, .4], detonate: [1, .9, .42]};
     for (const n of this.nums) { const v = Math.round(n.v), str = v >= 10000 ? (v / 1000).toFixed(0) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.max(1, v)), pop = n.t < .05 ? 1.55 - n.t * 6 : n.t < .1 ? 1.25 - (n.t - .05) * 5 : 1, end = n.t > .46 ? 1 - (n.t - .46) / .16 : 1, sz = Math.min(2, .62 + Math.log10(Math.max(1, n.v)) * .2 + (n.big ? .28 : 0)) * pop * .5 * LENS.small; this.r.text(str, n.x, n.y, n.z, sz, end, col[n.kw] || col.null, n.t < .04 ? .8 : 0); }

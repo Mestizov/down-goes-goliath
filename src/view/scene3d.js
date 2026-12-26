@@ -1,17 +1,17 @@
 import {SHAPE as K, PAL} from './gl.js';
 import {GL3} from './gl3.js';
-import {makeAtlas, makeGround} from './atlas.js';
+import {makeAtlas, makeGround, TILE} from './atlas.js';
 import {FX} from './fx.js';
 import {Hero} from './hero3d.js';
 import {Night} from './night3d.js';
 import {Oath} from './oath3d.js';
 import * as stage from './stage.js';
 // The 3D view. Same fight, same effects and the same calls as the flat one (scene.js): draws a World and never changes it.
-const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1], TILE = 1080; let PITCH = 1, FOV = .5;
+const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1]; let PITCH = 1, FOV = .5;
 const UPRIGHT = new Set([K.spark, K.puff, K.blast, K.glass]);
 const SOLID = {boulder: 'boulder', slab: 'slab', chunk: 'chunk', chest: 'chest', gem0: 'gem0', gem1: 'gem1', gem2: 'gem2', rock0: 'rock', rock1: 'rock', rock2: 'rock', rock3: 'rock'}, BIG = {boulder: 1.02, slab: 1, chunk: .95, chest: .9, gem0: 1.25, gem1: 1.25, gem2: 1.25, rock: .82};
 // Nightveil is nearly black and so is the street, so the outline is the lilac the sheet edges the cloak with instead of ink
-export const LOOK = {talus: {}, nightveil: {lining: [.115, .09, .17], ink: [.50, .41, .78], ghost: [.36, .27, .62, .5]}, oathless: {lining: [.62, .10, .17], ink: [.045, .03, .05], ghost: [.62, .12, .18, .5]}};
+export const LOOK = {talus: {}, nightveil: {tint: .62, lining: [.115, .09, .17], ink: [.50, .41, .78], ghost: [.36, .27, .62, .5]}, oathless: {lining: [.62, .10, .17], ink: [.045, .03, .05], ghost: [.62, .12, .18, .5]}};
 const TIP = .5, OTIP = .42;
 export class Scene3D {
   constructor(canvas) { this.canvas = canvas; this.quality = 1; this.t = 0; this.cx = this.cy = 0; this.box = [0, 0, 0, 0]; this.VW = 1000; this.VH = 563; this.yaws = new WeakMap(); }
@@ -54,7 +54,7 @@ export class Scene3D {
     this.g.sprite(x, y, z, s.w * q * k * stretch, s.h * q, s, c, a, turn, -1, flash);
   }
   rise(n, x, y, size, up) { if (up > 0) this.g.model('pillar', x, y, -(1 - Math.min(1, up)) * size * .95, size * .8 * (up > 1 ? 1.06 : 1), x * 1.3, 0, 0, up > 1.05 ? .5 : 0); }
-  shadow(x, y, r, a = .8) { const s = this.S.shadow; this.g.sprite(x, y, .4, r * 2.5, r * 2.5 * .8, s, [a, a, a], a, 0, 1, 0); }
+  shadow(x, y, r, a = .8) { const s = this.S.shadow; this.g.sprite(x, y, .4, r * 1.7, r * 1.36, s, [a, a, a], a, 0, 1, 0); }          // only where it touches the street: the long one is cast by the model itself (gl3.js, casting)
   top(f) { return f.z * 1.25 + this.g.meta.models[f.art].top * f.T.scale * f.size * 1.12 * this.fit + 9; }
   text(str, x, y, z, sz, a, c, flash) { sz *= .8; let w = 0; for (const ch of str) w += this.S['n' + ch].w - 11; let o = -w * sz / 2; for (const ch of str) { const s = this.S['n' + ch]; this.g.sprite(x + o + (s.w - 11) * sz / 2, y, z, s.w * sz, s.h * sz, s, [c[0] * a, c[1] * a, c[2] * a], a, 0, -1, flash); o += (s.w - 11) * sz; } }
   body(art, size, x, y, z, turn, swing) { const k = size * 1.12 * this.fit; if (swing !== undefined) this.g.model(art, x, y, z, k, Math.PI / 2 - swing, Math.PI / 2); else this.g.model(art, x, y, z - 8, k, 1, turn); }
@@ -66,7 +66,7 @@ export class Scene3D {
     if (Math.hypot(tx - this.cx, ty - this.cy) > 500) { this.cx = tx; this.cy = ty; } const e = 1 - Math.exp(-dt * 7); this.cx += (tx - this.cx) * e; this.cy += (ty - this.cy) * e; const [sx, sy] = fx.camera(), Z = 1 + fx.zoom * 1.4, dist = this.VH * .46 / Math.tan(FOV / 2) / Z, cx = this.cx + sx, cy = this.cy + sy * 1.2;
     g.begin(cx, cy, 30, dist, PITCH, FOV, t); // where the picture's edges fall on the street: the far edge is further away and wider than the near one
     const h = FOV / 2, up = 30 + dist * Z * Math.sin(PITCH), back = dist * Z * Math.cos(PITCH), far = up / Math.tan(PITCH - h) - back, near = back - up / Math.tan(PITCH + h), wide = up / Math.sin(PITCH - h) * Math.sin(h) * this.VW / this.VH; w.vw = wide * 2; w.vh = far * 2; this.box = [cx - wide - 90, cx + wide + 90, cy - far - 60, cy + near + 130];
-    const dim = 1 - .72 * Math.min(1, fx.dark * 1.6), hue = (w.frozen > 0 ? [.62, .85, 1.25] : w.finale ? [1.1, .7, .82] : WHITE).map(v => v * dim * (this.pale || 1)); g.floor([cx - wide * 1.3, cy - far * 1.3, cx + wide * 1.3, cy + near * 1.4], TILE, hue, 1 / stage.LENS.high);
+    const dim = 1 - .72 * Math.min(1, fx.dark * 1.6), H = stage.hour(w), hue = (w.frozen > 0 ? [.62, .82, 1.12] : H.hue).map(v => v * dim * (this.pale || 1)); g.air = H.air; g.dusk = H.dusk; g.floor([cx - wide * 1.3, cy - far * 1.3, cx + wide * 1.3, cy + near * 1.4], TILE, hue, 1 / stage.LENS.high);
     stage.drawFloorFx(this, w, t); fx.drawShapes(fx.ground); g.flush('S', false);
     for (const f of w.foes) if (!f.held && this.vis(f)) this.shadow(f.x, f.y, f.r * (f.final ? 1.3 : 1.05) * (f.z > 0 ? Math.max(.6, 1 - f.z / 200) : 1), f.z > 0 ? .45 : .7); this.shadow(p.x, p.y, 30, .85); stage.drawPickups(this, w, t); g.flush('P', false);
 
@@ -80,7 +80,7 @@ export class Scene3D {
     for (const l of w.lamps) if (this.vis(l)) { g.model('lamp', l.x, l.y, 0, 74, 0); if (Math.floor(t * 9 + l.ph) % 9 !== 0) { this.fx(K.light, l.x, l.y, 84, 60, 60, 0, 0, 0, 0, 0, PAL.tremor, .45, 1); } }
     for (const z of w.zones) if (z.kind === 'slabup') { const k = z.t / z.life; this.rise('pillar', z.x, z.y, z.r * 1.9, k < .05 ? k / .05 : k > .9 ? (1 - k) / .1 : 1); }
     stage.drawMarks(this, w, t); stage.drawFlying(this, w, t); fx.drawProps(); fx.drawParts();
-    this.hero.update(w, fx.freeze > 0 ? dt * .1 : dt); const ink = Math.max(.9, this.canvas.height / 563 * .72); g.flushModels(this.inkOff ? 0 : ink); if (w.night) g.drawShades(this.shadesOf(w, dt), ink * 1.1, this.heroes.nightveil || this.hero); const wink = p.inv > 0 && !p.dead && fx.red > .02 && Math.floor(t * 18) % 2, force = Math.min(1, w.force / 100); g.drawHero(ink * 1.25, w.force >= 100 ? .95 + .05 * Math.sin(t * 16) : force * .9, wink ? .6 : 0); if (w.oath) g.drawShades(this.trailOf(w, dt), ink * 1.1, this.hero, [.5, .78, 1], [1.1, 2.2, 1.9]);
+    this.hero.update(w, fx.freeze > 0 ? dt * .1 : dt); const ink = Math.max(.9, this.canvas.height / 563 * .72); g.castHero(); g.flushModels(this.inkOff ? 0 : ink); if (w.night) g.drawShades(this.shadesOf(w, dt), ink * 1.1, this.heroes.nightveil || this.hero); const wink = p.inv > 0 && !p.dead && fx.red > .02 && Math.floor(t * 18) % 2, force = Math.min(1, w.force / 100); g.drawHero(ink * 1.25, w.force >= 100 ? .95 + .05 * Math.sin(t * 16) : force * .9, wink ? .6 : 0); if (w.oath) g.drawShades(this.trailOf(w, dt), ink * 1.1, this.hero, [.5, .78, 1], [1.1, 2.2, 1.9]);
 
     // ── light, blows and dust
     stage.drawFists(this, w, fx, this.hero.hands.map(h => [h[0], h[2], h[1]]), stage.overdriven(w)); fx.drawShapes(fx.air); g.flush('S', true); g.flush('P', true); fx.drawNums(); stage.drawArrows(this, w); g.flush('P', false); fx.drawShapes(fx.top); g.flush('S', false);

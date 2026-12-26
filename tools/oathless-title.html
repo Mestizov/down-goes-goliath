@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><body style="margin:0;background:#555"><canvas id="c" width="1264" height="1664"></canvas><script type="module">
-// The title picture, the face on the button and the name of Oathless: the 3D fighter posed in front of a painted sky, with the wolf that lives in the sword behind.
+// Oathless on the title screen and on the button: the 3D fighter cut out, with the wolf that lives in the sword behind. Open with the server in --dev; it saves both pictures.
 import {GL3} from '../src/view/gl3.js'; import {Oath, MOVES} from '../src/view/oath3d.js'; import {LOOK} from '../src/view/scene3d.js';
 const D = Math.PI / 180, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, save = async (cv, n, q = .88) => fetch('/save/' + n, {method: 'POST', body: await new Promise(r => cv.toBlob(r, 'image/webp', q))}), canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 try {
@@ -7,11 +7,7 @@ try {
   const pose = (anim, u, yaw) => { h.reset(); const w = {t: 1, abilities: [], p: {x: 0, y: 0, vx: 0, vy: 0, face: Math.PI / 2 - yaw * D, moving: false, air: 0, airT: 1, walked: 0, anim: anim && {name: anim, t: 1 - u * 1e4, dur: 1e4, ang: Math.PI / 2 - yaw * D}}}; h.yaw = yaw * D; for (let k = 0; k < 90; k++) h.update(w, 1 / 60); };
   const shot = (x, up, dist, pitch) => { const W = cv.width, H = cv.height, q = canvas(W, H), o = q.getContext('2d', {willReadFrequently: true}), take = bg => { g.fog = [bg, bg, bg, 1]; g.begin(x, 0, up, dist, pitch * D, .34, 1); g.drawHero(5, 0, 0); o.clearRect(0, 0, W, H); o.drawImage(cv, 0, 0); return o.getImageData(0, 0, W, H); }, a = take(1), b = take(0), d = a.data, e = b.data; for (let p = 0; p < d.length; p += 4) { const al = 255 - Math.max(0, Math.min(255, (d[p] + d[p + 1] + d[p + 2] - e[p] - e[p + 1] - e[p + 2]) / 3)); for (let m = 0; m < 3; m++) d[p + m] = al ? Math.min(255, e[p + m] * 255 / al) : 0; d[p + 3] = al; } o.putImageData(a, 0, 0); return q; };
   const S = canvas(1264, 1664), c = S.getContext('2d'); c.lineJoin = 'round'; let seed = 11; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647, poly = (p, f) => { c.beginPath(); p.forEach(([x, y], i) => c[i ? 'lineTo' : 'moveTo'](x, y)); c.closePath(); c.fillStyle = f; c.fill(); };
-  // the sky: night red, a pale moon, the city as flat shapes
-  let q = c.createLinearGradient(0, 0, 0, 1664); q.addColorStop(0, '#2a0f24'); q.addColorStop(.42, '#7c1c34'); q.addColorStop(.72, '#d1453f'); q.addColorStop(1, '#f09a6a'); c.fillStyle = q; c.fillRect(0, 0, 1264, 1664);
-  c.fillStyle = '#ffe9d2'; c.beginPath(); c.arc(760, 560, 430, 0, 7); c.fill(); c.fillStyle = '#ffd9b8'; for (const [x, y, r] of [[560, 330, 60], [980, 760, 84], [900, 300, 38], [520, 760, 46]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-  for (let i = 0; i < 9; i++) { const y = 200 + i * 130 + R() * 50, x = R() * 1264, w = 260 + R() * 460; poly([[x - w, y], [x, y - 9], [x + w, y + 3], [x + w * .3, y + 13], [x - w * .4, y + 12]], ['#7c1c3466', '#f0b28a55', '#2a0f2466'][i % 3]); }
-  for (const [n, col, base, hi] of [[13, '#8a2540', 1120, 330], [10, '#521630', 1300, 380]]) for (let i = 0; i < n; i++) { const w = 1264 / n * (1 + R() * .5), x = i * 1264 / n - 20, y = base - R() * hi; poly([[x, 1664], [x, y], [x + w * .3, y - 26 * R()], [x + w, y + 12], [x + w, 1664]], col); c.fillStyle = '#ffc98a66'; for (let k = 0; k < 16; k++) if (R() < .5) c.fillRect(x + 14 + (k % 4) * w / 5, y + 50 + Math.floor(k / 4) * 44, 11, 18); }
+  // no sky: he stands on the paper of the title screen (style.css), with the giant name behind him
   // the wolf: smoke-black, its mouth over the fighter's shoulder
   c.save(); c.translate(20, -150); const INK = '#170a16';
   poly([[1190, 1500], [1240, 880], [1225, 520], [1130, 330], [1080, 60], [985, 265], [900, 300], [850, 90], [775, 330], [690, 420], [560, 470], [330, 560], [205, 640], [190, 700], [250, 745], [330, 735], [300, 800], [350, 880], [470, 940], [620, 960], [700, 1060], [760, 1900], [1244, 1900]], INK);
@@ -20,16 +16,11 @@ try {
   for (const [x, y, w, l, s] of [[300, 736, 26, 84, 1], [372, 722, 20, 50, 1], [440, 712, 19, 46, 1], [512, 702, 20, 52, 1], [590, 694, 20, 48, 1], [660, 692, 18, 40, 1], [356, 852, 22, -76, 1], [430, 872, 18, -44, 1], [505, 888, 18, -46, 1], [585, 890, 17, -40, 1]]) { poly([[x - w, y - 4 * Math.sign(l)], [x + w, y - 4 * Math.sign(l)], [x - 4, y + l]], '#fff6ea'); poly([[x + w * .3, y - 4 * Math.sign(l)], [x + w, y - 4 * Math.sign(l)], [x - 4, y + l]], '#e0b9a4'); }
   poly([[620, 545], [760, 480], [735, 548], [670, 572]], '#ffe9d2'); poly([[672, 533], [712, 514], [708, 548], [684, 556]], '#e0263f');
   for (let i = 0; i < 15; i++) { const x = 760 + R() * 470, y = 400 + i * 74, l = 90 + R() * 130; poly([[x, y], [x + 34, y + 14], [x + 70, y + l]], i % 3 ? '#2b1024' : '#5e1428'); } c.restore();
-  // the fighter, low camera, sword drawn across; a dark edge of ground
-  pose('drawA', .02, -42); const him = shot(-6, 238, 720, -4); c.save(); c.shadowColor = '#170a16'; c.shadowBlur = 40; c.drawImage(him, 0, 0); c.restore();
-  for (let i = 0; i < 46; i++) { const x = R() * 1264, y = R() * 1664, s = 5 + R() * 13; c.save(); c.translate(x, y); c.rotate(R() * 6); poly([[-s, 0], [0, -s * .5], [s, 0], [0, s * .5]], i % 3 ? '#ff8a5c' : '#ffe9d2'); c.restore(); }
-  q = c.createLinearGradient(0, 1280, 0, 1664); q.addColorStop(0, '#170a1600'); q.addColorStop(1, '#170a16dd'); c.fillStyle = q; c.fillRect(0, 1280, 1264, 384);
-  const small = canvas(632, 832), z = small.getContext('2d'); z.imageSmoothingQuality = 'high'; z.drawImage(S, 0, 0, 632, 832); await save(small, 'oathless-hero.webp');
+  // the fighter, low camera, sword drawn across; a rim of bare paper parts him from the wolf
+  pose('drawA', .02, -42); const him = shot(-6, 238, 720, -4); c.save(); c.shadowColor = '#e8e2ec'; for (const [x, y] of [[-7, -5], [7, -5], [0, -9], [-9, 2], [9, 2]]) { c.shadowOffsetX = x; c.shadowOffsetY = y; c.drawImage(him, 0, 0); } c.restore();
+  await save(S, 'oathless-poster.webp', .84);
   // the button: only the face
-  pose(null, 0, -24); const f = canvas(200, 200), k = f.getContext('2d'); k.imageSmoothingQuality = 'high'; q = k.createLinearGradient(0, 0, 0, 200); q.addColorStop(0, '#7c1c34'); q.addColorStop(1, '#f09a6a'); k.fillStyle = q; k.fillRect(0, 0, 200, 200); k.fillStyle = '#ffe9d2'; k.beginPath(); k.arc(120, 84, 74, 0, 7); k.fill(); const near = shot(0, 226, 250, 4); k.drawImage(near, 0, 300, 1264, 1264, -14, -14, 228, 228); await save(f, 'oathless-face.webp', .9);
-  // the name, cut through
-  const L = canvas(864, 160), a = L.getContext('2d'), T = {O: [[[22, 10], [52, 10], [64, 24], [64, 84], [52, 98], [22, 98], [10, 84], [10, 24], [22, 10], [52, 10]]], A: [[[4, 108], [36, 8], [44, 8], [74, 108]], [[20, 74], [60, 74]]], T: [[[0, 10], [72, 10]], [[36, 10], [36, 108]]], H: [[[9, 0], [9, 108]], [[63, 0], [63, 108]], [[9, 54], [63, 54]]], L: [[[10, 0], [10, 98], [62, 98]]], E: [[[62, 10], [10, 10], [10, 98], [62, 98]], [[10, 54], [54, 54]]], S: [[[64, 10], [9, 10], [9, 54], [62, 54], [62, 98], [4, 98]]]};
-  const name = up => { a.save(); a.beginPath(); const y = x => 104 - x * .058; if (up) { a.moveTo(0, 0); a.lineTo(864, 0); a.lineTo(864, y(864)); a.lineTo(0, y(0)); } else { a.moveTo(0, y(0) + 6); a.lineTo(864, y(864) + 6); a.lineTo(864, 160); a.lineTo(0, 160); } a.clip(); a.setTransform(1.12, 0, -.24, 1.12, up ? 46 : 37, 18); a.strokeStyle = '#fff'; a.lineWidth = 21; a.lineJoin = 'miter'; let x = 0; for (const ch of 'OATHLESS') { a.beginPath(); for (const p of T[ch]) p.forEach(([u, v], i) => a[i ? 'lineTo' : 'moveTo'](x + u, v)); a.stroke(); x += {T: 85, L: 80, O: 84, A: 82, H: 92, E: 84}[ch] || 88; } a.restore(); }; name(true); name(false);
-  await save(L, 'oathless-logo.webp', .95); document.body.append('saved');
+  pose(null, 0, -24); const f = canvas(200, 200), k = f.getContext('2d'); k.imageSmoothingQuality = 'high'; k.fillStyle = '#d8202c'; k.fillRect(0, 0, 200, 200); const near = shot(0, 226, 250, 4); k.drawImage(near, 0, 300, 1264, 1264, -14, -14, 228, 228); await save(f, 'oathless-face.webp', .9);
+  document.body.append('saved');
 } catch (e) { document.body.append('ERROR saved ' + e.message + e.stack); }
 </script>
