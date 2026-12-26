@@ -91,7 +91,7 @@ const OWN = [
   // ── the second big batch, 26 December 2026
   N('sharpeye', 'Sharp Eye', 'You deal {v}% more damage to a foe with no other foe next to it.', [15, 23, 35, 55]),
   N('patienthand', 'Patient Hand', 'An ability deals {v}% more damage if it was ready for at least 1 second before you used it.', [12, 18, 28, 45], {many: 2}),
-  N('tailored', 'Tailored', 'Your highest-ranked ability deals {v}% more damage for each Boon you have with the same keyword.', [3, 5, 7, 12], {many: 2}),
+  N('tailored', 'Tailored', 'Your highest-ranked ability deals {v}% more damage for each Boon you have with the first keyword on that ability\'s card.', [3, 5, 7, 12], {many: 2}),
   N('trademark', 'Trademark', 'Boons made for one ability come up {v}% more often.', [60, 90, 130, 200], {many: 2}),
   N('deepsleeves', 'Deep Sleeves', 'Your Knives fly {v}% further.', [15, 22, 33, 55], {key: 'knife'}),
   N('cleanedge', 'Clean Edge', 'A Slash that hits only 1 foe deals {v}% more damage.', [20, 30, 45, 75], {key: 'slash'}),
@@ -99,8 +99,8 @@ const OWN = [
   N('goodmemory', 'Good Memory', 'Your Marks store {v}% more of the damage the foe takes.', [4, 6, 9, 15], {key: 'mark'}),
   N('widerblast', 'Bigger Mess', 'Your Detonations have a {v}% bigger AoE.', [10, 15, 23, 38], {key: 'detonate'}),
   N('softsteps', 'Soft Steps', 'You walk {v}% faster while you are Veiled and for 2 seconds after.', [12, 18, 28, 45], {key: 'veil'}),
-  N('firstinline', 'First in Line', 'Your first Ambush each time you vanish deals {v}% more damage.', [40, 60, 90, 150], {key: 'veil'}),
-  N('wronglead', 'Wrong Lead', 'You deal {v}% more damage to foes that are going for a Shadow.', [15, 23, 35, 55], {key: 'shadow', lure: true}),
+  N('firstinline', 'First in Line', 'Your first Ambush in each Veil deals {v}% more damage.', [40, 60, 90, 150], {key: 'veil'}),
+  N('wronglead', 'Wrong Lead', 'You deal {v}% more damage to foes that are going for a Shadow instead of you.', [15, 23, 35, 55], {key: 'shadow', lure: true}),
   N('paidinfull', 'Collected Debts', 'You heal {v} HP when a Marked boss dies.', [12, 18, 28, 45], {key: 'mark'}),
   N('emptystreet', 'Empty Street', 'While fewer than 10 foes are on screen, your abilities are ready {v}% sooner.', [15, 23, 35, 55]),
   N('lookbothways', 'Look Both Ways', 'Your Trap abilities have a {v}% bigger AoE.', [10, 15, 23, 38], {type: 'trap'}),
@@ -126,13 +126,13 @@ const OWN2 = [
   N('longtable', 'Long Table', 'The sword is ready to Devour {v}% sooner.', [6, 9, 14, 24], {key: 'devour'}),
   N('secondserving', 'Second Serving', 'Each Counter heals you for {v} HP.', [1, 1.5, 2.5, 4], {key: 'devour'}),
   N('bristle', 'Bristle', 'For 4 seconds after the sword Devours a hit, foes deal {v}% less damage to you.', [15, 23, 35, 55], {key: 'devour'}),
-  N('coldedge', 'Cold Edge', 'After 8 seconds without losing HP, your Cuts deal {v}% more damage until you lose some.', [15, 23, 35, 55], {key: 'cut'}),
+  N('coldedge', 'Cold Edge', 'After 8 seconds without losing HP, your Cuts deal {v}% more damage until you lose HP again.', [15, 23, 35, 55], {key: 'cut'}),
   N('wolfsshare', "Wolf's Share", 'Your wolves deal {v}% more damage.', [20, 30, 45, 75], {key: 'rush', needs: ['loosethepack', 'theycome', 'huntingparty']}),
   // one ability, or how the abilities take turns
   N('practice', 'Practice', 'Your highest-ranked ability deals {v}% more damage.', [12, 18, 28, 45], {many: 2}),
   N('oldhabits', 'Old Habits', 'From now on, each rank you give an ability also makes it deal {v}% more damage.', [6, 9, 14, 24]),
-  N('neversame', 'Never the Same Twice', 'An ability deals {v}% more damage if the last one that went off was of another kind (Attack, Trap or Defense).', [10, 15, 23, 38], {many: 3}),
-  N('stayonit', 'Stay on It', 'Each hit on a boss makes your next ones on it deal {v}% more damage, up to 10 times. 3 seconds without hitting it start this over.', [1.5, 2, 3, 5]),
+  N('neversame', 'Never the Same Twice', 'An ability deals {v}% more damage if the ability that went off before it was of another kind (Attack, Trap or Defense).', [10, 15, 23, 38], {many: 3}),
+  N('stayonit', 'Stay on It', 'Each hit on a boss makes your next hits on that boss deal {v}% more damage, up to 10 times. The bonus starts over after 3 seconds without hitting that boss.', [1.5, 2, 3, 5]),
   N('farside', 'The Far Side', 'You deal {v}% more damage to foes that are too far away for First Cut to reach.', [12, 18, 28, 45]),
 ];
 const nights = id => NIGHT_KNACKS.find(k => k.id === id);

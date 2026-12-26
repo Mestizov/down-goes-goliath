@@ -36,7 +36,9 @@ function lastSlot(w, o) {
 const spent = w => w.street && w.full();          // he has Unleashed all he may
 // Powers (attrs.js). What an ability deals now and what it would: '30 → 44 damage', and what that is made of: '18 + 45% of Knife power'
 const hits = v => v >= 20 ? Math.round(v) : +v.toFixed(1), powers = w => w.H.attrs || [], powerOf = (w, k) => powers(w).find(a => a.id === k), signOf = a => `<svg class="sign ${a.key || a.id}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SIGN[a.icon || a.key]}"/></svg>`;
-const power = (w, k) => k === 'best' ? `your highest ${w.ways ? 'stat' : 'power'}` : `${signOf(powerOf(w, k))} ${esc(powerOf(w, k).name)}`, stub = (d, o = {}) => ({def: d, rank: 1, fork: null, ult: false, boost: 0, ...o});
+// which one is his highest now, so a card can name it. Not when it belongs to a keyword he doesn't have
+const highest = w => { const most = Math.max(...powers(w).map(a => w.have[a.id])), a = powers(w).find(a => w.have[a.id] === most && w.keys.has(a.key)); return a ? ` (now ${signOf(a)} ${esc(a.name)})` : ''; };
+const power = (w, k) => k === 'best' ? `your highest ${w.ways ? 'stat' : 'power'}${highest(w)}` : `${signOf(powerOf(w, k))} ${esc(powerOf(w, k).name)}`, stub = (d, o = {}) => ({def: d, rank: 1, fork: null, ult: false, boost: 0, ...o});
 export function madeOf(w, ab, rank, o) { const d = w.dmgAt(ab, rank, o), l = Object.entries(d.share); return !l.length ? '' : d.flat ? `${hits(d.flat)} + ${l.map(([k, v]) => `${Math.round(v * 100)}% of ${power(w, k)}`).join(' + ')}` : `Grows from ${and(l.map(([k]) => power(w, k)))}`; }
 // its numbers with every point counted, also while only part of them does
 const fullS = (w, a) => w.H.attrs && a.s.dmg ? {...a.s, dmg: w.dmgAt(a, a.rank).dmg} : a.s;
