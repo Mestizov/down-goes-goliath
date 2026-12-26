@@ -76,11 +76,12 @@ const bits = (fx, x, y, pw, k) => {
 };
 
 // ── the steps. LINE: blows that go somewhere, [how far along the mark lands, how broad]. ROUND: blows that go off
-const LINE = {swipe: [.75, .8], punch: [.8, 1], lash: [.85, .9], clap: [.6, 1.3], roar: [.55, 1.2], line: [.55, .7], cut: [.75, .8], arc: [.75, .8], stroke: [.8, .8], sheathed: [.6, .8], dash: [.6, .9], dashed: [.6, .9], heavy: [.6, 1.1], letout: [.6, 1], hook: [0, 1], jab: [0, .9], ding: [0, .9], strike: [0, .8], kill: [0, .9], iai: [0, 1]}, ROUND = {slam: 1, ring: .5, upheave: 1, ignite: .7, payback: .8, immovable: .8, pull: .6, snap: 1, halo: .9, cloak: .9, fade: .9, blackout: .4, bite: .9, beckon: .6, lightsout: .8, smoke: .8};
+const LINE = {swipe: [.75, .8], punch: [.8, 1], lash: [.85, .9], clap: [.6, 1.3], roar: [.55, 1.2], line: [.55, .7], cut: [.75, .8], arc: [.75, .8], stroke: [.8, .8], sheathed: [.6, .8], dash: [.6, .9], dashed: [.6, .9], heavy: [.6, 1.1], letout: [.6, 1], hook: [0, 1], jab: [0, .9], ding: [0, .9], strike: [0, .8], kill: [0, .9], iai: [0, 1]}, ROUND = {slam: 1, ring: .5, upheave: 1, ignite: .7, payback: .8, immovable: .8, pull: .6, snap: 1, halo: .9, cloak: .9, fade: .9, blackout: .4, bite: .9, snapshut: .9, beckon: .6, lightsout: .8, smoke: .8};
 const COLOR = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force};
+const SPOTS = new Set(['epicenter', 'wolftrap']);          // these go off in two places at once, and each place gets its own steps
 export const kwOf = new Map();          // which power an ability belongs to; filled by fx.js from the cards
 export function grow(fx, e, w) {
-  clash(fx, e); const rk = e.ult ? 6 : e.rk || 1; if (rk < 2 || e.shade || e.small && rk < 4) return; const L = LINE[e.k], O = ROUND[e.k]; if (!L && !O) return; const id = e.src + (O ? 'o' : ''); if (fx.stepT[id] > fx.t && fx.stepT[id] < fx.t + 1) return; fx.stepT[id] = fx.t + .1;
+  clash(fx, e); const rk = e.ult ? 6 : e.rk || 1; if (rk < 2 || e.shade || e.small && rk < 4 && e.src !== 'epicenter') return; const L = LINE[e.k], O = ROUND[e.k]; if (!L && !O) return; const id = e.src + (O ? 'o' : '') + (SPOTS.has(e.src) ? Math.round(e.x / 70) : ''); if (fx.stepT[id] > fx.t && fx.stepT[id] < fx.t + 1) return; fx.stepT[id] = fx.t + .1;
   const pal = w.night ? PAL.shade : w.oath ? e.k === 'heavy' || e.k === 'letout' || e.k === 'bite' || e.k === 'beckon' ? PAL.maw : PAL.blade : COLOR[kwOf.get(e.src)] ?? PAL.force, side = rk >= 3 ? e.fk : null;
   if (L) { const len = Math.min(e.len || e.r || 90, 330), c = Math.cos(e.ang || 0), s = Math.sin(e.ang || 0), x = e.x + c * len * L[0], y = e.y + s * len * L[0], W = Math.min(110, (e.w || len * .5) * L[1]);
     const one = (off, wd) => smear(fx, x - c * len * .5 - s * off, y - s * len * .5 + c * off, 22, e.ang || 0, len * 1.25, wd, pal); if (side === 'a') { one(-W * .42, W * .55); one(W * .42, W * .55); } else one(0, side === 'b' ? W * 1.5 : W);
@@ -90,10 +91,12 @@ export function grow(fx, e, w) {
 }
 
 // ── what each ability does of its own. Returns true when nothing else should be drawn for the event
-const every = (fx, id, s) => { if (fx.stageT[id] > fx.t && fx.stageT[id] < fx.t + 6) return false; fx.stageT[id] = fx.t + s; return true; };
+export const every = (fx, id, s) => { if (fx.stageT[id] > fx.t && fx.stageT[id] < fx.t + 6) return false; fx.stageT[id] = fx.t + s; return true; };
 const TALUS = {
   // the sky fists: one arm; then harder and faster; from 4 on the second arm follows the first into the same spot; Unleashed they rain
   hammerblow(fx, e) { if (e.k !== 'fist') return false; skyFist(fx, e.x, e.y, e.r * (e.ult ? 1.05 : .8 + (e.rk || 1) * .04), {t: e.t, pal: PAL.tremor, ult: e.ult, hold: .3 + .03 * (e.rk || 1)}); if (e.rk >= 4 || e.ult) for (const q of e.ult ? [-1, 1] : [1]) skyFist(fx, e.x + q * e.r * .7, e.y + rr(-.3, .3) * e.r, e.r * .55, {t: e.t + .09 + (q > 0 ? .05 : 0), pal: PAL.tremor, side: q, hold: .22}); return true; },
+  // the hole throws up more of the street with every rank
+  epicenter(fx, e) { if (e.k === 'ring') cubes(fx, e.x, e.y, 2 + 2 * Math.min(5, e.rk || 1), e.r * .45, .5 + .12 * (e.rk || 1)); return false; },
   swat(fx, e) { if (e.k !== 'slam') return false; const q = fx.stageT, most = e.ult ? 4 : e.rk >= 5 ? 3 : e.rk >= 3 ? 2 : 1; if (!(fx.t - q.swat < .25) || q.swat > fx.t) { q.swat = fx.t; q.swats = 0; } if (q.swats++ >= most) return false; skyFist(fx, e.x, e.y, Math.min(105, e.r * (e.ult ? .9 : .5 + .07 * (e.rk || 1))), {pal: PAL.launch, ult: e.ult, S: true, hold: .2 + .03 * (e.rk || 1)}); return true; },
 };
 const TALUS_ULT = {
@@ -149,6 +152,7 @@ const OATH_ULT = (fx, e, w) => {
 // a move that has no blow of its own to draw on (a throw, a call): its steps show on the fighter. Called once as each move starts (scene3d.js, tick)
 const CALLS = {razorknife: 'throw', batblade: 'throw', flock: 'stand', shadowanchor: 'back', smoke: 'throw', lightsout: 'stand', loosethepack: 'dash', burningsteps: 'dash'};
 export function moved(fx, a, w) {
+  if (a.src === 'rubble') { const an = a.ang ?? w.p.face, x = w.p.x + Math.cos(an) * 34, y = w.p.y + Math.sin(an) * 34, r = 40 + 5 * (a.rk || 1); fx.s('ground', K.dent, x, y, 0, r, r, {life: 1.6, pal: PAL.crack, minor: true}); cubes(fx, x, y, 3 + (a.rk || 1), r * .6, .7); }          // he tears the slab out of the street first
   if (!a.src || !(a.rk >= 4 || a.ult)) return; const p = w.p, an = a.ang ?? p.face; fx.s('ground', K.focus, p.x, p.y, 0, 96, 96, {life: .24, pal: PAL.ink, p0: 24, minor: true, follow: p});
   if (a.ult && CALLS[a.src] && every(fx, a.src, 1)) giantBody(fx, p.x - Math.cos(an) * 46, p.y - Math.sin(an) * 46 - 46, an, CALLS[a.src], 1.75, w.oath ? blue : plum);
 }
