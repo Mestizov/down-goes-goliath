@@ -15,7 +15,7 @@ const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2;
 export function installOath(W) {
   const P = W.prototype; installFeet(W); P.kit = SK;
   P.initOath = function () { this.wolves = []; this.answers = this.eaten = this.meals = 0; this.sprung = false; this.whet = this.cutN = 0; this.ateT = -99; this.hotT = this.rushT = this.twinN = 0; this.hunger = D.hungry; this.p.guards = 1; this.initFeet(); this.onBlock = f => this.devoured(f); };
-  P.fxd = function (k, x, y, o) { if (this.view) this.fx.push({k, x, y, ...o}); };
+  P.fxd = function (k, x, y, o) { if (this.view) this.fx.push({k, x, y, ...this.whose(), ...o}); };
   const recount = P.recount;
   P.recount = function () {
     recount.call(this); if (!this.oath) return; const A = this.aug, has = t => this.abilities.some(a => a.def.type === t); this.kindOf = Object.fromEntries(this.abilities.map(a => [a.id, a.def.type]));

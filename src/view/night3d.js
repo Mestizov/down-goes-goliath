@@ -1,4 +1,4 @@
-import {Hero, Build, finish, B, PIV, WHITE, hex, at, mix, sat, smooth, T, RX, RY, RZ, S, mul, ap, turnTo} from './hero3d.js';
+import {Hero, Build, finish, B, PIV, WHITE, hex, at, mix, sat, smooth, T, RX, RY, RZ, S, mul, ap, turnTo, held} from './hero3d.js';
 // Nightveil in three dimensions, read off the ETTA 07 sheet the way Talus was read off his: one unit is one pixel of the turnaround (255 tall
 // with the ears), and the cloak, the cape over the shoulders, the cowl and the armour wear the sheet's own pixels (tools/sheet/night-skin.html).
 // The cloak is cloth: 17 columns round the body, cut into the sheet's long and short points. Poses can also throw it open like wings (fl) or
@@ -56,7 +56,7 @@ export function buildNight() {
 }
 
 // ───────────────────────────────────────── movement. On top of Talus's numbers: fl how far the cloak is thrown open, wr how far it is drawn shut, b how much of the blade is out
-const BASE = {y: -2, hx: 0, hz: 0, cx: 3, cy: 0, cz: 0, dx: 2, dy: 0, L: [-27, -36, 4], R: [27, -36, 4], fL: [-22, 7, 0], fR: [23, -7, 0], g: 1, fl: 0, wr: 0, b: 0}, P = o => ({...BASE, ...o}), both = (x, y, z, o) => P({L: [-x, y, z], R: [x, y, z], ...o});
+const BASE = {y: -2, hx: 0, hz: 0, cx: 3, cy: 0, cz: 0, dx: 2, dy: 0, L: [-27, -36, 4], R: [27, -36, 4], fL: [-22, 7, 0], fR: [23, -7, 0], g: 1, fl: 0, wr: 0, b: 0, u: 0, f: 0}, P = o => ({...BASE, ...o}), both = (x, y, z, o) => P({L: [-x, y, z], R: [x, y, z], ...o});
 const flip = p => ({...p, hz: -p.hz, cy: -p.cy, cz: -p.cz, dy: -p.dy, L: [-p.R[0], p.R[1], p.R[2]], R: [-p.L[0], p.L[1], p.L[2]], fL: [-p.fR[0], p.fR[1], p.fR[2]], fR: [-p.fL[0], p.fL[1], p.fL[2]]});
 const lunge = {fL: [-22, 34, 0], fR: [28, -34, 0]}, wide = {fL: [-38, 14, 0], fR: [38, -14, 0]};
 const thr0 = P({cy: 46, cx: 2, R: [44, 44, -30], L: [-22, 20, 34], fl: .25, dy: -26, y: -6}), thr1 = P({cy: -44, cx: 16, hx: 6, R: [-4, 34, 78], L: [-34, 0, -18], fl: .3, dy: 20, y: -12, ...lunge});
@@ -77,25 +77,41 @@ const MOVES = {
   burst: [[0, both(12, 30, 30, {cx: 26, y: -22, wr: 1})], [.18, {...wing, y: -8}], [.72, {...wing, y: -8, fl: .85}], [1, BASE]], wrap: [[0, both(30, 20, 30, {fl: .3})], [.3, both(10, 18, 18, {cx: 16, y: -8, wr: 1, dx: 14})], [.8, both(10, 18, 18, {cx: 14, y: -7, wr: 1, dx: 12})], [1, BASE]],
 };
 const FALLEN = [[0, both(60, 0, -20, {cx: -24, y: -10, dx: -30, fl: .4})], [.35, both(44, -60, 20, {cx: 24, y: -66, fL: [-20, -40, 0], fR: [22, -34, 0], dx: 24})], [1, both(40, -40, 60, {cx: 66, hx: 34, y: -112, fL: [-24, -70, 0], fR: [24, -64, 0], dx: 10, wr: .3})]];
-export {BASE, lerpP};
+// the poses of one ability each (see SIG in hero3d.js). Hers are all cloak: thrown wide, wrapped shut, or streaming behind a lunge
+const deep = {fL: [-24, 58, 0], fR: [28, -62, 6]}, low = {fL: [-46, 26, 0], fR: [46, -22, 0]}, hold = (a, b, k = .16, e = .8, c = b) => [[0, a], [k, b], [e, c], [1, BASE]];
+export const SIG = {
+  razorknife: hold(P({cy: 58, cx: -4, R: [66, 50, -40], L: [-20, 30, 50], fl: .2, y: -10}), P({cy: -58, cx: 24, hx: 8, y: -22, R: [-10, 30, 86], L: [-74, 24, -40], fl: .55, ...deep, dy: 26, f: 10})),
+  batblade: hold(P({cy: 84, cx: 12, y: -28, R: [78, 14, -50], L: [-10, 30, 56], fl: .7, ...low}), P({cy: -76, cx: 18, y: -20, R: [-60, 34, 66], L: [-70, 20, -40], fl: .8, ...deep, dy: 44, f: 12}), .2),
+  flock: hold(both(10, 20, 40, {cx: 36, y: -36, wr: 1}), both(94, 62, 10, {cx: -20, u: 34, y: 4, fl: 1, dx: 14, fL: [-10, -20, 0], fR: [14, -34, 20]}), .24, .84),
+  shadowanchor: hold(P({cx: 0, u: 26, R: [30, 90, 20], L: [-40, 40, 0], fl: .8}), P({cx: 56, hx: 24, y: -66, R: [6, -92, 44], L: [-86, 34, -20], ...deep, dx: 30, fl: .9}), .2, .84),
+  smoke: hold(both(12, 24, 36, {cx: 20, y: -20, wr: .9}), P({cy: -30, cx: 34, y: -46, R: [30, -60, 60], L: [-60, 40, -20], ...low, wr: .5, dx: 16}), .24),
+  deathmark: hold(P({cx: 10, y: -8, wr: .8, R: [14, 20, 20]}), P({cy: -20, cx: -8, y: 2, R: [2, 62, 88], L: [-24, -20, -10], fl: .5, fL: [-12, 6, 0], fR: [12, -8, 0], dy: 14}), .2, .9),
+  cutthroat: hold(P({cx: 50, y: -40, u: 40, R: [60, 30, -50], L: [-30, 10, -40], fL: [-14, -40, 20], fR: [16, -52, 26], fl: .5, b: 1}), P({cy: -80, cx: 40, hx: 14, y: -44, R: [-60, 0, 50], L: [-60, 30, -40], ...deep, fl: .6, b: 1, f: 30, dy: 40}), .22, .86),
+  fade: hold(both(80, 40, 0, {cx: -10, fl: 1, b: 1, ...low}), both(8, 26, 14, {cx: 30, y: -34, wr: 1, dx: 26, fL: [-12, 10, 0], fR: [12, -10, 0]}), .3, .86),
+  outofnowhere: hold(P({cx: 40, y: -40, wr: .6, R: [40, 0, -40], b: 1}), P({cy: 70, cx: 16, y: -20, u: 24, R: [90, 30, 10], L: [-60, 40, -30], fL: [-20, 40, 20], fR: [24, -56, 24], fl: .7, b: 1, dy: -40}), .2),
+  lightsout: hold(both(40, 104, 4, {cx: -16, y: 4, u: 20, fl: .9}), both(50, -20, 60, {cx: 34, y: -30, fl: 1, dx: 16, ...low}), .3, .88),
+  lastbreath: hold(P({cx: 30, y: -30, wr: 1}), P({cy: -84, cx: 30, hx: 12, y: -36, R: [-74, 20, 30], L: [-50, 20, -46], ...deep, fl: .7, b: 1, f: 34, dy: 50}), .14, .88),
+};
+export {BASE, lerpP, hold, held};
 const lerpP = (a, b, k) => { const o = {}; for (const q in BASE) o[q] = Array.isArray(BASE[q]) ? [0, 1, 2].map(i => mix(a[q][i], b[q][i], k)) : mix(a[q], b[q], k); return o; };
 export const keyed = (K, k) => { for (let i = 1; i < K.length; i++) if (k <= K[i][0]) { const u = (k - K[i - 1][0]) / (K[i][0] - K[i - 1][0] || 1); return lerpP(K[i - 1][1], K[i][1], 1 - (1 - sat(u)) ** 2.6); } return K[K.length - 1][1]; };
 
+const pick = (S, M, a) => a && (S[a.src] && (a.name !== 'wrap' || a.src === 'fade') ? S[a.src] : M[a.name]);
 export class Night extends Hero {
   // tip: how far the figure is leaned away from the camera, in radians. From straight above a cloak is a dark star; leaned back you see the ears, the collar and the cloak's cut
-  constructor(scale = .66, tip = 0, m = buildNight(), moves = MOVES) { super(scale, m); this.moves = moves; this.tip = tip; this.calm = 1; this.carries = 'step'; this.cur = {...BASE}; this.lean = [0, 0]; this.v = [0, 0]; }
+  constructor(scale = .66, tip = 0, m = buildNight(), moves = MOVES, sig = SIG) { super(scale, m); this.moves = moves; this.sig = sig; this.tip = tip; this.calm = 1; this.carries = 'step'; this.cur = {...BASE}; this.lean = [0, 0]; this.v = [0, 0]; }
   reset() { super.reset(); this.cur = {...BASE}; this.lean = [0, 0]; }
   target(w) {
     const p = w.p, t = w.t; if (p.dead) { this.deadT ??= this.t; return [keyed(FALLEN, sat((this.t - this.deadT) / .9)), 30]; }
     const br = sin(this.t * 1.9); let rate = 14, pose = P({y: -2 + br * .7, cx: 3 + br, dy: sin(this.t * .7) * 14});
     // running: low and level, arms folded back under the cloak. What moves is the cloak
     if (p.moving) { const f = p.walked / 21, s = sin(f), c = cos(f); pose = P({y: -13 + 4 * abs(c), hx: 12, cx: 24, cy: -s * 9, hz: s * 2, dx: 16, L: [-26, 2 + 8 * max(0, s), -26 + 20 * s], R: [26, 2 + 8 * max(0, -s), -26 - 20 * s], fL: [-13, 0, 0], fR: [13, 0, 0]}); pose.run = f; rate = 20; }
-    const a = p.anim, M = a && this.moves[a.name]; if (M && t < a.t + a.dur) { const q = keyed(M, (t - a.t) / a.dur); if (p.moving && a.name !== this.carries) { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -20); q.hx = q.hx * .5 + 5; } pose = q; rate = a.dur < .2 ? 80 : 52; }
+    const a = p.anim, M = pick(this.sig, this.moves, a); if (M && t < a.t + held(a)) { const q = keyed(M, (t - a.t) / held(a)); if (p.moving && a.name !== this.carries) { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -20); q.hx = q.hx * .5 + 5; } pose = q; rate = a.dur < .2 ? 80 : 52; }
     return [pose, rate];
   }
   update(w, dt) {
     const p = w.p, h = min(dt, 1 / 20); this.t += h; this.z = 0; const [goal, rate] = this.target(w), c = this.cur = lerpP(this.cur, goal, 1 - Math.exp(-h * rate));
-    const a = p.anim, on = a && w.t < a.t + a.dur, busy = on && a.ang !== undefined && this.moves[a.name], run = atan2(p.vx, p.vy), face = busy ? PI / 2 - a.ang : PI / 2 - p.face; let body = p.moving ? run : face, tw = 0; if (busy && p.moving && a.name !== this.carries) { tw = turnTo(body, face); if (abs(tw) > 1.25) { body += tw - Math.sign(tw) * 1.25; tw = Math.sign(tw) * 1.25; } }
+    const a = p.anim, on = a && w.t < a.t + held(a), busy = on && a.ang !== undefined && this.moves[a.name], run = atan2(p.vx, p.vy), face = busy ? PI / 2 - a.ang : PI / 2 - p.face; let body = p.moving ? run : face, tw = 0; if (busy && p.moving && a.name !== this.carries) { tw = turnTo(body, face); if (abs(tw) > 1.25) { body += tw - Math.sign(tw) * 1.25; tw = Math.sign(tw) * 1.25; } }
     let spin = on && a.name === 'spin'; for (const ab of w.abilities) if (ab.id === 'bladehalo' && ab.st.on > 0 && (!ab.ult || w.t % 2 < .4)) { spin = true; c.fl = max(c.fl, .8); }
     if (spin) this.yaw += h * 17; else this.yaw += turnTo(this.yaw, body) * (1 - Math.exp(-h * (busy ? 30 : 13))); this.twist = mix(this.twist, tw, 1 - Math.exp(-h * 28)); const e = 1 - Math.exp(-h * 9); this.v = [mix(this.v[0], p.moving ? p.vx : 0, e), mix(this.v[1], p.moving ? p.vy : 0, e)]; this.pose(c, goal.run, p, h);
   }

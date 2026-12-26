@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>The big pictures</title><body style="margin:0;background:#e8e2ec"><script type="module">
+// Draws a fighter's big picture. ?who=oathless; with the server in --dev and &save it is saved as the title picture
+const q = new URLSearchParams(location.search), who = q.get('who') || 'oathless'; try { const m = await import(`./${who}.js`), c = await m[who](); document.body.append(c); window.art = c; if (q.has('save')) await fetch(`/save/${who}-poster.webp`, {method: 'POST', body: await new Promise(r => c.toBlob(r, 'image/webp', .86))}); document.body.append('saved'); } catch (e) { document.body.append('ERROR saved ' + e.message + e.stack); }
+</script>
