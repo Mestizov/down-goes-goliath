@@ -77,24 +77,25 @@ const MOVES = {
   burst: [[0, both(12, 30, 30, {cx: 26, y: -22, wr: 1})], [.18, {...wing, y: -8}], [.72, {...wing, y: -8, fl: .85}], [1, BASE]], wrap: [[0, both(30, 20, 30, {fl: .3})], [.3, both(10, 18, 18, {cx: 16, y: -8, wr: 1, dx: 14})], [.8, both(10, 18, 18, {cx: 14, y: -7, wr: 1, dx: 12})], [1, BASE]],
 };
 const FALLEN = [[0, both(60, 0, -20, {cx: -24, y: -10, dx: -30, fl: .4})], [.35, both(44, -60, 20, {cx: 24, y: -66, fL: [-20, -40, 0], fR: [22, -34, 0], dx: 24})], [1, both(40, -40, 60, {cx: 66, hx: 34, y: -112, fL: [-24, -70, 0], fR: [24, -64, 0], dx: 10, wr: .3})]];
+export {BASE, lerpP};
 const lerpP = (a, b, k) => { const o = {}; for (const q in BASE) o[q] = Array.isArray(BASE[q]) ? [0, 1, 2].map(i => mix(a[q][i], b[q][i], k)) : mix(a[q], b[q], k); return o; };
-const keyed = (K, k) => { for (let i = 1; i < K.length; i++) if (k <= K[i][0]) { const u = (k - K[i - 1][0]) / (K[i][0] - K[i - 1][0] || 1); return lerpP(K[i - 1][1], K[i][1], 1 - (1 - sat(u)) ** 2.6); } return K[K.length - 1][1]; };
+export const keyed = (K, k) => { for (let i = 1; i < K.length; i++) if (k <= K[i][0]) { const u = (k - K[i - 1][0]) / (K[i][0] - K[i - 1][0] || 1); return lerpP(K[i - 1][1], K[i][1], 1 - (1 - sat(u)) ** 2.6); } return K[K.length - 1][1]; };
 
 export class Night extends Hero {
   // tip: how far the figure is leaned away from the camera, in radians. From straight above a cloak is a dark star; leaned back you see the ears, the collar and the cloak's cut
-  constructor(scale = .66, tip = 0) { super(scale, buildNight()); this.tip = tip; this.calm = 1; this.cur = {...BASE}; this.lean = [0, 0]; this.v = [0, 0]; }
+  constructor(scale = .66, tip = 0, m = buildNight(), moves = MOVES) { super(scale, m); this.moves = moves; this.tip = tip; this.calm = 1; this.carries = 'step'; this.cur = {...BASE}; this.lean = [0, 0]; this.v = [0, 0]; }
   reset() { super.reset(); this.cur = {...BASE}; this.lean = [0, 0]; }
   target(w) {
     const p = w.p, t = w.t; if (p.dead) { this.deadT ??= this.t; return [keyed(FALLEN, sat((this.t - this.deadT) / .9)), 30]; }
     const br = sin(this.t * 1.9); let rate = 14, pose = P({y: -2 + br * .7, cx: 3 + br, dy: sin(this.t * .7) * 14});
     // running: low and level, arms folded back under the cloak. What moves is the cloak
     if (p.moving) { const f = p.walked / 21, s = sin(f), c = cos(f); pose = P({y: -13 + 4 * abs(c), hx: 12, cx: 24, cy: -s * 9, hz: s * 2, dx: 16, L: [-26, 2 + 8 * max(0, s), -26 + 20 * s], R: [26, 2 + 8 * max(0, -s), -26 - 20 * s], fL: [-13, 0, 0], fR: [13, 0, 0]}); pose.run = f; rate = 20; }
-    const a = p.anim, M = a && MOVES[a.name]; if (M && t < a.t + a.dur) { const q = keyed(M, (t - a.t) / a.dur); if (p.moving && a.name !== 'step') { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -20); q.hx = q.hx * .5 + 5; } pose = q; rate = a.dur < .2 ? 80 : 52; }
+    const a = p.anim, M = a && this.moves[a.name]; if (M && t < a.t + a.dur) { const q = keyed(M, (t - a.t) / a.dur); if (p.moving && a.name !== this.carries) { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -20); q.hx = q.hx * .5 + 5; } pose = q; rate = a.dur < .2 ? 80 : 52; }
     return [pose, rate];
   }
   update(w, dt) {
     const p = w.p, h = min(dt, 1 / 20); this.t += h; this.z = 0; const [goal, rate] = this.target(w), c = this.cur = lerpP(this.cur, goal, 1 - Math.exp(-h * rate));
-    const a = p.anim, on = a && w.t < a.t + a.dur, busy = on && a.ang !== undefined && MOVES[a.name], run = atan2(p.vx, p.vy), face = busy ? PI / 2 - a.ang : PI / 2 - p.face; let body = p.moving ? run : face, tw = 0; if (busy && p.moving && a.name !== 'step') { tw = turnTo(body, face); if (abs(tw) > 1.25) { body += tw - Math.sign(tw) * 1.25; tw = Math.sign(tw) * 1.25; } }
+    const a = p.anim, on = a && w.t < a.t + a.dur, busy = on && a.ang !== undefined && this.moves[a.name], run = atan2(p.vx, p.vy), face = busy ? PI / 2 - a.ang : PI / 2 - p.face; let body = p.moving ? run : face, tw = 0; if (busy && p.moving && a.name !== this.carries) { tw = turnTo(body, face); if (abs(tw) > 1.25) { body += tw - Math.sign(tw) * 1.25; tw = Math.sign(tw) * 1.25; } }
     let spin = on && a.name === 'spin'; for (const ab of w.abilities) if (ab.id === 'bladehalo' && ab.st.on > 0 && (!ab.ult || w.t % 2 < .4)) { spin = true; c.fl = max(c.fl, .8); }
     if (spin) this.yaw += h * 17; else this.yaw += turnTo(this.yaw, body) * (1 - Math.exp(-h * (busy ? 30 : 13))); this.twist = mix(this.twist, tw, 1 - Math.exp(-h * 28)); const e = 1 - Math.exp(-h * 9); this.v = [mix(this.v[0], p.moving ? p.vx : 0, e), mix(this.v[1], p.moving ? p.vy : 0, e)]; this.pose(c, goal.run, p, h);
   }

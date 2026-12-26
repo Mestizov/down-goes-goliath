@@ -18,7 +18,7 @@ export function worksOn(w, id, tags, made) {
 }
 // an ability with one of its forks, or before it has one. `off` is the ability he would give up for it
 export function bondsOf(w, d, {fork, off} = {}) {
-  if (w.night) return NB.bondsOf(w, d, {fork, off}); const out = [], add = (n, text) => out.push({n, text}), me = {def: d, id: d.id, fork}, made = [...new Set(makes(me))], tags = w.tagsFor(d, fork), held = w.abilities.filter(a => !a.silent && a.id !== d.id && a !== off);
+  if (w.kinds) return NB.bondsOf(w, d, {fork, off}); const out = [], add = (n, text) => out.push({n, text}), me = {def: d, id: d.id, fork}, made = [...new Set(makes(me))], tags = w.tagsFor(d, fork), held = w.abilities.filter(a => !a.silent && a.id !== d.id && a !== off);
   const had = new Set([...held.flatMap(a => [...makes(a), ...(a.ult ? AUG[a.with].keys : [])]), ...w.augs.filter(id => AUG[id].feeds && w.works(AUG[id])).map(id => AUG[id].feeds)]);
   for (const k of made) if (!had.has(k)) for (const a of held) for (const x of [a.def, forkOf(a)]) if (x.also?.[k]) add(3, `${star(a)} gets more: ${x.also[k][0].toLowerCase() + x.also[k].slice(1)}`);
   for (const k of made) for (const a of held) for (const id of uses(a)) if (USES[id][0] === k) add(3, put(id, star(a), 'it'));
@@ -32,7 +32,7 @@ export function bondsOf(w, d, {fork, off} = {}) {
 }
 // only what a fork adds to that, or takes away
 export function forkBonds(w, a, fork) {
-  if (w.night) return NB.forkBonds(w, a, fork);
+  if (w.kinds) return NB.forkBonds(w, a, fork);
   const was = new Set(bondsOf(w, a.def).map(b => b.text)), l = bondsOf(w, a.def, {fork}).filter(b => !was.has(b.text) && !b.text.endsWith(' on it.')), on = f => w.augs.filter(id => worksOn(w, id, w.tagsFor(a.def, f), makes({def: a.def, fork: f}))), old = on(), now = on(fork), more = now.filter(id => !old.includes(id)), less = old.filter(id => !now.includes(id));
   if (more.length) l.unshift({n: 2, text: `${and(more.map(aug))} ${more.length > 1 ? 'start' : 'starts'} working on it.`}); if (less.length) l.unshift({n: 0, text: `${and(less.map(aug))} ${less.length > 1 ? 'stop' : 'stops'} working on it.`}); return l;
 }
@@ -49,7 +49,7 @@ function general(w, k, held) {
 }
 // an Augment: which attacks it works on, and which Augments he holds go with it
 export function augmentBonds(w, a) {
-  if (w.night) return NB.augmentBonds(w, a); const out = [], add = (n, text) => out.push({n, text}), live = w.abilities.filter(b => !b.silent), need = a.need.map(t => t.replace('ab:', ''));
+  if (w.kinds) return NB.augmentBonds(w, a); const out = [], add = (n, text) => out.push({n, text}), live = w.abilities.filter(b => !b.silent), need = a.need.map(t => t.replace('ab:', ''));
   if (a.kind === 'tag') {
     const l = live.filter(b => need.every(t => w.T[b.id][t]) && !(a.id === 'onetwo' && b.id === 'piledriver')), only = a.need.some(t => t.startsWith('ab:')) || need.includes('melee') || need.includes('proj');
     const M = only ? [] : Object.keys(MOMENTS).filter(m => w.keys.has(Object.keys(MOMENT_OF).find(k => MOMENT_OF[k] === m)) && !(m === 'burst' && w.aug.holditin) && need.every(t => w.M[m][t])).map(m => 'every ' + m[0].toUpperCase() + m.slice(1));

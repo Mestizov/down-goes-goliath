@@ -7,6 +7,7 @@ import {installSpawner} from './spawner.js';
 import {installOffers} from './offers.js';
 import {installBoss} from './boss.js';
 import {installNight} from './night.js';
+import {installOath} from './oath.js';
 import {installKnacks} from './knacks.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES} from '../data/heroes.js';
@@ -33,7 +34,7 @@ const TAU = Math.PI * 2;
 
 export class World {
   constructor({seed = 1, hard = false, view = false, vw = 2320, vh = 1410, hero = 'talus'} = {}) {
-    this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil';
+    this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil'; this.oath = this.hero === 'oathless'; this.kinds = this.hero !== 'talus';          // kinds: no tags, no armor and no shooters, and abilities are Attacks, Traps or Defenses
     this.seed = seed; this.hard = hard; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
     this.p = {x: 0, y: 0, vx: 0, vy: 0, hp: RUN.hp, maxHp: RUN.hp, face: 0, side: 1, moving: false, inv: 0, guards: 0, air: 0, airT: 0, dead: false, walked: 0, anim: null, r: 15};
@@ -45,7 +46,7 @@ export class World {
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
-    if (this.night) this.initNight(); this.initSpawner(); this.gain(this.H.first);
+    if (this.night) this.initNight(); if (this.oath) this.initOath(); this.initSpawner(); this.gain(this.H.first);
   }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
@@ -54,13 +55,13 @@ export class World {
   fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw}); }
 
   spawn(type, x, y, o = {}) {
-    const T = FOES[type]; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? 1.6 : 1) * (T.final ? 1 : tough(this.t)); const S = T.final ? null : this.street;
+    const T = FOES[type]; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? !T.final && this.H.hard?.hp || 1.6 : 1) * (T.final ? 1 : tough(this.t)); const S = T.final ? null : this.street;
     if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
-    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? 1.5 : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.night && !!T.armor, plated: !this.night && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
+    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? !T.final && this.H.hard?.hit || 1.5 : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
-      air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0,
+      air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0, 
       // Set later, by some foes only. They are named here so that every foe has the same shape: with a dozen shapes on the street, stepFoes took over twice as long.
       barbT: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
     this.foes.push(f); return f;
@@ -80,17 +81,18 @@ export class World {
   }
   addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
-  quiet(level) { return !this.hard && !!this.H.screens && !this.H.screens(level); }
+  quiet(level) { return this.short && !!this.H.screens && !this.H.screens(level); }
   steady(level) { return level > (this.street?.flat || 1e9); }
-  get street() { return this.hard ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
-  get deal() { return !this.hard && this.H.deal || null; }
+  get short() { return !this.hard || !!this.H.hard; }          // fewer card screens, stronger cards and a street to match: Normal, and Hard for a fighter whose Hard is built on it
+  get street() { return !this.short ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
+  get deal() { return this.short && this.H.deal || null; }
   get worth() { return this.street?.worth || 1; }          // how many ranks one card is worth
   heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 
   hurt(dmg, f, o = {}) {
-    const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false;
+    const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f);
     const S = this.street; if (f && !f.final && S?.hit) dmg *= 1 + (S.hit - 1) * ramp(this.t, 600, 900);
-    const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.night && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
+    const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
       if (this.view) this.fx.push({k: 'block', x: p.x, y: p.y});
@@ -110,7 +112,7 @@ export class World {
     this.t += dt; const p = this.p;
     // the player
     const ml = dist(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
-    let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1); 
+    let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : 1);
     if (go && !(p.air > 0)) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
@@ -122,7 +124,7 @@ export class World {
     this.grid.build(this.foes);
     this.stepSpawner(dt);
     if (this.queue.length) { const due = []; let n = 0; for (const q of this.queue) { if (q.t <= this.t && due.length < 260) due.push(q); else this.queue[n++] = q; } this.queue.length = n; for (const q of due) { this.cur = q.cur; q.fn(); } this.cur = null; }
-    this.stepKit(dt); if (this.night) this.stepNight(dt); else { this.stepForce(dt); this.stepLitter(dt); this.stepBullets(dt); }
+    this.stepKit(dt); if (this.night) this.stepNight(dt); else if (this.oath) this.stepOath(dt); else { this.stepForce(dt); this.stepLitter(dt); this.stepBullets(dt); }
     this.stepShots(dt); this.stepZones(dt); this.stepFoes(dt); this.stepPiles(dt); this.stepPickups(dt); this.stepBoss(dt);
     if (this.foes.length) { let n = 0; for (const f of this.foes) if (!f.dead) this.foes[n++] = f; this.foes.length = n; }
     if ((this.lead.k += dt) >= .5) this.stepLead();
@@ -167,7 +169,7 @@ export class World {
       else if (f.wall) { const w = f.wall; w.k += 0; f.x += dx / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); f.y += dy / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); }
       else if (!(f.stunT > 0 || f.rootT > 0 || frozen) && f.dragT <= 0) {
         let s = f.speed * (f.final ? 1 : quick) * f.slow * (f.pile && !f.boss ? R.pileSlow : 1) * dt; if (A.wobblyknees && f.tremorT > 0) s *= .5;
-        if (!this.night) {
+        if (!this.kinds) {
           if (f.T.runs) { if (f.sprint > 0) { f.sprint -= dt; s *= 1.8; } else if ((f.sprintK -= dt) <= 0 && f.deafT <= 0 && d < 620) { f.sprintK = 3.5 + this.rnd() * 2.5; f.sprint = 1; } }          // a Chaser: it runs you down
           if (f.T.shoots && f.deafT <= 0) { if ((f.shootK -= dt) <= 0 && d < 620 && this.bullets.length < 60) { f.shootK = 3 + this.rnd() * 2; this.enemyShot(f); } if (d < 330) s *= -.5; else if (d < 430) s = 0; }          // a Shooter: it stays back
         } if (bait) { const u = bait.x - f.x, v = bait.y - f.y, l = dist(u, v) || 1; if (l > f.r + 14) { f.x += u / l * s; f.y += v / l * s; } } else if (d > f.r + 6) { f.x += dx / d * s; f.y += dy / d * s; } f.face = dx > 0 ? 1 : -1; f.ph += dt * (f.flits ? .25 + f.slow * .95 : .2 + f.slow * .6 * quick * Math.min(1.25, f.T.speed / 130));          // legs keep step with the walk; wings and small legs stay quick
@@ -188,15 +190,15 @@ export class World {
   stepShots(dt) {
     let n = 0; const count = this.shots.length;
     for (let i = 0; i < count; i++) {
-      const s = this.shots[i]; s.life -= dt; if (s.life <= 0) { if (!this.night && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
+      const s = this.shots[i]; s.life -= dt; if (s.life <= 0) { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); continue; }
       if (s.seek) { let g = s.target; if (!g || g.dead || s.seen.has(g.id)) { g = null; let bd = 1e9; for (const f of this.near(s.x, s.y, 340)) if (!s.seen.has(f.id)) { const d = (f.x - s.x) ** 2 + (f.y - s.y) ** 2 - (s.love && f.tremorT > 0 || s.wants === 'mark' && f.markT > 0 ? 9e4 : 0); if (d < bd) { bd = d; g = f; } } s.target = g; } if (g) { const a = Math.atan2(g.y - s.y, g.x - s.x), v = dist(s.vx, s.vy); const k = Math.min(1, dt * 14); s.vx += (Math.cos(a) * v - s.vx) * k; s.vy += (Math.sin(a) * v - s.vy) * k; const l = dist(s.vx, s.vy) || 1; s.vx *= v / l; s.vy *= v / l; } else if (s.seen.size) { s.seen.clear(); if (s.own) s.seen.add(s.own); s.idle = (s.idle || 0) + 1; if (s.idle > 3) { s.end?.(s); continue; } } }
-      s.x += s.vx * dt; s.y += s.vy * dt; let dead = false; if (s.body && !s.body.dead) { s.body.x = s.x; s.body.y = s.y; }
+      s.x += s.vx * dt; s.y += s.vy * dt; let dead = false; if (s.grows) s.r = s.r0 * (2 - s.life / s.full); if (s.body && !s.body.dead) { s.body.x = s.x; s.body.y = s.y; }
       for (const f of this.near(s.x, s.y, s.r).slice()) {
-        if (f.dead || f.held || f.id === s.own || s.seen.has(f.id) || f.air > 0 && (this.night || f.fly)) continue; s.seen.add(f.id);
-        if (s.on) { if (s.on(f, s) === false) { dead = true; break; } } else if (this.night) { this.hit(f, s.dmg, {src: s.src, kw: s.kw || null, gen: s.gen}); this.push(f, Math.atan2(s.vy, s.vx), 60); } else this.blow([f], s.dmg, {src: s.src, t: s.t, at: s.at, ready: s.ready, cracks: s.kind === 'shard' && s.cracks || 0, ang: Math.atan2(s.vy, s.vx), push: 60});
-        if (--s.pierce <= 0) { if (!this.night && !s.clean && this.bounce(s)) break; dead = true; break; }
+        if (f.dead || f.held || f.id === s.own || s.seen.has(f.id) || f.air > 0 && (this.kinds || f.fly)) continue; s.seen.add(f.id);
+        if (s.on) { if (s.on(f, s) === false) { dead = true; break; } } else if (this.kinds) { this.hit(f, s.dmg, {src: s.src, kw: s.kw || null, gen: s.gen}); this.push(f, Math.atan2(s.vy, s.vx), 60); } else this.blow([f], s.dmg, {src: s.src, t: s.t, at: s.at, ready: s.ready, cracks: s.kind === 'shard' && s.cracks || 0, ang: Math.atan2(s.vy, s.vx), push: 60});
+        if (--s.pierce <= 0) { if (!this.kinds && !s.clean && this.bounce(s)) break; dead = true; break; }
       }
-      if (!dead) this.shots[n++] = s; else { if (!this.night && !s.clean) this.drop1(s.x, s.y); s.end?.(s); }
+      if (!dead) this.shots[n++] = s; else { if (!this.kinds && !s.clean) this.drop1(s.x, s.y); s.end?.(s); }
     }
     const extra = this.shots.length > count ? this.shots.slice(count) : null; this.shots.length = n; if (extra) for (const e of extra) this.shots.push(e);   // keep what was thrown meanwhile
   }
@@ -242,4 +244,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installKnacks(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World);

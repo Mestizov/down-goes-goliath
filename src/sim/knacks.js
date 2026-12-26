@@ -9,9 +9,9 @@ export function installKnacks(W) {
   P.knackDmg = function () { const N = this.knack, live = this.abilities.filter(a => !a.silent), homes = {}; for (const a of live) homes[a.def.home] = (homes[a.def.home] || 0) + 1; return 1 + ((N.jack || 0) * this.keys.size + (N.onetrack || 0) * Math.max(0, ...Object.values(homes)) + (N.trophies || 0) * (this.trophies || 0)) / 100; };
   P.lowest = function () { let b = null; for (const a of this.abilities) if (!a.silent && !a.ult && (!b || a.rank < b.rank)) b = a; return b; };
   P.knackHit = function (f, dmg, o) {
-    const N = this.knack; if (f.boss || f.final) dmg *= 1 + (N.grudge || 0) / 100; if (o.kw && (o.kw !== 'shadow' || o.echo)) return dmg * (1 + (N[PAYS[o.kw]] || 0) / 100); if (!o.src) return dmg;
+    const N = this.knack; if (f.boss || f.final) dmg *= 1 + (N.grudge || 0) / 100; if (o.kw && !this.oath && (o.kw !== 'shadow' || o.echo)) return dmg * (1 + (N[PAYS[o.kw]] || 0) / 100); if (!o.src) return dmg;
     let k = 0; if (N.kickthem && f.hp < f.maxHp * .3) k += N.kickthem; if (N.impression && f.hp >= f.maxHp) k += N.impression; if (N.notdone && this.p.hp < this.p.maxHp / 2) k += N.notdone; if (N.thickofit) k += N.thickofit * Math.min(10, this.closeN || 0);
-    if (this.night) { const t = TYPE[this.kindOf[o.src]]; k += (N[t] || 0) + (o.cut && N.widestance || 0) + (o.shade && N.badcompany || 0) + (this.closeN ? 0 : N.streetlight || 0); }
+    if (this.kinds) { const t = TYPE[this.kindOf[o.src]]; k += (N[t] || 0) + (o.cut && N.widestance || 0) + (o.shade && N.badcompany || 0) + (this.closeN ? 0 : N.streetlight || 0); if (this.oath) k += (o.cut && N.firmgrip || 0) + (o.kw === 'devour' && N.indigestion || 0) + (this.rushing() && N.fullspeed || 0); }
     return dmg * (1 + k / 100);
   };
   P.knackTag = function (t) { let k = 0; for (const id in TAG) if (this.knack[id] && t[TAG[id]]) k += this.knack[id]; return 1 + k / 100; };

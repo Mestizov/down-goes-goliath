@@ -6,11 +6,11 @@ import {makersOf, abilityTip, bonusOf} from './cards.js';
 const HOLD = 350, GAP = 9, EDGE = 8;
 export function installTips(root, box, fight) {
   const el = document.createElement('div'); el.className = 'tip on-dark'; el.hidden = true; el.setAttribute('role', 'tooltip'); box.append(el);
-  let at = null, timer = 0, held = false; const word = e => e.target.closest?.('.with') || e.target.closest?.('.k,.sign,.chip') || e.target.closest?.('.kws [data-kw]') || e.target.closest?.('.icon[data-ab]:not(.pic .icon)') || e.target.closest?.('.pips');
+  let at = null, timer = 0, held = false; const word = e => e.target.closest?.('.with') || e.target.closest?.('.k,.sign,.chip') || e.target.closest?.('.kws [data-kw]') || e.target.closest?.('.icon[data-ab]:not(.pic .icon)') || e.target.closest?.('.pips') || e.target.closest?.('[data-st]');
   const hide = () => { clearTimeout(timer); at = null; el.hidden = true; };
   const show = t => {
     if (t === at) return; const w = fight(), k = t.dataset.kw || t.closest('[data-kw]')?.dataset.kw || [...t.classList].find(c => KW[c]); let html = ''; if (w) speak(w.hero);
-    if (t.matches('.with')) html = `<h4>With your build</h4><p>${t.lastElementChild.innerHTML}</p>`; else if (t.dataset.ab) html = w ? abilityTip(w, t.dataset.ab) : '';
+    if (t.dataset.st) html = `<h4>${esc(t.querySelector('small').textContent)}</h4><p>${mark(t.dataset.tip)}</p>`; else if (t.matches('.with')) html = `<h4>With your build</h4><p>${t.lastElementChild.innerHTML}</p>`; else if (t.dataset.ab) html = w ? abilityTip(w, t.dataset.ab) : '';
     else if (k) {
       const d = KW[k], said = t.textContent.trim(), term = t.matches('.k') && Object.keys(d.terms || {}).find(n => said.startsWith(n)) || d.name, mine = w ? makersOf(w, k) : '';
       html = `<h4>${sign(k)} ${term}${term === d.name ? '' : ` <small>${d.name} keyword</small>`}</h4><p>${mark(d.terms?.[term] || d.short)}</p>${mine ? `<p class="mine">Your ${d.name}: ${esc(mine)}</p>` : ''}${w ? bonusOf(w, k) : ''}`;

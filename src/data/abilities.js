@@ -1,4 +1,5 @@
 import {ABILITIES as NIGHT} from './nightveil.js';
+import {ABILITIES as OATH} from './oathless.js';
 // Talus's thirty. You carry six. `tags` is what makes them work with the Augments: how the attack reaches (Projectile, Melee, Cleave) and what
 // damage it does (Physical, Shock). What an ability is (Crack, Charge...) is its home keyword. A fork may change the tags.
 //
@@ -27,7 +28,7 @@ import {ABILITIES as NIGHT} from './nightveil.js';
 // {name} in a text is filled from the ability's live numbers, so what a card says is what the fight does.
 const A = (id, name, home, tags, shape, o) => ({id, name, home, tags: tags.split(' '), type: tags, shape, makes: [], uses: [], needs: [], first: false, vs: null, ...o});
 
-export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (nightveil.js). heroes.js says who may be offered what
+export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (nightveil.js) and Oathless's sixteen (oathless.js). heroes.js says who may be offered what
   // ───────────── CRACK: break it
   A('piledriver', 'Pile Driver', 'crack', 'melee phys', 'the nearest foe', {vs: null, makes: ['crack'],
     text: 'Punches the nearest foe and applies 1 Crack. Every 3rd punch is a two-fisted AoE slam that deals 60% more damage.',
@@ -219,7 +220,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
     r2: ['15% wider, +40% damage', {r: 1.15, dmg: 1.4}], r4: ['+60% damage, 20% wider', {dmg: 1.6, r: 1.2}], r5: ['*Every huge blast gives you 30 Force*', {}],
     a: {id: 'doubletap', name: 'Double Tap', text: '*A second huge blast follows 0.35 seconds later* for 60% of the damage.'},
     b: {id: 'shockfront', name: 'Shockfront', text: '*After the huge blast, a wave rolls out twice as far* and hits the foes the blast missed.', also: {launch: 'The wave also Launches.'}}}),
-  ...NIGHT,
+  ...NIGHT, ...OATH,
 ];
 export const BY_ID = Object.fromEntries(ABILITIES.map(a => [a.id, a]));
 export const RANKS = 5, SLOTS = 6, FIRST = 'piledriver';
