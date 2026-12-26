@@ -1,3 +1,4 @@
+import {KNACKS as MORE} from './more.js';
 // Rarity. The same card can come up Common, Uncommon, Rare or Legendary: a higher one has bigger numbers, and does nothing else that is new.
 export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 // What a level-up deals (offers.js, deal). Each slot first draws a kind of card, then a card of that kind, then how rare it is.
@@ -12,7 +13,7 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 export const DEAL = {wants: [.4, 1.6], kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
 // Talus's six stats are what his builds are made of, so they come up more often for him
-export const TALUS_DEAL = {...DEAL, wants: [.5, 1], kinds: {...DEAL.kinds, stat: 3, far: 1.9}};
+export const TALUS_DEAL = {...DEAL, wants: [.5, 1], kinds: {...DEAL.kinds, stat: 3, far: 1.9, both: 2.5}};
 // Talus's on Hard: adapting to the cards should win more than a plan made before the run. On Normal ranking up his fists and any one other ability was enough, so nothing made a player use what turned up.
 //   each   rank cards come this often for every ability that can still go up, and at most as often as kinds.rank: a small build sees few of them
 //   first  and the ability he starts with, which every plan can count on, counts this much of one          start   a rarer new ability comes at a higher rank, so it can be worth changing course for
@@ -71,6 +72,7 @@ export const KNACKS = [
   N('bodyslam', 'Body Slam', '{v}% of your Grip also counts as Weight.', [30, 45, 65, 100], {turn: ['grip', 'weight']}),
   N('wildswing', 'Wild Swing', '{v}% of your Throw also counts as Spite.', [30, 45, 65, 100], {turn: ['throw', 'spite']}),
   N('hotfists', 'Hot Fists', '{v}% of your Fists also counts as Heat.', [30, 45, 65, 100], {turn: ['fists', 'heat']}),
+  ...MORE,
 ];
 // Nightveil's: the ones above that do not lean on Talus's tags and keywords, and nine more. For Nightveil "Attack" is a kind of ability, so the shared ones say it another way.
 // Left out because a Boon does the same: First Impression (Opening Move), Jack of All Trades (Many Faces).

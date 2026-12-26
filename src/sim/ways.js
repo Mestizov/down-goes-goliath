@@ -8,7 +8,7 @@ export const IN_REACH = 135, ELBOW = 125, CROWD = 190, PACKED = 9, HURT = .4, EY
 export function installWays(W) {
   const P = W.prototype;
   P.initWays = function () { this.ways = Object.fromEntries(ATTRS.map(a => [a.id, 0])); this.linger = {}; this.target = null; this.lean = null; this.jabK = this.stompK = this.grabK = 0; this.stood = 0; };
-  P.fullness = function (id) { return FLOOR + (1 - FLOOR) * (this.ways?.[id] || 0); };
+  P.fullness = function (id) { if (id === 'spite' && this.aug.lastmanstanding) return 1; return FLOOR + (1 - FLOOR) * (this.ways?.[id] || 0); };
   // Every rank of an ability gives points of the stat it grows from, so the abilities he picks make the build, and a side that moves an ability to another stat takes its points along. Pile Driver gives none
   P.brings = function (def, fork, rank, out = {}) { const s = fork && def[fork].scale || def.scale; if (s.best) return out; let sum = 0; for (const k in s) sum += s[k]; for (const k in s) out[k] = (out[k] || 0) + RANK * rank * s[k] / sum; return out; };
   // on top of the shared count (attrs.js): those, what he leaned into at the start, a little for each Augment, and Knacks that turn a part of one stat into another
@@ -30,7 +30,7 @@ export function installWays(W) {
 
   P.stepWays = function (dt) {
     const p = this.p, w = this.ways, N = this.knack, any = this.have, elbow = ELBOW * (1 - (N.eyesclosed || 0) / 100); let close = 0, n = 0;
-    for (const f of this.near(p.x, p.y, CROWD)) { if (f.dead || f.air > 0) continue; n++; if (dist(f.x - p.x, f.y - p.y) - f.r < elbow) close++; }
+    for (const f of this.near(p.x, p.y, CROWD)) { if (f.dead || f.air > 0) continue; n++; if (dist(f.x - p.x, f.y - p.y) - f.r < elbow) close++; } this.closeBy = close;
     // Fists: the toughest foe near him gets marked, and stays it until it dies or is far off. A boss takes over
     let t = this.target; if (!(any.fists > 0)) t = null; else { if (t && (t.dead || dist(t.x - p.x, t.y - p.y) > 420)) t = null; if ((this.markK = (this.markK || 0) - dt) <= 0) { this.markK = .5; const q = !t?.boss && this.toughest(EYES); if (q && (!t || q.boss || q.maxHp > t.maxHp * 3)) t = q; } } this.target = t;
     const full = N.thinskin ? N.thinskin / 100 : HURT, go = {fists: t && dist(t.x - p.x, t.y - p.y) < IN_REACH * (1 + (N.longerarms || 0) / 100) + t.r ? 1 : 0, heat: p.moving ? 1 : 0, throw: close ? 0 : 1, weight: p.moving ? 0 : 1, grip: Math.min(1, n / (PACKED - (N.smallcrowd || 0))), spite: Math.min(1, (1 - p.hp / p.maxHp) / (1 - full))}, stay = {heat: N.warmengine, weight: N.slowtoleave};
@@ -51,7 +51,7 @@ export function installWays(W) {
   // how much of a foe's hit gets through to him
   P.braced = function () {
     if (!this.ways) return 1; const w = this.ways, cut = (id, most, base = .1) => this.have[id] > 0 ? Math.min(most, base + this.have[id] / 180) * w[id] : 0;
-    return (this.mul.hurt || 1) * (1 - cut('weight', .62, .25)) * (1 - cut('spite', .45)) * (1 - cut('grip', .5)) * (1 - cut('fists', .52, .22));
+    return (this.mul.hurt || 1) * this.braced1() * (1 - cut('weight', .62, .25)) * (1 - cut('spite', .45)) * (1 - cut('grip', .5)) * (1 - cut('fists', .52, .22));
   };
   P.onMark = function () { return 1 + this.pts('fists') / 100; };          // the marked foe takes more from him
 }
