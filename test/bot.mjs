@@ -56,10 +56,10 @@ export function judge(w, plan = {}) {
     return 0; });
   let b = 0; for (let i = 1; i < v.length; i++) if (v[i] + w.rnd() * .01 > v[b]) b = i; if (c.kind === 'ability' && v[b] < .4 && w.rerolls > 0) return void w.reroll(); w.choose(b);
 }
-// the five abilities a stubborn player writes down: from Crack and two more keywords, each of them usable with those three. With the Augments that Unleash them
-export function written(seed) {
-  const r = rng(seed * 31 + 7), H = HEROES.talus, take = l => l.splice(r.int(l.length), 1)[0], others = H.keys.filter(k => k !== 'crack' && H.abilities.some(d => d.home === k)); let five = [];
-  while (five.length < 5) { const left = [...others], ks = ['crack', take(left), take(left)], pool = H.abilities.filter(d => d.id !== H.first && ks.includes(d.home) && d.needs.every(k => ks.includes(k))); five = []; while (five.length < 5 && pool.length) five.push(take(pool).id); }
+// the five abilities a stubborn player writes down. For Talus from Crack and two more keywords, each of them usable with those three; for the others any five. With the cards that Unleash them
+export function written(seed, hero = 'talus') {
+  const r = rng(seed * 31 + 7), H = HEROES[hero], take = l => l.splice(r.int(l.length), 1)[0], rest = H.abilities.filter(d => d.id !== H.first), others = H.keys.filter(k => k !== 'crack' && rest.some(d => d.home === k)); let five = [];
+  while (five.length < 5) { const left = [...others], ks = ['crack', take(left), take(left)], pool = hero === 'talus' ? rest.filter(d => ks.includes(d.home) && d.needs.every(k => ks.includes(k))) : [...rest]; five = []; while (five.length < 5 && pool.length) five.push(take(pool).id); }
   return {want: five, augs: [...five, H.first].map(id => ULT[id]?.link).filter(Boolean)};
 }
 // react: how many steps he takes to notice something. 6 at 60 a second is far better than a person; 45 is a slow one

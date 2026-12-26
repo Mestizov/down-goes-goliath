@@ -35,7 +35,7 @@ export function installCombat(W) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
     if (f.rootT > 0 && f.pinned) dmg *= 1.35;
     if (o.src && !f.final && this.street?.form > 1 && this.abilities.some(a => a.ult && a.id === o.src)) dmg *= this.street.form;
-    if (f.starT > this.t) dmg *= 1.3; dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o);
+    if (f.starT > this.t) dmg *= 1.3; dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o); else if (this.oath) dmg = this.oathIn(f, dmg, o);
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
     f.hp -= dmg; f.flash = .09;
@@ -110,7 +110,7 @@ export function installCombat(W) {
   P.kill = function (f, o) {
     f.dead = true; this.kills++; const A = this.aug, gen = (o.gen || 0) + 1;
     if (o.src && this.onKill[o.src]) this.onKill[o.src](f, o);
-    for (const fn of this.killHooks) fn(f, o); if (this.night) this.nightKill(f, o, gen); this.knackKill(f);
+    for (const fn of this.killHooks) fn(f, o); if (this.night) this.nightKill(f, o, gen); else if (this.oath) this.oathKill(f, o); this.knackKill(f);
     // a foe that dies burning Overloads, one that dies with a Tremor Quakes, and one that dies in the air still lands. A moment later, so a chain can be seen
     if (f.tremorT > 0) this.later(.05, () => this.quake(f, {died: true}));
     if (f.charge > 0) this.later(.07, () => this.overload(f, {died: true}));
@@ -283,7 +283,7 @@ export function installCombat(W) {
       if (A.shorttemper && n >= 5) { this.fire('shorttemper'); this.force = Math.max(this.force, R.forceMax * .75); } for (const fn of this.burstHooks) fn(); });
   };
   P.addGuard = function (n = 1) { const max = this.guardMax(); this.p.guards = Math.min(max, this.p.guards + n); };
-  P.guardMax = function () { return this.night ? 4 : R.guardMax; };
+  P.guardMax = function () { return this.night ? 4 : this.oath ? this.jawsMax() : R.guardMax; };
 
   // ── moving foes about
   P.pull = function (f, x, y, time = .3, stop = 0) { if (f.boss || f.final || f.held || f.balled) return; const dx = x - f.x, dy = y - f.y, d = dist(dx, dy); if (d < 4) return; const go = Math.max(0, d - stop) * (f.weight >= 1 ? .5 : 1); f.kx = dx / d * go / time; f.ky = dy / d * go / time; f.dragT = time; };

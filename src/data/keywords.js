@@ -1,6 +1,7 @@
 import * as NV from './nightveil.js';
+import * as DB from './oathless.js';
 // `terms`: what each coloured word means, for the box that opens when you point at it (src/ui/tip.js). Without them it shows `short`.
-// Talus's six keywords (Nightveil's five are folded in at the end), and the tags every one of his attacks carries.
+// Talus's six keywords (Nightveil's five and Oathless's five are folded in at the end), and the tags every one of his attacks carries.
 // The design is "Talus: keywords and Augments": every attack has tags, and an Augment works on everything that has its tag.
 export const KW = {
   crack: {name: 'Crack', short: 'Cracks stay on a foe. The fifth one Shatters it.', col: '#cdb7ff', rgb: [.80, .70, 1], pay: 'Shatter',
@@ -23,6 +24,7 @@ export const KW = {
     terms: {Force: 'Getting hit fills your bar, and so do Melee attacks. When it is full, you Burst.', Burst: 'A blast that hits every foe around you when your Force bar is full. At most once every 2 seconds.', Guard: 'Blocks one hit. You can only have one at a time.'}},
 };
 for (const [k, v] of Object.entries(NV.KW)) KW[k] = {...v, who: 'nightveil'};
+for (const [k, v] of Object.entries(DB.KW)) KW[k] = {...v, who: 'oathless'};
 export const KEYS = Object.keys(KW);
 export const TYPES = NV.TYPES;
 
@@ -50,5 +52,5 @@ export const R = {
   packed: 8, packedQuake: 6,          // a payoff's splash is shared out once it reaches more foes than this, so a packed street does not multiply it by itself
   master: 4,                 // this many Augments of one keyword and its Master is offered
 };
-// Nightveil still has bonuses for holding several abilities of a keyword. Talus has Masters instead.
-export const RESONANCE = Object.fromEntries(Object.keys(KW).map(k => [k, NV.RESONANCE[k] || {}]));
+// Nightveil and Oathless have bonuses for holding several abilities of a keyword. Talus has Masters instead.
+export const RESONANCE = Object.fromEntries(Object.keys(KW).map(k => [k, NV.RESONANCE[k] || DB.RESONANCE[k] || {}]));

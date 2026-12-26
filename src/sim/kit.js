@@ -2,8 +2,9 @@ import {BY_ID, ABILITIES, RANKS} from '../data/abilities.js';
 import {KEYS, R} from '../data/keywords.js';
 import {otherKey} from '../data/unleashed.js';
 import {NK} from './night.js';
+import {SK} from './oath.js';
 import {len as dist} from './len.js';
-// What each of Talus's thirty actually does (Nightveil's twelve are in night.js). K[id] may have: cast(w, ab, s) when its cooldown is up (return false to hold it),
+// What each of Talus's thirty actually does (Nightveil's twelve are in night.js, Oathless's twelve in oath.js). K[id] may have: cast(w, ab, s) when its cooldown is up (return false to hold it),
 // step(w, ab, s, dt) every tick for the lasting ones, and own(w, ab) once when it is learned.
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const AREA = ['r', 'len', 'w', 'orbit', 'wave'];
@@ -23,7 +24,7 @@ export function installKit(W) {
     const b = this.body, m = this.mul;
     m.dmg = 1 + .08 * (b.might || 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = 1 + .053 * (b.tempo || 0); m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
     this.flags = {}; for (const k of KEYS) this.res[k] = 0;
-    for (const ab of this.abilities) if (!ab.silent) { if (this.night) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; }
+    for (const ab of this.abilities) if (!ab.silent) { if (this.kinds) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; }
     this.derive();
     m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest();
     if (!this.keys.has('force')) this.force = 0;
@@ -70,7 +71,7 @@ export function installKit(W) {
   P.sOf = function (id) { return this.abilities.find(a => a.id === id)?.s || BY_ID[id].base; };
   P.boom = function (kind, x, y, r, o = {}) { if (this.view) this.fx.push({k: kind, x, y, r, ult: !!this.cur?.ult, ...o}); };
   P.stepKit = function (dt) {
-    const fast = this.mul.tempo;
+    const fast = this.mul.tempo * (this.oath ? this.hands() : 1);
     for (const ab of this.abilities) {
       if (ab.silent) continue; const k = K[ab.id], s = ab.s; this.cur = ab;
       k.step?.(this, ab, s, dt);
@@ -352,4 +353,4 @@ export const K = {
     },
     cast(w, ab, s) { const p = w.p, r = s.r * .7, x = p.x, y = p.y; if (!w.near(x, y, r).length) return false; w.act('hammer', undefined, .45); w.boom('slam', x, y, r, {small: true}); w.blow(() => w.near(x, y, r), s.dmg * s.small, src(ab.id)); w.strikeLamps(x, y, r); }},
 };
-Object.assign(K, NK); for (const a of ABILITIES) if (!K[a.id]) throw new Error('no behaviour for ' + a.id);
+Object.assign(K, NK, SK); for (const a of ABILITIES) if (!K[a.id]) throw new Error('no behaviour for ' + a.id);

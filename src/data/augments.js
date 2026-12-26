@@ -1,4 +1,5 @@
 import {AUGMENTS as NIGHT, FIGHT as NIGHT_FIGHT} from './nightveil.js';
+import {AUGMENTS as OATH, FIGHT as OATH_FIGHT} from './oathless.js';
 // Talus's 69 Augments, from "Talus: keywords and Augments". An Augment belongs to the first keyword in `keys`.
 //   change  changes a tag or a rule for the whole build, and costs something (14)
 //   deep    works on one keyword        link    joins two keywords: one's payoff starts the other
@@ -9,7 +10,7 @@ import {AUGMENTS as NIGHT, FIGHT as NIGHT_FIGHT} from './nightveil.js';
 // feeds  it puts this keyword on foes by itself, so it can also be how he gets that keyword
 // need   he must have something with each of these tags for it to do anything (offers.js, works). `stops`: a Projectile that stops at a foe
 const C = (id, name, kind, keys, tags, text, o) => ({id, name, kind, keys, tags, text, need: [], ...o});
-export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands', ...NIGHT_FIGHT};          // they undo each other: with one, the other is never offered
+export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands', ...NIGHT_FIGHT, ...OATH_FIGHT};          // they undo each other: with one, the other is never offered
 
 export const AUGMENTS = [
   // ── cards that change everything
@@ -93,7 +94,7 @@ export const AUGMENTS = [
   C('shakyground', 'Shaky Ground', 'master', ['tremor'], [], 'Every Quake *leaves the ground shaking for 4 seconds*, which damages every foe that walks over it.'),
   C('bigpile', 'Big Pile', 'master', ['pile'], [], 'Your Pile *can hold any number of foes instead of 12*.'),
   C('seeingred', 'Seeing Red', 'master', ['force'], [], '*Every Burst is 50% wider and stronger than the last one*, up to 2.5 times. Resets when no foe has been near you for 5 seconds.', {burst: true}),
-  ...NIGHT,
+  ...NIGHT, ...OATH,
 ];
 // How rare each Augment is, one fixed rarity as a relic has (0 Common to 3 Legendary, `tier` on the card): the more it changes a run, the rarer. Cards that change a rule for the whole build are Rare or
 // Legendary, and so is what added most damage over 20 seconds against a full street, with against without it, in 12 random builds. Masters come by themselves. How much less often a rare one comes up is in DEAL.aug (knacks.js).
@@ -105,7 +106,7 @@ RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.
 export const AUG = Object.fromEntries(AUGMENTS.map(a => [a.id, a]));
 export const MASTER = Object.fromEntries(AUGMENTS.filter(a => a.kind === 'master').map(a => [a.keys[0], a]));
 // Abilities come first. The first Augment waits until he carries a few of them, so there is something for it to change.
-export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30, 34];          // Nightveil's Boons come at the same levels
+export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30, 34];          // Nightveil's Boons and Oathless's Arts come at the same levels
 
 // Conditioning: plain numbers (VS-OPM's stat options do the same job).
 // rarity   how often it comes up, 100 being as often as an ability. Each has the value of the passive item in Vampire Survivors that does the same thing:

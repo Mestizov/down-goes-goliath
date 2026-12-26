@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#111;color:#fff;font:12px sans-serif"><canvas id="c" width="1500" height="900"></canvas><script type="module">
+// All the solid models side by side: ?pitch=30&yaw=30&ink=2&only=goliath&size=60&cols=10
+import {GL3} from '../src/view/gl3.js'; const q = new URLSearchParams(location.search), N = (k, d) => q.has(k) ? +q.get(k) : d;
+try { const g = new GL3(document.getElementById('c')), [meta, buf] = await Promise.all([fetch('/assets/meshes.json').then(r => r.json()), fetch('/assets/meshes.bin').then(r => r.arrayBuffer())]); g.texture(3, Object.assign(document.createElement('canvas'), {width: 4, height: 4})); g.models(buf, meta); g.fog = [.78, .76, .88, 1]; const names = Object.keys(meta.models).filter(n => n.includes(q.get('only') || '')), cols = N('cols', 9), size = N('size', 60), gap = N('gap', 170), rows = Math.ceil(names.length / cols), p = N('pitch', 35) * Math.PI / 180; g.begin((cols - 1) * gap / 2, (rows - 1) * gap / 2 * 1.35, 40, Math.max(cols * gap * .3, rows * gap * .6) / Math.tan(.1), p, .2, 1);
+  names.forEach((n, i) => { const m = meta.models[n]; g.model(n, i % cols * gap, Math.floor(i / cols) * gap * 1.35, 0, size * 2.4 / Math.max(1, m.top), N('yaw', 30) * Math.PI / 180, 0, 3); }); g.flushModels(N('ink', 2)); document.body.dataset.done = names.join(' ');
+} catch (e) { document.body.append('ERROR ' + e.message + e.stack); document.body.dataset.done = 'x'; }
+</script>

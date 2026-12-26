@@ -10,10 +10,10 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 //   aug     how likely an Augment is to come up, by its own fixed rarity (augments.js, RARE)
 export const DEAL = {kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
-// Talus's: adapting to the cards should win more than a plan made before the run. Under DEAL ranking up his fists and any one other ability was enough, so nothing made a player use what turned up.
+// Talus's on Hard: adapting to the cards should win more than a plan made before the run. Under DEAL ranking up his fists and any one other ability was enough, so nothing made a player use what turned up.
 //   each   rank cards come this often for every ability that can still go up, and at most as often as kinds.rank: a small build sees few of them
 //   first  and the ability he starts with, which every plan can count on, counts this much of one          start   a rarer new ability comes at a higher rank, so it can be worth changing course for
-export const TALUS_DEAL = {...DEAL, each: 1.5, first: .1, start: [1, 2, 3, 4]};
+export const HARD_DEAL = {...DEAL, each: 1.5, first: .1, start: [1, 2, 3, 4]};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
 //   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
 const N = (id, name, text, v, o) => ({id, name, text, v, ...o});
@@ -64,4 +64,13 @@ export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abi
   same('kickthem', {text: 'You deal {v}% more damage to foes below 30% HP.'}), same('notdone', {text: 'You deal {v}% more damage while you are below half HP.'}),
   same('thickofit', {text: 'You deal {v}% more damage for each foe near you, up to 10 foes.'}), same('grudge', {name: 'Old Scores'}),          // Grudge is what one side of Death Mark is called
   ...['trophies', 'elbowroom', 'bigeater', 'goodwork', 'breather', 'oneround', 'quickstudy', 'goodeye'].map(id => same(id)), ...OWN];
-export const KNACK = Object.fromEntries([...KNACKS, ...OWN].map(k => [k.id, k]));
+// Oathless's: the shared ones, the three about a kind of ability, and one for each power. Left out because it is always the same: Jack of All Trades
+const OWN2 = [
+  N('firmgrip', 'Firm Grip', 'Your Cuts deal {v}% more damage.', [10, 15, 23, 38], {key: 'cut'}),
+  N('indigestion', 'Indigestion', 'Your bites and Counters deal {v}% more damage.', [20, 30, 45, 75], {key: 'devour'}),
+  N('fullspeed', 'Full Speed', 'You deal {v}% more damage while you Rush.', [10, 15, 23, 38], {key: 'rush'}),
+];
+const nights = id => NIGHT_KNACKS.find(k => k.id === id);
+export const OATH_KNACKS = [...['underdog', 'onetrack', 'kickthem', 'notdone', 'thickofit', 'grudge', 'steadyhand', 'homework', 'sharpcorners', 'streetlight'].map(nights), same('impression', {text: 'You deal {v}% more damage to foes at full HP.'}),
+  ...['trophies', 'elbowroom', 'bigeater', 'goodwork', 'breather', 'oneround', 'quickstudy', 'goodeye'].map(id => same(id)), ...OWN2];
+export const KNACK = Object.fromEntries([...KNACKS, ...OWN, ...OWN2].map(k => [k.id, k]));

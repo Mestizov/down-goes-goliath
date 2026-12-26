@@ -9,7 +9,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 const port = Number(process.argv[2]) || 4318;
 const url = 'http://127.0.0.1:' + port + '/', show = () => { if (process.argv.includes('--open')) spawn('cmd', ['/c', 'start', '', url], {stdio: 'ignore', windowsHide: true}); };
 const dev = process.argv.includes('--dev');   // --dev lets the sprite baker and the test page save files
-const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json'};
+const types = {'.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json'};
 
 http.createServer(async (req, res) => {
   try {

@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#444"><canvas id="c" width="1024" height="1024"></canvas><script type="module">
+// Paints what Oathless wears: the face, the coat with its crest, and the hem with its teeth. Saved as assets/oathless-skin.webp. The corner has to stay white: src/view/oath3d.js takes all its flat colours from there.
+const c = document.getElementById('c'), g = c.getContext('2d'), poly = (p, f) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fillStyle = f; g.fill(); }, line = (p, w, s) => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.lineWidth = w; g.strokeStyle = s; g.stroke(); };
+g.lineCap = g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fillRect(0, 0, 1024, 1024);
+// face: x 130 is the middle, 1.5 px a degree; y 250 is the chin, 5.8 px a unit
+g.fillStyle = '#e2b79c'; g.fillRect(0, 0, 268, 268); poly([[0, 0], [58, 0], [44, 268], [0, 268]], '#b98a78'); poly([[260, 0], [202, 0], [216, 268], [260, 268]], '#b98a78'); poly([[60, 96], [130, 84], [200, 96], [200, 118], [130, 128], [60, 118]], '#c49482');
+g.fillStyle = '#b4b9cf'; g.fillRect(0, 0, 268, 40); poly([[0, 0], [268, 0], [268, 62], [214, 56], [190, 70], [160, 44], [140, 66], [118, 42], [92, 66], [66, 48], [40, 74], [0, 60]], '#f1f2f8');
+for (const s of [-1, 1]) { const X = x => 130 + s * x; line([[X(15), 104], [X(38), 90], [X(62), 88]], 9, '#d6d9e8'); poly([[X(12), 124], [X(30), 106], [X(62), 100], [X(56), 120], [X(34), 130]], '#1a1118'); poly([[X(17), 121], [X(32), 110], [X(56), 106], [X(50), 118], [X(33), 125]], '#fff4ee'); g.beginPath(); g.arc(X(36), 115, 8.5, 0, 7); g.fillStyle = '#e0263f'; g.fill(); g.beginPath(); g.arc(X(36), 115, 3.6, 0, 7); g.fillStyle = '#22060c'; g.fill(); }
+line([[196, 66], [178, 98], [172, 150]], 5, '#a8453f'); g.fillStyle = '#1d1c27'; g.fillRect(0, 186, 268, 82);
+// the coat on the chest: 330 to 950 is once round, starting and ending at the open front; the middle, 640, is the spine
+g.fillStyle = '#2b2a36'; g.fillRect(300, 0, 680, 480); for (const [x, w] of [[330, 100], [850, 100]]) { g.fillStyle = '#23222d'; g.fillRect(x, 0, w, 480); }
+for (const x of [440, 505, 775, 840]) line([[x, 90], [x + (x < 640 ? 18 : -18), 470]], 7, '#1f1e29'); line([[330, 452], [950, 452]], 12, '#8a1428');
+// the crest: a wolf's head, looking down out of a ring
+g.save(); g.translate(640, 178); g.beginPath(); g.arc(0, 0, 122, 0, 7); g.lineWidth = 13; g.strokeStyle = '#eef0f7'; g.stroke(); const W = (p, f) => { poly(p, f); poly(p.map(([x, y]) => [-x, y]), f); };
+W([[0, -40], [26, -52], [66, -100], [72, -30], [84, 12], [56, 26], [34, 66], [0, 92]], '#eef0f7'); W([[44, -58], [60, -76], [62, -36]], '#c4243c'); W([[14, -2], [48, -20], [40, 6], [22, 10]], '#2b2a36'); W([[20, -1], [42, -13], [36, 3], [25, 5]], '#ef4a55'); W([[0, 40], [11, 40], [15, 52], [0, 64]], '#2b2a36'); W([[4, 74], [26, 58], [21, 78], [13, 72], [9, 86]], '#2b2a36'); g.restore();
+// the skirt of the coat, 8 to 988 across, 530 to 1010 down
+g.fillStyle = '#2b2a36'; g.fillRect(0, 500, 1000, 524); for (let i = 0; i < 17; i++) { g.fillStyle = i % 2 ? '#24232e' : '#312f3e'; g.fillRect(8 + i * 61.2 - 30, 500, 61, 524); } g.fillStyle = '#8a1428'; g.fillRect(0, 818, 1000, 14); g.fillStyle = '#c4243c'; g.fillRect(0, 838, 1000, 200);
+for (let i = 0; i < 20; i++) { const x = 8 + i * 49; poly([[x, 1024], [x + 49, 1024], [x + 30, 866]], '#f1f2f8'); poly([[x + 49, 1024], [x + 30, 866], [x + 32, 1024]], '#b4b9cf'); }
+g.fillStyle = '#fff'; g.fillRect(1000, 1000, 24, 24);
+await fetch('/save/oathless-skin.webp', {method: 'POST', body: await new Promise(r => c.toBlob(r, 'image/webp', .92))}); document.body.append('saved');
+</script>
