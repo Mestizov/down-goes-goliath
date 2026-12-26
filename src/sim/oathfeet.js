@@ -45,8 +45,8 @@ export function installFeet(W) {
     if (A.drawonthemove) { let b = null; for (const a of this.abilities) if (!a.silent && a.def.type === 'blade' && a.id !== 'afterimage' && !(A.allfootwork && a.id === 'firstcut') && (!b || a.rank > b.rank)) b = a; if (b) { this.fire('drawonthemove'); this.echo(b, D.draw); } }
     if (A.allfootwork) { const f = this.find('firstcut'); if (f) { this.fire('allfootwork'); this.cur = f; this.onFoot = true; if (this.kit.firstcut.cast(this, f, f.s) !== false) f.casts++; this.onFoot = false; } }
   };
-  P.sooner = function (sec) { for (const ab of this.abilities) if (!ab.silent && this.starts(ab)) ab.cd -= sec; };
-  P.dashKill = function (use, n) { if (!use || !n) return; use.killed += n; if (!this.aug.neverlaststep || use.saved >= D.lastMost) return; const s = Math.min(n * D.last, D.lastMost - use.saved); use.saved += s; this.fire('neverlaststep'); this.sooner(s); };
+  P.allSooner = function (sec) { for (const ab of this.abilities) if (!ab.silent && this.starts(ab)) ab.cd -= sec; };
+  P.dashKill = function (use, n) { if (!use || !n) return; use.killed += n; if (!this.aug.neverlaststep || use.saved >= D.lastMost) return; const s = Math.min(n * D.last, D.lastMost - use.saved); use.saved += s; this.fire('neverlaststep'); this.allSooner(s); };
   // a foe that reaches him in the middle of a Dash is one more meal (world.js, hurt)
   P.eatOnTheWay = function (f) { const d = this.dashNow; if (!d || !this.aug.eatenontheway || d.use.ate || this.p.dead) return false; d.use.ate = true; this.fire('eatenontheway'); this.devoured(f); return true; };
   // Wrong One: the hit lands on something that was never there. No Devour was ready, or that would have taken it
@@ -82,7 +82,7 @@ export function installFeet(W) {
   };
   P.imageCut = function (list, dmg, o, ang) {
     const n = this.strike(list, dmg, {src: o.src, cut: true, each: true, img: true, ang}).killed, A = this.aug; if (!n) return 0; this.paid.image += n; this.hunger -= n * POWER.nip * (this.have.image || 0); this.dashKill(o.use, n);
-    if (A.borrowedteeth && (this.imgKills += n) >= D.teeth) { this.imgKills %= D.teeth; this.fire('borrowedteeth'); this.hunger -= D.teethGive; } if (A.twostepsahead && n >= 3 && this.t - this.soonT >= 1) { this.soonT = this.t; this.fire('twostepsahead'); this.sooner(D.soon); } return n;
+    if (A.borrowedteeth && (this.imgKills += n) >= D.teeth) { this.imgKills %= D.teeth; this.fire('borrowedteeth'); this.hunger -= D.teethGive; } if (A.twostepsahead && n >= 3 && this.t - this.soonT >= 1) { this.soonT = this.t; this.fire('twostepsahead'); this.allSooner(D.soon); } return n;
   };
   // a use of an ability that something else set off. It sets off nothing itself
   P.echo = function (a, share) { const fake = Object.assign(Object.create(a), {copy: true}), was = this.cur, p = this.p; fake.s = {...a.s, dmg: a.s.dmg * share}; this.cur = fake; this.fxd('echo', p.x, p.y, {ang: p.face}); this.kit[a.id].cast(this, fake, fake.s); this.cur = was; };

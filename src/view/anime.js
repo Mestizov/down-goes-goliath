@@ -70,7 +70,7 @@ const OWN = new Set(['whatgoesup', 'alltogether', 'pinned']);          // these 
 const SPOTS = new Set(['epicenter', 'wolftrap', 'downthehall', 'tradingplaces']);          // these go off in two places at once, and each place gets its own steps
 export const kwOf = new Map();          // which power an ability belongs to; filled by fx.js from the cards
 export function grow(fx, e, w) {
-  clash(fx, e); const id = e.src, look = LOOK[id]; if (!look) return; const lv = e.ult ? 6 : e.rk || 1; if (look.on?.test(e.k) && !e.shade && e.x !== undefined && !(e.back && e.k === 'ring')) show(fx, id, e, w);
+  clash(fx, e); const id = e.src, look = LOOK[id]; if (!look) return; const lv = e.ult ? 6 : e.rk || 1; if (look.on?.test(e.k) && (!e.shade || id === 'afterimage') && e.x !== undefined && !(e.back && e.k === 'ring')) show(fx, id, e, w);
   if (lv < 2 || e.shade || e.small && lv < 4 && id !== 'epicenter') return; const L = OWN.has(id) ? 0 : LINE[e.k], O = ROUND[e.k]; if (!L && !O) return; const key = id + (O ? 'o' : '') + (SPOTS.has(id) ? Math.round(e.x / 70) : ''); if (fx.stepT[key] > fx.t && fx.stepT[key] < fx.t + 1) return; fx.stepT[key] = fx.t + .1;
   const pal = w.night ? PAL.shade : w.oath ? e.k === 'heavy' || e.k === 'letout' || e.k === 'bite' || e.k === 'beckon' ? PAL.maw : PAL.blade : COLOR[kwOf.get(id)] ?? PAL.force, side = lv >= 3 ? e.fk : null;
   if (L) { const len = Math.min(e.len || e.r || 90, 330), c = Math.cos(e.ang || 0), s = Math.sin(e.ang || 0), x = e.x + c * len * L[0], y = e.y + s * len * L[0], W = Math.min(76, (e.w || len * .5) * L[1] * .8);
@@ -88,7 +88,7 @@ const TALUS = {
   epicenter(fx, e) { if (e.k === 'ring') cubes(fx, e.x, e.y, 2 + 2 * Math.min(5, e.rk || 1), e.r * .45, .5 + .12 * (e.rk || 1)); return false; },
 };
 // a move that has no blow of its own to draw on (a throw, a call): its steps show on the fighter. Called once as each move starts (scene3d.js, tick)
-const CALLS = new Set(['flock', 'upyoursleeve', 'loosethepack']);
+const CALLS = new Set(['flock', 'upyoursleeve']);
 export function moved(fx, a, w) {
   const id = a.src, p = w.p, an = a.ang ?? p.face, lv = a.ult ? 6 : a.rk || 1; if (!LOOK[id]) return;
   if (id === 'upyoursleeve' && lv >= 2) { const n = a.ult ? 8 : lv >= 4 ? 5 : 3; for (let i = 0; i < n; i++) { const q = an + (a.ult ? i * TAU / n : (i - (n - 1) / 2) * .3); stroke(fx, id, lv, p.x + Math.cos(q) * 92, p.y + Math.sin(q) * 92, 24, q, 130, lv >= 3 && a.fk === 'b' ? 30 : 18, PAL.steel, {life: .24}); } }
