@@ -51,7 +51,7 @@ export function installWays(W) {
   // how much of a foe's hit gets through to him
   P.braced = function () {
     if (!this.ways) return 1; const w = this.ways, cut = (id, most, base = .1) => this.have[id] > 0 ? Math.min(most, base + this.have[id] / 180) * w[id] : 0;
-    return (this.mul.hurt || 1) * (1 - cut('weight', .55, .15)) * (1 - cut('spite', .45)) * (1 - cut('grip', .5)) * (1 - cut('fists', .45, .15));
+    return (this.mul.hurt || 1) * (1 - cut('weight', .62, .25)) * (1 - cut('spite', .45)) * (1 - cut('grip', .5)) * (1 - cut('fists', .52, .22));
   };
   P.onMark = function () { return 1 + this.pts('fists') / 100; };          // the marked foe takes more from him
 }

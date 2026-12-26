@@ -29,8 +29,11 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   early        how much more health the street has from 1:30 on            late   how much more on top of that, growing from 4:30 to 10:00
 //   flat, gap    levels stop getting dearer here, and every one after it brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels), every third an Augment. So the last minutes do not run dry. 2026-12-25: cards fell from 2 or 3 a minute to one in three minutes
 //   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00
+//   blow         how much harder the street hits from 4:00 on, growing from 1:00. This is what random cards die of: good play loses little by it
+//   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
+// 2026-12-26, tuned again for about 55% wins with good cards or a plan and very few with random ones: 56, 53 and 6 of 100 fresh runs each
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.5, late: 3.9, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.4};
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.5, late: 3.8, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.4, blow: 2, rerolls: 8};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2;
 
@@ -46,7 +49,7 @@ export class World {
     this.dealt = {}; this.bySrc = {}; this.fired = {}; this.raw = 0; this.lead = {k: 0, was: 0, dps: 0, sec: 12}; this.made = Object.fromEntries(KEYS.map(k => [k, 0])); this.paid = Object.fromEntries(KEYS.map(k => [k, 0]));
     this.grid = new Grid(); this._l = []; this._s = [];
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
-    this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = 3; this.banishes = 3; this.banned = new Set();
+    this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = this.street?.rerolls ?? 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
     if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') this.initWays(); this.initSpawner(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
   }
@@ -93,7 +96,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f);
-    const S = this.street; if (f && !f.final && S?.hit) dmg *= 1 + (S.hit - 1) * ramp(this.t, 600, 900);
+    const S = this.street; if (f && !f.final && S?.hit) dmg *= (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, 600, 900));
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
