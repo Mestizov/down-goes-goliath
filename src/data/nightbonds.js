@@ -1,8 +1,8 @@
 // What Nightveil's cards do for each other, in words: the raw material of the "With your build" line (src/sim/nightbonds.js picks what is true now).
 // ability: [keyword it lives off, the line]. {u} is that ability, {m} are the ones that make the keyword
 export const USES = {
-  shadowslash: ['shadow', 'every time {u} goes off, the Shadows from {m} cut as well.'], bladehalo: ['shadow', '{u} makes the cuts of Shadows from {m} count as Slashes.'],
-  blackout: ['mark', '{u} Detonates the Marks from {m}.'], hollowcloak: ['mark', '{u} Detonates the Marks from {m} around you.'], flock: ['mark', '{u} hunts foes Marked by {m} first.'],
+  shadowslash: ['shadow', 'every time you use {u}, the Shadows from {m} attack too.'], bladehalo: ['shadow', '{u} makes the attacks of Shadows from {m} count as Slashes.'],
+  blackout: ['mark', '{u} Detonates the Marks from {m}.'], hollowcloak: ['mark', '{u} Detonates the Marks from {m} around you.'], flock: ['mark', '{u} targets foes Marked by {m} first.'],
 };
 // Boons that make more of something, and Boons that feed on it, whoever made it
 export const FEEDS = {

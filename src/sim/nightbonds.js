@@ -21,7 +21,7 @@ export function bondsOf(w, d, {fork, off} = {}) {
     if (id === d.id) { const l = by(k); if (l.length) add(3, up(text.replace('{u}', 'it').replace('{m}', and(l.map(star))))); }
     else if (mine.includes(k)) { const a = held.find(a => a.id === id); if (a) add(3, up(text.replace('{u}', star(a)).replace('{m}', 'it'))); }
   }
-  const on = w.augs.filter(id => worksOn(w, id, me)); if (on.length) add(1 + Math.min(3, on.length), `${and(on.map(aug))} ${on.length > 1 ? 'work' : 'works'} on it.`);
+  const on = w.augs.filter(id => worksOn(w, id, me)); if (on.length) add(1 + Math.min(3, on.length), `Your Boon${on.length > 1 ? 's' : ''} ${and(on.map(aug))} ${on.length > 1 ? 'work' : 'works'} on it.`);
   for (const k of mine) { const l = by(k), t = general(k, l, held.filter(a => !l.includes(a))); if (t) add(k === d.home ? 1 : .5, t); }
   if (!mine.includes('mark') && had.has('mark')) add(1, `The Marks from ${and(by('mark').map(star))} store part of its damage.`);
   return out.sort((a, b) => b.n - a.n);
@@ -29,22 +29,22 @@ export function bondsOf(w, d, {fork, off} = {}) {
 export function forkBonds(w, a, fork) { const was = new Set(bondsOf(w, a.def).map(b => b.text)); return bondsOf(w, a.def, {fork}).filter(b => !was.has(b.text) && !b.text.endsWith(' on it.')); }
 // what a keyword does with the rest of the build, whichever ability brings it
 function general(k, same, rest) {
-  if (k === 'knife') return same.length ? `Its Knives count with those from ${and(same.map(star))}, so a keen one comes sooner.` : '';
-  if (k === 'shadow') return same.length ? `Its Shadows share the three places with those from ${and(same.map(star))}.` : 'Its Shadow keeps cutting while you walk on.';
+  if (k === 'knife') return same.length ? `Its Knives count with those from ${and(same.map(star))}, so you get keen Knives sooner.` : '';
+  if (k === 'shadow') return same.length ? `Its Shadows count toward the same limit as those from ${and(same.map(star))}.` : 'Its Shadow keeps attacking while you walk on.';
   if (k === 'mark') return rest.length ? `Its Marks store part of the damage from ${and(rest.slice(0, 3).map(star))}.` : 'Its Marks store part of the damage from all your abilities.';
-  if (k === 'detonate') return same.length ? `It and ${and(same.map(star))} both live off your Marks.` : ''; return '';
+  if (k === 'detonate') return same.length ? `It and ${and(same.map(star))} both Detonate your Marks.` : ''; return '';
 }
 // a Boon: what sets it off in this build, and which Boons in hand go with it
 export function augmentBonds(w, a) {
   const out = [], add = (n, text) => out.push({n, text}), l = live(w);
-  if (a.id === 'allangles') { const t = ['blade', 'trap', 'cover'].map(t => l.find(b => b.def.type === t)); add(2, `You carry all three: ${and(t.map(star))}.`); }
+  if (a.id === 'allangles') { const t = ['blade', 'trap', 'cover'].map(t => l.find(b => b.def.type === t)); add(2, `You have all three: ${and(t.map(star))}.`); }
   else if (a.id === 'manyfaces') add(2, `You have ${w.keys.size} keywords now, so that is ${7 * w.keys.size}%.`);
   else if (a.kind === 'type') add(2, up(a.types.map(t => `${TYPES[t]}: ${and(l.filter(b => b.def.type === t).map(star))}`).join('. ')) + '.');
   else for (const k of a.keys) { const m = l.filter(b => makes(b).includes(k) && (k !== 'detonate' || detonates(b) || b.ult)); if (m.length) add(2, `You get ${KW[k].name} from ${and(m.map(star))}.`); }
   if (out.length > 1 && a.kind !== 'type') out.splice(0, out.length, {n: 2, text: out.map((b, i) => i ? b.text.replace('You get ', '').replace(/\.$/, '') : b.text.replace(/\.$/, '')).join('; ') + '.'});
   for (const [p, s] of Object.entries(FEEDS)) {
-    if (s.includes(a.id)) { const r = RIDES[p].filter(id => id !== a.id && w.aug[id] && w.works(AUG[id])); if (r.length) add(3, `${and(r.map(aug))} ${r.length > 1 ? 'get' : 'gets'} more ${STEPS[p]} from it.`); }
-    if (RIDES[p].includes(a.id)) { const r = s.filter(id => id !== a.id && w.aug[id] && w.works(AUG[id]) && !RIDES[p].includes(id)); if (r.length) add(3, `${and(r.map(aug))} ${r.length > 1 ? 'give' : 'gives'} it more ${STEPS[p]}.`); }
+    if (s.includes(a.id)) { const r = RIDES[p].filter(id => id !== a.id && w.aug[id] && w.works(AUG[id])); if (r.length) add(3, `Your Boon${r.length > 1 ? 's' : ''} ${and(r.map(aug))} ${r.length > 1 ? 'get' : 'gets'} more ${STEPS[p]} from it.`); }
+    if (RIDES[p].includes(a.id)) { const r = s.filter(id => id !== a.id && w.aug[id] && w.works(AUG[id]) && !RIDES[p].includes(id)); if (r.length) add(3, `Your Boon${r.length > 1 ? 's' : ''} ${and(r.map(aug))} ${r.length > 1 ? 'give' : 'gives'} it more ${STEPS[p]}.`); }
   }
   return out.sort((a, b) => b.n - a.n);
 }

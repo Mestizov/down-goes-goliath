@@ -27,7 +27,7 @@ export const HEROES = {
     body: BODY.map(b => ({...b, name: {might: 'Keener Edge', reach: 'Longer Reach', tempo: 'Quicker Hands', health: 'Hard to Kill', armor: 'Armor Shell', speed: 'Lighter Feet', magnet: 'Long Cloak', mend: 'Second Wind'}[b.id]})), words: {
     line: 'Nothing here is a fair fight. You walk; the Knives, the Shadows and the Marks do the rest. Pick five abilities to go with the Razor Knife, let their keywords set each other off, then Unleash them.',
     can: 'What Nightveil can do', loose: 'Into the dark', won: 'Goliath never saw it coming', wonHard: 'Goliath never saw it coming, the hard way', lost: 'Found in the light',
-    keys: 'Knives, cuts and Shadows hurt a little and leave something behind. Marks remember it and Detonations collect it. You get four of the five in a run: Knife, which every run starts with, and three you pick. An ability from outside your build can bring the last one. For the bonuses below, an ability counts only for the first sign on its card.',
-    forms: 'The Boon you need may want a keyword you do not have yet, so pick an ability that brings it.', links: 'Links between two keywords'}},
+    keys: 'Knives, Slashes and Shadows deal damage. Marks store part of that damage, and Detonations deal it again. You get 4 of the 5 keywords in a run: Knife, which every run starts with, and 3 you pick. An ability from outside your build can bring the last one. For the bonuses below, an ability only counts for the first keyword on its card.',
+    forms: 'The Boon you need may use a keyword you don\'t have yet, so pick an ability that brings it.', links: 'Links between two keywords'}},
 };
 export const HERO_IDS = Object.keys(HEROES);
