@@ -52,12 +52,12 @@ export function installKit(W) {
   // ── hands
   // one attack that reaches different foes at different times: a ring rolling out, an arm coming round. `when(f)` is how long it takes to get there
   P.spread = function (ab, list, dmg, o, when) {
-    const t = o.t || this.T[ab.id]; let l = list.filter(f => !f.dead), k = t.k || 1; if (!l.length) return 0; if (t.tunnel) { l = [this.toughestOf(l)]; k *= 2; } const at = {}, x = this.p.x, y = this.p.y;
+    const t = o.t || this.T[ab.id]; let l = list.filter(f => !f.dead), k = t.k || 1; if (!l.length) return 0; if (t.tunnel) { l = [this.toughestOf(l)]; k *= R.tunnel; } const at = {}, x = this.p.x, y = this.p.y;
     for (const f of l) this.later(when(f), () => { if (!f.dead) this.blow([f], dmg * k, {src: ab.id, ...o, at, part: true, tuned: true}); }); if (t.melee) this.addForce(2.2);
-    if (t.cleave && this.aug.packedhouse && l.length >= 8 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 3; this.fire('packedhouse'); this.later(.4, () => { this.boom('slam', x, y, 120, {small: true}); this.spread(ab, l, dmg, {...o, rep: true}, when); }); } return l.length;
+    if (t.cleave && this.aug.packedhouse && l.length >= 5 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 1; this.fire('packedhouse'); this.later(.4, () => { this.boom('slam', x, y, 120, {small: true}); this.spread(ab, l, dmg, {...o, rep: true}, when); }); } return l.length;
   };
   // Blunt Instrument: what he would have thrown stays in his hand, and goes round
-  P.swing = function (ab, dmg, o = {}) { const p = this.p, r = 135 * this.mul.area; this.fire('blunt'); this.boom('wheel', p.x, p.y, r); this.act('hammer', undefined, .3); this.strikeLamps(p.x, p.y, r); return this.blow(() => this.near(p.x, p.y, r), dmg, {src: ab.id, push: 90, ...o}); };
+  P.swing = function (ab, dmg, o = {}) { const p = this.p, r = 135 * this.mul.area; this.fire('blunt'); this.boom('wheel', p.x, p.y, r); this.act('hammer', undefined, .3); this.strikeLamps(p.x, p.y, r); return this.blow(() => this.near(p.x, p.y, r), dmg * R.blunt, {src: ab.id, push: 90, ...o}); };
   // Throw the Street: a punch that is a slab now. fn(foe) is what the punch would have done
   P.slab = function (ab, f, fn, dx = 0) { const p = this.p; this.fire('throwstreet'); this.shoot({x: p.x + dx, y: p.y, ang: Math.atan2(f.y - p.y, f.x - p.x - dx), speed: 520, life: .9, r: 16 * this.mul.area, pierce: 1, src: ab.id, kind: 'slab', on: q => fn(q)}); };
   // something thrown in an arc that lands on a spot. Ricochet makes it bounce to one more

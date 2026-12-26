@@ -25,7 +25,7 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
 //   early        how much more health the street has from 1:30 on            late   how much more on top of that, growing from 4:30 to 10:00
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 2, form: 1.5, forms: 3};
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 3, form: 1.5, forms: 3};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2;
 
@@ -86,7 +86,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false;
-    const A = this.aug; if (!this.night && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => this.launch(f, {dmg: this.pow * 1.5, ang: this.aim(f), throw: 90})); }
+    const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.night && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
       if (this.view) this.fx.push({k: 'block', x: p.x, y: p.y});
@@ -139,7 +139,7 @@ export class World {
         f.chargeK -= dt; if (!A.nevercools) f.chargeT -= dt;
         if (f.chargeK <= 0) {
           f.chargeK += R.chargeTick; this.hit(f, f.burn * R.chargeTick, {src: f.burnSrc, kw: 'burn'}); if (f.dead) continue;
-          if (wild && (f.spreadN = (f.spreadN || 0) + 1) % 2 === 0) { const q = this.nearestFrom(f, 200, q => q !== f && !q.burnt); if (q) { this.fire('wildfire'); this.addCharge(q, 1, 0, {perStack: f.burn / f.charge, src: f.burnSrc}); this.fxArc(f, q, 'charge'); } }
+          if (wild && (f.spreadN = (f.spreadN || 0) + 1) % 2 === 0) for (let k = 0; k < 2; k++) { const q = this.nearestFrom(f, 200, q => q !== f && !q.burnt); if (q) { this.fire('wildfire'); this.addCharge(q, 1, 0, {perStack: f.burn / f.charge, src: f.burnSrc}); this.fxArc(f, q, 'charge'); } }
         }
         if (f.chargeT <= 0) { f.charge = 0; f.burn = 0; }
       }

@@ -34,7 +34,7 @@ export function installCombat(W) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
     if (f.rootT > 0 && f.pinned) dmg *= 1.35;
     if (o.src && !f.final && this.street?.form > 1 && this.abilities.some(a => a.ult && a.id === o.src)) dmg *= this.street.form;
-    dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o);
+    if (f.starT > this.t) dmg *= 1.3; dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o);
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
     f.hp -= dmg; f.flash = .09;
@@ -52,23 +52,23 @@ export function installCombat(W) {
     const A = this.aug, t = o.t || this.T[o.src]; o = {...o, t, at: o.at || {}}; if (READY.has(o.kw)) o.ready = true;
     let list = (typeof target === 'function' ? target() : target).filter(f => !f.dead); if (!list.length) return 0;
     let k = t.k || 1; if (t.tunnel && !o.tuned) { list = [this.toughestOf(list)]; k *= R.tunnel; }
-    if (t.melee && !o.part) { this.meleeN = (this.meleeN || 0) + (o.rep ? 0 : 1); if (A.upyougo && !o.rep && this.meleeN % 5 === 0) { o.lift = true; this.fire('upyougo'); } if (A.returntosender) this.sendBack(); }
+    if (t.melee && !o.part) { this.meleeN = (this.meleeN || 0) + (o.rep ? 0 : 1); if (A.upyougo && !o.rep && this.meleeN % 3 === 0) { o.lift = true; this.fire('upyougo'); } if (A.returntosender) this.sendBack(); }
     const n = list.length, deal = f => (typeof dmg === 'function' ? dmg(f) : dmg) * (o.tuned ? 1 : k);
     for (const f of list) if (!f.dead) this.strikeOne(f, deal(f), o);
     if (o.part) return n;
     if (t.melee) this.addForce(R.forceMelee);
     if (t.melee && A.onetwo && o.src !== 'piledriver' && n === 1 && !o.rep && !list[0].dead) { const f = list[0], d = deal(f); this.fire('onetwo'); this.later(.09, () => this.blow([f], d, {...o, at: null, rep: true, tuned: true, lift: false})); }
-    if (t.cleave && A.packedhouse && n >= 8 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 3; this.fire('packedhouse'); const c = {x: 0, y: 0}; for (const f of list) { c.x += f.x / n; c.y += f.y / n; } this.later(.3, () => { this.boom('slam', c.x, c.y, 120, {small: true}); this.blow(target, dmg, {...o, at: null, rep: true}); }); }
+    if (t.cleave && A.packedhouse && n >= 5 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 1; this.fire('packedhouse'); const c = {x: 0, y: 0}; for (const f of list) { c.x += f.x / n; c.y += f.y / n; } this.later(.3, () => { this.boom('slam', c.x, c.y, 120, {small: true}); this.blow(target, dmg, {...o, at: null, rep: true}); }); }
     return n;
   };
   // one foe out of a blow: what the cards make of the hit, the hit, then what it leaves behind
   P.strikeOne = function (f, d, o) {
     const A = this.aug, t = o.t, src = o.src, was = {crack: f.crack > 0, burn: f.charge > 0, tremor: f.tremorT > 0, up: this.isUp(f), pile: !!f.pile}, from = {src, kw: o.kw, big: o.big}, by = {src, ready: o.ready, at: o.at};
     if (A.holditin && !o.kw) d *= 1 + this.force / R.forceMax;          // his attacks, not what they set off: twice as hard at every step, a chain would never die out
-    const full = d, leave = o.kw ? d * R.hand : d; let zero = !!o.lift || d <= 0, wired = false;
+    const full = d, leave = o.kw ? d * R.hand : d; let zero = d <= 0, wired = false;
     if (A.sweepup && t.proj && !f.pile && !f.dead && this.room(f)) { this.pileAdd([f], {src}); this.fire('sweepup'); zero = true; }
     if (A.livewire && t.shock && !o.kw && !was.burn) { wired = true; zero = true; this.fire('livewire'); }
-    const soft = A.unsteady && t.cleave && o.kw !== 'tremor', shaken = soft && !o.kw && this.shaking(o.at); if (soft) d *= .5;
+    const soft = A.unsteady && t.cleave && o.kw !== 'tremor', shaken = soft && !o.kw && this.shaking(o.at); if (soft) d *= .75; if (A.standback && t.cleave) d *= 1.2;
     if (A.badbones && t.phys) d *= 2 / 3;
     if (t.phys && f.armor) { if (!o.pierce) d *= R.armor; if (A.canopener && ++f.opened >= 3) this.openCan(f, src); }
     if (o.airMul && was.up) d *= o.airMul; if (!o.kw && src) d *= this.knackTag(t);
@@ -81,7 +81,7 @@ export function installCombat(W) {
       if (wired) this.addCharge(f, 2, leave, by);
       if (shaken) { this.fire('unsteady'); this.addTremor(f, leave, {src}); }
       if (A.badbones && t.phys) { this.fire('badbones'); this.addCrack(f, 1, leave, by); }
-      if (A.ringingears && t.shock) { f.deafT = Math.max(f.deafT, f.boss ? .5 : 1); f.sprint = 0; }
+      if (A.ringingears && t.shock) { f.deafT = Math.max(f.deafT, f.boss ? .5 : 1); f.sprint = 0; f.dazeT = this.t + 3; }
       if (o.cracks) this.addCrack(f, o.cracks, full, by);
       if (o.charges) this.addCharge(f, o.charges, full, by);
       if (o.tremors) this.addTremor(f, full, {src, mul: o.tremors === true ? 1 : o.tremors});
@@ -97,7 +97,7 @@ export function installCombat(W) {
   // Unsteady: every few seconds his Cleave attacks leave Tremors for a moment, so all slabs of one Upheaval count. Decided once for each attack
   P.shaking = function (at) { if (at.shaking === undefined) { if (!(this.shakeT > this.t - R.unsteadyGap)) this.shakeT = this.t; at.shaking = this.t - this.shakeT < R.unsteadyFor; } return at.shaking; };
   P.openCan = function (f, src) { f.armor = false; this.fire('canopener'); const x = f.x, y = f.y; if (this.view) this.fx.push({k: 'shatter', x, y, r: 100}); this.later(.03, () => this.blow(() => this.near(x, y, 100 * this.mul.area).filter(q => q !== f), this.pow * 1.5, {src, t: this.tag('phys', 'cleave')})); };
-  P.flingBody = function (f, d, src) { const q = this.nearestFrom(f, 340, g => g !== f); if (!q) return; this.fire('outofmyway'); this.shoot({x: f.x, y: f.y, ang: Math.atan2(q.y - f.y, q.x - f.x), speed: 460, life: .8, r: 17, pierce: 1, src, kind: 'body', col: 'pile', art: f.art, size: f.size * f.T.scale, dmg: d * .8, t: this.tag('proj', 'phys')}); };
+  P.flingBody = function (f, d, src) { const q = this.nearestFrom(f, 340, g => g !== f); if (!q) return; this.fire('outofmyway'); this.shoot({x: f.x, y: f.y, ang: Math.atan2(q.y - f.y, q.x - f.x), speed: 460, life: .8, r: 22, pierce: 5, src, kind: 'body', col: 'pile', art: f.art, size: f.size * f.T.scale, dmg: Math.max(d * 2.5, this.pow * 3), t: this.tag('proj', 'phys')}); };
   P.nearestFrom = function (c, r, ok) { let b = null, bd = 1e12; for (const q of this.near(c.x, c.y, r)) { if (q.dead || ok && !ok(q)) continue; const d = d2(q, c); if (d < bd) { bd = d; b = q; } } return b; };
 
   P.farthestSeen = function (c, ok) { let b = null, bd = 0; for (const q of this.near(c.x, c.y, 900)) { if (q.dead || !ok(q) || !this.inView(q)) continue; const d = d2(q, c); if (d > bd) { bd = d; b = q; } } return b; };
@@ -127,7 +127,7 @@ export function installCombat(W) {
   // ── Crack
   P.crackAt = function (f) { return this.aug.stonebreaker ? 10 : Math.max(2, R.crackMax - (this.aug.sorespot && f ? f.sore : 0)); };
   P.addCrack = function (f, n, dmg, o = {}) {
-    if (f.dead || !(n > 0)) return; const A = this.aug, at = A.stonebreaker ? 1e9 : this.crackAt(f), hold = o.ready || f.shatT > this.t;
+    if (f.dead || !(n > 0)) return; const A = this.aug, at = A.stonebreaker ? f.boss ? R.stoneBoss : 1e9 : this.crackAt(f), hold = o.ready || f.shatT > this.t;
     const more = n * dmg * R.crackShare; f.crackDmg = o.ready ? Math.max(f.crackDmg, more) : f.crackDmg + more; /* what a chain leaves does not add up, or it would feed itself */ f.crack = Math.min(hold ? Math.max(f.crack, at - 1) : at, f.crack + n); f.crackSrc = o.src || f.crackSrc; this.made.crack += n;
     if (this.view) this.fx.push({k: 'crack', x: f.x, y: f.y, r: f.r, n: f.crack});
     if (A.packedtight && f.pile && !o.mirror && !o.at?.tight) { if (o.at) o.at.tight = true; this.fire('packedtight'); for (const q of f.pile.m.slice()) if (q !== f) this.addCrack(q, n, dmg, {...o, mirror: true}); }
@@ -142,11 +142,11 @@ export function installCombat(W) {
     if (A.shakenloose && shaking) { f.loose = true; this.fire('shakenloose'); }          // so the Quake knows, even if the Shatter kills it first
     if (A.cascade) this.fire('cascade');
     const thin = Math.min(1, R.packed / Math.max(1, this.near(x, y, r).length));
-    this.blow(() => this.near(x, y, r), q => q === f ? dmg : dmg * R.shatterSplash * thin, {src, kw: 'crack', t: this.M.shatter, pierce: true, on: q => { if (A.cascade && q !== f) this.addCrack(q, 2, dmg * R.hand, {src, ready: true}); }});
-    if (A.seeingstars && !f.dead) { this.fire('seeingstars'); f.stunT = Math.max(f.stunT, f.boss ? .5 : 1); }
-    if (A.livewound && burning) { this.fire('livewound'); this.later(.05, () => this.overload(f, {died: f.dead})); }
-    if (A.shakenloose && shaking && !f.dead) this.quake(f);
-    if (A.looseteeth) { this.fire('looseteeth'); this.shards(x, y, 3, dmg * .3, src, f); }
+    this.blow(() => this.near(x, y, r), q => q === f ? dmg : dmg * R.shatterSplash * thin, {src, kw: 'crack', t: this.M.shatter, pierce: true, on: q => { if (A.cascade && q !== f) this.addCrack(q, 4, dmg * R.hand * 1.5, {src, ready: true}); }});
+    if (A.seeingstars && !f.dead) { this.fire('seeingstars'); f.stunT = Math.max(f.stunT, f.boss ? .5 : 1); } if (A.seeingstars) for (const q of this.near(x, y, r).slice()) { q.starT = this.t + 3; q.stunT = Math.max(q.stunT, q.boss ? .5 : 1); }
+    if (A.livewound && burning) { this.fire('livewound'); this.later(.05, () => this.overload(f, {died: f.dead, mul: 2})); }
+    if (A.shakenloose && shaking && !f.dead) this.quake(f, {mul: 3});
+    if (A.looseteeth) { this.fire('looseteeth'); this.shards(x, y, 5, dmg * .5, src, f); }
     if (A.allfalldown && tough && !(this.fallT > this.t)) { this.fallT = this.t + 3; this.fire('allfalldown'); let i = 0; for (const q of this.foes) if (q !== f && !q.dead && q.crack && this.inView(q)) this.later((i++ % 14) * .025, () => this.shatter(q)); }
     for (const fn of this.shatterHooks) fn(f, src);
     return true;
@@ -156,7 +156,7 @@ export function installCombat(W) {
   P.chargeCap = function () { return this.aug.meltdown ? R.meltMax : this.has('whiteheat') ? 20 : R.chargeMax; };
   P.chargeTime = function () { return R.chargeTime + (this.has('whiteheat') ? 2 : 0); };
   P.addCharge = function (f, n, dmg, o = {}) {
-    if (f.dead || n <= 0) return; const A = this.aug, hold = A.whitehot && (o.ready || f.overT > this.t);
+    if (f.dead || n <= 0) return; const A = this.aug; if (A.meltdown && !o.ready && !o.mirror) n *= 1.5; const hold = A.whitehot && (o.ready || f.overT > this.t);
     const per = o.perStack ?? Math.max(.6, dmg * R.chargeShare), total = f.charge + n, keep = Math.min(hold ? Math.max(f.charge, R.chargeMax - 1) : this.chargeCap(), total);
     f.burn = o.ready ? Math.max(f.burn, n * per) : Math.max(f.burn, (f.burn + n * per) / total * keep); f.charge = keep; f.chargeT = this.chargeTime(); f.burnSrc = o.src || f.burnSrc; f.burnt = true; if (!(f.chargeK > 0)) f.chargeK = R.chargeTick;
     this.made.charge += n;
@@ -179,7 +179,7 @@ export function installCombat(W) {
   P.launch = function (f, o = {}) {
     if (f.dead || f.held || f.fly || f.jump) return false; const A = this.aug, heavy = f.armor || f.boss, dmg = (o.dmg || 0) * R.crashShare * (o.hard || 1), up = f.air > 0;
     if (!up && f.groundT > this.t) return false; this.made.launch++;
-    if (A.heave && f.pile && !o.mirror) { this.fire('heave'); for (const q of f.pile.m.slice()) if (q !== f) this.launch(q, {...o, mirror: true}); }
+    if (A.heave && f.pile && !o.mirror) { this.fire('heave'); for (const q of f.pile.m.slice()) if (q !== f) this.launch(q, {...o, hard: (o.hard || 1) * 2, mirror: true}); }
     if (A.everybodyup && !o.free && (this.tossed = (this.tossed || 0) + 1) % 20 === 0) { this.fire('everybodyup'); for (const q of this.foes) if (q !== f && !q.dead && this.inView(q)) this.launch(q, {src: o.src, dmg: o.dmg, throw: 0, time: .9, free: true, mirror: true}); }
     f.balled = false; f.crashSrc = o.src || f.crashSrc; f.crashWide = Math.max(up ? f.crashWide : 1, o.wide || 1); f.tame = !!o.tame; f.free = !!o.free;
     if (heavy && !A.heavyweight) { f.crashDmg = dmg * R.crashHeavy; f.stunT = Math.max(f.stunT, f.boss ? .12 : .4); this.crash(f); return true; }          // too heavy to lift: it Crashes where it stands
@@ -198,14 +198,14 @@ export function installCombat(W) {
     const d = dist(to.x - f.x, to.y - f.y) || 1; f.fly = {n}; f.air = f.airT = Math.max(.12, d / R.lineSpeed); f.kx = (to.x - f.x) / f.airT; f.ky = (to.y - f.y) / f.airT; return true;
   };
   P.crash = function (f, mul = 1) {
-    const A = this.aug, x = f.x, y = f.y, src = f.crashSrc, fly = f.fly, burning = f.charge > 0, shaking = f.tremorT > 0; f.air = 0; f.z = 0; f.kx = f.ky = 0; f.bowl = 0; f.rain = false; f.fly = null; f.groundT = this.t + R.again; this.paid.launch++;
-    const free = f.free, dmg = ((f.crashDmg || 0) + R.crashFlat * this.mul.dmg) * mul * (1 + R.juggle * f.juggle) * (A.heavyweight && (f.boss || f.plated) ? 2 : 1), r = R.crashR * (f.crashWide || 1) * this.mul.area; f.juggle = 0;
+    const A = this.aug, x = f.x, y = f.y, src = f.crashSrc, rain = f.rain && A.raincheck ? 2 : 1, fly = f.fly, burning = f.charge > 0, shaking = f.tremorT > 0; f.air = 0; f.z = 0; f.kx = f.ky = 0; f.bowl = 0; f.rain = false; f.fly = null; f.groundT = this.t + R.again; this.paid.launch++;
+    const free = f.free, dmg = ((f.crashDmg || 0) + R.crashFlat * this.mul.dmg) * mul * rain * (1 + R.juggle * f.juggle) * (A.heavyweight && (f.boss || f.plated) ? 2 : 1), r = R.crashR * (f.crashWide || 1) * this.mul.area; f.juggle = 0;
     if (this.view) this.fx.push({k: 'crash', x, y, r});
     const thin = Math.min(1, R.packed / Math.max(1, this.near(x, y, r).length)), tame = f.tame;
     if (fly && A.sweepup) { const q = this.nearestFrom(f, r, q => q !== f && !q.pile && this.room(q)); if (q) { this.fire('sweepup'); this.pileAdd([q], {src}); } }          // the foe it flew into is swept up
     this.blow(() => { const l = this.near(x, y, r).filter(q => q === f || !(q.air > 0)); return l; }, q => q === f ? dmg : dmg * R.crashSplash * thin, {src, kw: 'launch', t: this.M.crash, on: q => { if (A.carom && !tame && q !== f && !q.dead && this.launch(q, {src, dmg: dmg * .45, time: .42, ang: Math.atan2(q.y - y, q.x - x), throw: 55, tame: true, mirror: true, free})) this.fire('carom'); }});
     for (const fn of this.crashHooks) fn(x, y, f);
-    if (A.comet && burning && this.overload(f, {died: f.dead})) this.fire('comet');
+    if (A.comet && burning && this.overload(f, {died: f.dead, mul: 1.5})) this.fire('comet');
     // a foe too heavy to lift Crashes from the blow that threw it: a Tremor that same blow left waits for the next Crash, so it has something to store
     if (A.hardlanding && shaking && f.tremorAt !== this.t && this.quake(f, {died: f.dead, landed: true})) this.fire('hardlanding');
     if (!fly) return; const q = A.ricochet && !fly.n && this.nearestFrom(f, 340, q => q !== f && d2(q, f) > r * r);
@@ -215,7 +215,7 @@ export function installCombat(W) {
 
   // ── Tremor
   P.addTremor = function (f, dmg, o = {}) {
-    if (f.dead) return; if (f.tremorT > 0) { if (!this.aug.onetoomany || !this.quake(f) || f.dead) return; this.fire('onetoomany'); }
+    if (f.dead) return; if (f.tremorT > 0) { if (!this.aug.onetoomany || !this.quake(f, {mul: 2}) || f.dead) return; this.fire('onetoomany'); }
     f.tremorT = R.tremorTime * (.9 + .2 * this.rnd()); f.tremor = dmg * R.tremorSeed * (o.mul || 1); f.tremorSrc = o.src || f.tremorSrc; f.tremorAt = this.t; f.loose = false; this.made.tremor++;
   };
   P.quake = function (f, o = {}) {
@@ -223,7 +223,7 @@ export function installCombat(W) {
     const A = this.aug, x = f.x, y = f.y, z = f.z, src = f.tremorSrc, r = R.quakeR * this.mul.area, loose = f.loose, loud = f.loudT > this.t ? f.loud : 1, far = A.walkaway && dist(x - this.p.x, y - this.p.y) > R.farAway;
     const dmg = f.tremor * (o.mul || 1) * loud * (far ? 2 : 1); f.tremorT = 0; f.tremor = 0; f.loose = false; f.loudT = 0; f.quakeT = this.t + R.again; if (far) this.fire('walkaway');
     const go = (k, rep) => { const thin = Math.min(1, R.packedQuake / Math.max(1, this.near(x, y, r).length)); this.paid.tremor++; if (this.view) this.fx.push({k: 'quake', x, y: y - z * .5, r, kw: 'tremor', echo: rep});
-      this.blow(() => this.near(x, y, r), q => k * dmg * (q === f ? R.quakeSelf * (o.landed ? R.landed : 1) : thin), {src, kw: 'tremor', t: this.M.quake, rep, on: (q, was) => { if (q === f || q.dead) return; if (loose) this.addCrack(q, 1, dmg * k * R.hand, {src, ready: true}); if (A.domino && was.tremor) this.later(.08, () => { if (!q.dead && this.quake(q)) this.fire('domino'); }); }}); };
+      this.blow(() => this.near(x, y, r), q => k * dmg * (q === f ? R.quakeSelf * (o.landed ? R.landed : 1) : thin), {src, kw: 'tremor', t: this.M.quake, rep, on: (q, was) => { if (q === f || q.dead) return; if (loose) this.addCrack(q, 1, dmg * k * R.hand, {src, ready: true}); if (A.domino && was.tremor) this.later(.08, () => { if (!q.dead && this.quake(q, {mul: 2.5})) this.fire('domino'); }); }}); };
     go(1, false); if (A.rumble) this.later(.4, () => { this.fire('rumble'); go(.5, true); });
     if (A.shakyground) { this.fire('shakyground'); const near = this.zones.find(z => z.kind === 'shaky' && (z.x - x) ** 2 + (z.y - y) ** 2 < r * r * .5), d = dmg * .1 + this.pow * .12; if (near) { near.t = 0; near.d = Math.max(near.d, d); } else if (this.zones.length < 90) this.zone({x, y, r, d, life: 4, every: .5, kind: 'shaky', tick: z => { for (const q of this.near(z.x, z.y, z.r).slice()) if (!(q.air > 0)) this.hit(q, z.d, {src, kw: 'tremor'}); }}); }
     for (const fn of this.quakeHooks) fn(x, y, f);
@@ -241,7 +241,7 @@ export function installCombat(W) {
       f.pile = c; c.m.push(f); n++; this.made.pile++; if (o.src) c.src = o.src;
       if (f.boss) c.boss = f; else if (c.m.length > 1 && !(f.air > 0)) this.drag(f, c.x, c.y, .35, 24 + c.m.length * 2);
     }
-    if (n) { this.piles = [this.heap]; if (A.squeezein && !(this.squeezeT > this.t)) { this.squeezeT = this.t + 1; this.fire('squeezein'); for (const q of this.heap.m.slice()) this.hit(q, this.pow * .8, {src: this.heap?.src, kw: 'pile'}); } }
+    if (n) { this.piles = [this.heap]; if (A.squeezein && !(this.squeezeT > this.t)) { this.squeezeT = this.t + 1; this.fire('squeezein'); for (const q of this.heap.m.slice()) this.hit(q, this.pow * 4, {src: this.heap?.src, kw: 'pile'}); } }
     return n;
   };
   P.unpile = function (f) { const c = f.pile; if (!c) return; f.pile = null; f.balled = false; c.m.splice(c.m.indexOf(f), 1); if (c.boss === f) c.boss = c.m.find(q => q.boss) || null; if (!c.m.length && this.heap === c) { this.heap = null; this.piles = []; this.ball = null; } };
@@ -269,12 +269,12 @@ export function installCombat(W) {
     if (this.force >= R.forceMax && near && !this.aug.holditin && !(this.burstT > this.t) && !(p.air > 0)) this.burst();
   };
   P.burst = function () {
-    const A = this.aug, p = this.p, wide = A.seeingred ? Math.min(R.redMax, 1 + .15 * (this.red || 0)) : 1; this.force = 0; this.burstT = this.t + R.burstGap; this.paid.force++; this.red = (this.red || 0) + 1; if (A.seeingred && wide > 1) this.fire('seeingred');
+    const A = this.aug, p = this.p, wide = A.seeingred ? Math.min(R.redMax, 1 + .5 * (this.red || 0)) : 1; this.force = 0; this.burstT = this.t + R.burstGap; this.paid.force++; this.red = (this.red || 0) + 1; if (A.seeingred && wide > 1) this.fire('seeingred');
     if (A.secondwind) { this.fire('secondwind'); this.heal((this.lost || 0) / 2); } this.lost = 0;
     const lift = A.deadlift && this.heap, wait = lift || this.critical?.() ? .26 : 0; if (lift) { this.fire('deadlift'); this.rushT = this.t + .24; for (const f of this.heap.m.slice()) this.drag(f, p.x, p.y, .24, 50); } for (const fn of this.windHooks) fn();
     this.later(wait, () => { const r = R.burstR * this.mul.area * wide; let hit = 0; if (this.view) this.fx.push({k: 'burst', x: p.x, y: p.y}); this.boom('slam', p.x, p.y, r, {burst: true}); this.strikeLamps(p.x, p.y, r);
-      const n = this.blow(() => this.near(p.x, p.y, r), this.pow * R.burstDmg, {src: null, kw: 'force', t: this.M.burst, big: true, on: (f, was) => { hit++; if (A.stressfracture && was.crack && this.shatter(f, {died: f.dead})) this.fire('stressfracture'); if (A.rollingthunder && was.tremor && (f.dead || this.quake(f))) this.fire('rollingthunder'); }});
-      if (A.shorttemper && n >= 8) { this.fire('shorttemper'); this.force = Math.max(this.force, R.forceMax / 2); } for (const fn of this.burstHooks) fn(); });
+      const n = this.blow(() => this.near(p.x, p.y, r), this.pow * R.burstDmg * wide * (A.shorttemper ? 1.5 : 1), {src: null, kw: 'force', t: this.M.burst, big: true, on: (f, was) => { hit++; if (A.stressfracture && was.crack && this.shatter(f, {died: f.dead})) this.fire('stressfracture'); if (A.rollingthunder && was.tremor && this.quake(f, {mul: 3, died: f.dead})) this.fire('rollingthunder'); }});
+      if (A.shorttemper && n >= 5) { this.fire('shorttemper'); this.force = Math.max(this.force, R.forceMax * .75); } for (const fn of this.burstHooks) fn(); });
   };
   P.addGuard = function (n = 1) { const max = this.guardMax(); this.p.guards = Math.min(max, this.p.guards + n); };
   P.guardMax = function () { return this.night ? 4 : R.guardMax; };
