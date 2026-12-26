@@ -41,7 +41,7 @@ export function installCombat(W) {
     f.hp -= dmg; f.flash = .09;
     const key = o.kw || o.src || 'other';
     this.dealt[key] = (this.dealt[key] || 0) + real;
-    if (o.src) this.bySrc[o.src] = (this.bySrc[o.src] || 0) + real;
+    const by = this.cur?.by && o.src === this.cur.id ? this.cur.by : o.src; if (by) this.bySrc[by] = (this.bySrc[by] || 0) + real;          // by: Muscle Memory's repeats are its own
     if (f.tremorT > 0 && o.kw !== 'tremor' && !(this.aug.slowboil && o.kw === 'charge')) f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare) * (this.ways ? this.stored(f, o) : 1);
     if (this.night) this.nightOut(f, real, o); else if (this.ways) this.brawlOut(f, real, o);
     if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big});

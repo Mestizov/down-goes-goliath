@@ -43,6 +43,6 @@ export function startLog(w, clock = () => 0) {
 
   log.report = live => { if (!live) close(true);          // live: the run goes on, so nothing is closed
     const {report, ...rest} = log; return {hero: w.hero, seed: w.seed, hard: w.hard, end: w.over?.won ? 'won' : w.over?.quit ? 'quit' : w.over ? 'lost to ' + w.over.by : 'still going', t: Math.round(w.t), level: w.level, kills: w.kills, damage: Math.round(w.raw),
-    abilities: w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + Math.round(a.ultAt) : '')), augments: w.augs, stats: w.body, ...(w.H.attrs ? {powers: Object.fromEntries(Object.entries(w.have).map(([k, v]) => [k, Math.round(v)]))} : {}), knacks: w.tiers, byAbility: Object.fromEntries(Object.entries(w.bySrc).map(([k, v]) => [k, Math.round(v)])), byKind: Object.fromEntries(Object.entries(w.dealt).map(([k, v]) => [k, Math.round(v)])), wentOff: w.fired, ...rest}; };
+    abilities: w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + Math.round(a.ultAt) : '')), augments: w.augs, ...(Object.keys(w.tied).length ? {tied: w.tied} : {}), stats: w.body, ...(w.H.attrs ? {powers: Object.fromEntries(Object.entries(w.have).map(([k, v]) => [k, Math.round(v)]))} : {}), knacks: w.tiers, byAbility: Object.fromEntries(Object.entries(w.bySrc).map(([k, v]) => [k, Math.round(v)])), byKind: Object.fromEntries(Object.entries(w.dealt).map(([k, v]) => [k, Math.round(v)])), wentOff: w.fired, ...rest}; };
   return log;
 }
