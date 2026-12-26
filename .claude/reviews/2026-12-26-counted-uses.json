@@ -3,7 +3,7 @@
   "team": "combat",
   "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
   "base": "a60862d",
-  "head": "bf35516",
+  "head": "17cf6d0",
   "rounds": [
     {
       "at": "2026-12-26T23:26:00Z",
@@ -21,6 +21,28 @@
       },
       "monitor": {
         "agent": "a235455464cd43ae5",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-26T23:39:00Z",
+      "reviewer": {
+        "agent": "acd15d915ff2bd2cf",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 7,
+        "not_checked": [
+          "real phone",
+          "With your build on a phone",
+          "One Fist's other listed abilities",
+          "live highest-power lines",
+          "texts outside the diff"
+        ]
+      },
+      "monitor": {
+        "agent": "a846462bd72d17aa3",
         "model": "claude-opus-5-5",
         "verdict": "SOUND",
         "cut_corners": []
