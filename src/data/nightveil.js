@@ -202,53 +202,53 @@ export const ABILITIES = [
     a: {id: 'takeitwithyou', name: 'Take It With You', text: '*When the foe dies, half the bonus goes on to the next foe.*'},
     b: {id: 'learnedthepattern', name: 'Learned the Pattern', text: 'While the bonus is at its highest, *that foe deals half damage to you*.'}}),
   A('tradingplaces', 'Trading Places', 'shadow', 'cover', 'you and your Shadow', {scale: {shadow: .7, slash: .4}, first: true, makes: ['shadow', 'slash'],
-    text: '*When 5 or more foes are close, you swap places with your farthest Shadow.* Both of you Slash every foe around you as you arrive. With no Shadow, you leave one and step to the emptiest spot near you.',
-    base: {cd: 7, dmg: 44, r: 112},
+    text: '*When 5 foes or a boss are close, you swap places with your farthest Shadow.* Both of you Slash every foe around you as you arrive. With no Shadow, you leave one and step to the emptiest spot near you.',
+    base: {cd: 7, dmg: 58, r: 112},
     r2: ['+40% damage, 20% wider', {dmg: 1.4, r: 1.2}], r4: ['Twice the damage', {dmg: 2}], r5: ['Ready again 2 seconds sooner', {cd: '-2'}],
     a: {id: 'badtrade', name: 'Bad Trade', text: '*Foes around the place you left are stunned* for 1.2 seconds, bosses for 0.3 seconds.'},
     b: {id: 'neitherherenorthere', name: 'Neither Here nor There', scale: {shadow: .5, best: .6}, text: '*Foes near the place you left go for the Shadow there* for 2 seconds. Doesn\'t work on bosses. It also grows from your highest power.'}}),
   A('alltogether', 'All Together Now', 'shadow', 'blade', 'the highest-HP foe', {scale: {shadow: 1}, first: true, makes: ['shadow'],
     text: '*All your Shadows jump to the highest-HP foe near you* and attack it one after another for {dmg} damage each. They stay there. If you have no Shadow, one appears.', also: {slash: 'These attacks count as Slashes.'},
-    base: {cd: 4.5, dmg: 110, hits: 1, range: 400},
+    base: {cd: 4.5, dmg: 140, hits: 1, range: 400},
     r2: ['+40% damage', {dmg: 1.4}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Each Shadow attacks twice*', {hits: '+1'}],
     a: {id: 'taketurns', name: 'Take Turns', text: 'If the foe dies before all of them have attacked, *the rest jump to the next one*.'},
     b: {id: 'nowheretogo', name: 'Nowhere to Go', text: '*The foe is slowed by 15% for each Shadow that attacks it*, up to 60%, for 2 seconds. Bosses are slowed by half as much.'}}),
   A('redstring', 'Red String', 'mark', 'trap', 'between two foes', {scale: {mark: 1}, first: true, makes: ['mark'],
-    text: '*Stretches a string between the {n} foes that are furthest apart* near you, for {life} seconds. Every half second, each foe it touches takes {dmg} damage and is Marked. The string moves with the foes.',
-    base: {cd: 5, dmg: 17, n: 2, life: 3, w: 18, range: 330},
+    text: '*Stretches a string between the {n} foes that are furthest apart* near you, for {life} seconds. Every half second, each foe it touches takes {dmg} damage and is Marked. The string moves with the foes. If only one foe is near, you hold the other end.',
+    base: {cd: 5, dmg: 25, n: 2, life: 3, w: 18, range: 330},
     r2: ['Connects 3 foes', {n: '+1'}], r4: ['Twice the damage, 1 second longer', {dmg: 2, life: '+1'}], r5: ['Connects 5 foes', {n: '+2'}],
     a: {id: 'pullittight', name: 'Pull It Tight', text: '*When the time is up, every foe on the string is pulled toward its middle.* Doesn\'t work on bosses.'},
     b: {id: 'itallconnects', name: 'It All Connects', text: '*The foes the string connects share their Marks:* 30% of the damage stored in one is also stored in the others.'}}),
   A('pinned', 'Pinned to the Wall', 'mark', 'blade', 'the highest-HP foe', {scale: {mark: .7, knife: .5}, first: true, makes: ['mark'],
     text: '*Pins the highest-HP foe near you in place for {life} seconds* and Marks it. While it is pinned, its Mark stores twice as much. Bosses are only pinned for 0.3 seconds, but their Mark stores twice as much for the full time.',
-    base: {cd: 3.2, dmg: 118, n: 1, life: 1.5, range: 400},
+    base: {cd: 3, dmg: 165, n: 1, life: 1.5, range: 400},
     r2: ['0.5 seconds longer, +30% damage', {life: '+.5', dmg: 1.3}], r4: ['Twice the damage, 0.5 seconds longer', {dmg: 2, life: '+.5'}], r5: ['Also pins the foe with the next highest HP', {n: '+1'}],
     a: {id: 'anexample', name: 'An Example', text: '*Other foes near it are 40% slower* while it is pinned. Bosses are 15% slower.'},
     b: {id: 'twoforone', name: 'Two for One', text: '*The blade goes through the foe and also pins the one behind it.*'}}),
   A('badfeeling', 'Bad Feeling', 'mark', 'cover', 'foes that stay near you', {scale: {mark: 1}, vs: 'Garlic', first: true, makes: ['mark'],
     text: '*Marks every foe that has been near you for {wait} seconds.* Each Mark starts with {dmg} stored damage. Foes near you are 20% slower, bosses 10%.', unit: 'stored in each Mark',
-    base: {cd: 1, dmg: 19, r: 128, wait: 1},
+    base: {cd: 1, dmg: 32, r: 128, wait: 1},
     r2: ['20% wider, +30% damage', {r: 1.2, dmg: 1.3}], r4: ['Twice the damage, 15% wider', {dmg: 2, r: 1.15}], r5: ['*Marks them after half a second* instead of 1', {wait: .5}],
     a: {id: 'getout', name: 'Get Out', text: '*Foes Marked this way deal 30% less damage to you.*'},
     b: {id: 'itfollowsthem', name: 'It Follows Them', text: '*When a foe Marked this way dies, its Mark jumps to the nearest foe without one.* It keeps half its stored damage.'}}),
   A('wireddoor', 'Wired Door', 'detonate', 'trap', 'where you stand', {scale: {mark: 1}, vs: 'Mine', makes: ['detonate'], uses: ['mark'], needs: ['mark'],
-    text: 'Leaves a wire where you stand. *When 3 foes are close to it, it goes off:* it deals {dmg} damage around it and Detonates every Mark there. A wire waits for 12 seconds. You can have {n} at a time.',
-    base: {cd: 3.5, dmg: 42, r: 96, n: 2, stay: 12},
+    text: 'Leaves a wire where you stand. *When 3 foes or a boss are close to it, it goes off:* it deals {dmg} damage around it and Detonates every Mark there. A wire waits for 12 seconds. You can have {n} at a time.',
+    base: {cd: 3.5, dmg: 72, r: 96, n: 2, stay: 12},
     r2: ['20% wider, +40% damage', {r: 1.2, dmg: 1.4}], r4: ['+1 wire, twice the damage', {n: '+1', dmg: 2}], r5: ['+2 wires, and they wait until something trips them', {n: '+2', stay: '+999'}],
     a: {id: 'onesetsoffthenext', name: 'One Sets Off the Next', text: '*When a wire goes off, the nearest other wire goes off too*, a third of a second later.'},
     b: {id: 'heldatthedoor', name: 'Held at the Door', text: '*A tripped wire first stuns every foe around it for 1.5 seconds*, bosses for 0.3 seconds, and goes off 1 second later.'}}),
   A('chainletter', 'Chain Letter', 'detonate', 'blade', 'from Mark to Mark', {scale: {mark: .5}, makes: ['detonate'], uses: ['mark'], needs: ['mark'],
-    text: '*Detonates the nearest Mark, then the Mark nearest to that one, and so on*, up to {n} Marks. Each Detonation deals 10% more damage than the last. If fewer than 3 foes near you are Marked, it Marks the 3 nearest first.', unit: 'stored in each Mark',
-    base: {cd: 3.5, dmg: 12, n: 4, more: .1, boost: 1, range: 360},
+    text: '*Detonates the nearest Mark, then the Mark nearest to that one, and so on*, up to {n} Marks. Each Detonation deals 10% more damage than the last. If no Mark is left, the rest hit the last foe again for half the damage, up to 8 times. If fewer than 3 foes near you are Marked, it Marks the 3 nearest first.', unit: 'stored in each Mark',
+    base: {cd: 3.2, dmg: 24, n: 4, more: .1, boost: 1.25, range: 360},
     r2: ['+2 Marks', {n: '+2'}], r4: ['+3 Marks, and each one deals 15% more than the last', {n: '+3', more: 1.5}], r5: ['*Starts with the most stored damage near you*, and hits 20% harder', {boost: 1.2}],
     a: {id: 'returnaddress', name: 'Return Address', text: 'If there are still Marks near you when it ends, *it goes on through as many again*, at half strength.'},
     b: {id: 'passiton', name: 'Pass It On', text: 'If there is no Mark left near you when it ends, *it Marks the 5 foes nearest to the last one*. Each Mark starts with {dmg} stored damage.'}}),
-  A('trapdoor', 'Trapdoor', 'veil', 'trap', 'the nearest foes', {scale: {veil: 1}, uses: ['veil'], needs: ['veil'],
-    text: '*The {n} foes nearest to you fall into the dark for 2 seconds*, where nothing can reach them. They come back where you last vanished, take {dmg} damage and are stunned for 1 second. Your next hit on each of them is an Ambush. Bosses don\'t fall.',
+  A('trapdoor', 'Trapdoor', 'veil', 'trap', 'the nearest foes', {scale: {veil: 1}, first: true, makes: ['veil'],
+    text: '*You vanish for 1 second, and the {n} foes nearest to you fall into the dark for 2 seconds*, where nothing can reach them. They come back where you vanished, take {dmg} damage and are stunned for 1 second. Your next hit on each of them is an Ambush. Bosses don\'t fall.',
     base: {cd: 7, dmg: 36, n: 4, r: 210},
     r2: ['+2 foes, +30% damage', {n: '+2', dmg: 1.3}], r4: ['+3 foes, twice the damage', {n: '+3', dmg: 2}], r5: ['Ready again 2 seconds sooner', {cd: '-2'}],
     a: {id: 'longwaydown', name: 'Long Way Down', text: '*Foes below 30% HP when they land don\'t come back.*'},
-    b: {id: 'downwiththem', name: 'Down With Them', text: '*You vanish too*, for 1 second.'}}),
+    b: {id: 'downwiththem', name: 'Down With Them', text: '*You stay Veiled until they are back.*'}}),
 ];
 
 // The manifesto's fifteen boons, all of them, under their own names, and the rest made on 25 and 26 December 2026, so that a build is a choice.
@@ -261,6 +261,7 @@ const link = (id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'l
 const deep = (id, name, key, text, o) => ({id, name, who: 'nightveil', kind: 'deep', keys: [key], text, ...o});
 const kind = (id, name, types, text, o) => ({id, name, who: 'nightveil', kind: 'type', keys: [], types, text, ...o});
 const turn = (id, name, from, to, text) => ({id, name, who: 'nightveil', kind: 'turn', keys: [from, to], text, turn: {from, to, share: N.half}, sure: true});
+const tie = (id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'tie', tie: true, keys, text, ...o});
 const only = (own, role, id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'own', own, role, keys, text, ...o});          // one ability as the build. role: more (it comes back more often), sets (it sets something else off), by (something else sets it off)
 const change = (id, name, keys, text, cost, o) => ({id, name, who: 'nightveil', kind: 'change', keys, text, cost, ...o});
 export const FIGHT = {onlyone: 'legion', legion: 'onlyone', countdown: 'openaccount', openaccount: 'countdown', onebigknife: 'deadstop', deadstop: 'onebigknife', onename: 'secondopinion', secondopinion: 'onename'};          // they undo each other: with one, the other is never offered
@@ -351,7 +352,7 @@ export const AUGMENTS = [
   deep('redcarpet', 'Red Carpet', 'slash', 'Each foe a Slash kills makes your Slashes reach 1% further, up to 40%. *You lose all of it when a foe hits you.*'),
   deep('longershadows', 'Longer Shadows', 'shadow', 'Your Shadows deal 12% more damage and reach 5% further for every second they have been there, up to 8 seconds.', {sure: true}),
   deep('secondopinion', 'Second Opinion', 'mark', '*The highest-HP foe on screen gets two Marks at a time instead of one.* Both store the damage it takes.', {sure: true}),
-  deep('smallprint', 'Small Print', 'detonate', '*Your Detonations also take 4% of the max HP* of the Marked foe. Bosses lose 0.2%.'),
+  deep('smallprint', 'Small Print', 'detonate', '*Your Detonations also take 4% of the max HP* of the Marked foe. Bosses lose 0.2%, at most once a second.'),
   deep('slowexhale', 'Slow Exhale', 'veil', '*Your Veils run out half as fast while you stand still.*', {sure: true}),
   deep('quietwork', 'Quiet Work', 'veil', '*Each foe you kill with an Ambush heals you for 1 HP*, up to 6 HP each time you vanish.'),
   // ── one ability as the build
@@ -363,7 +364,7 @@ export const AUGMENTS = [
   only('batblade', 'by', 'calledback', 'Called Back', ['knife'], '*When a keen Knife kills a foe, a second Bat-Blade flies from there to you*, for 60% damage. At most once every 1.5 seconds.'),
   only('cutthroat', 'more', 'onaroll', 'Name After Name', ['slash'], 'Each foe Cutthroat kills makes it deal 10% more damage, up to 100% more. *You lose all of it after 5 seconds without a Cutthroat kill.*'),
   only('cutthroat', 'sets', 'nobodysaw', 'Somebody Saw', ['slash', 'mark'], '*When Cutthroat kills a foe, the 5 foes nearest to the body are Marked.* Each Mark starts with a quarter of Cutthroat\'s damage.'),
-  only('cutthroat', 'by', 'finishit', 'Finish What You Started', ['slash'], '*When one of your other Slashes leaves a foe below 20% HP, Cutthroat strikes it at once*, from any distance. At most twice a second, and at most once every 3 seconds for a boss.'),
+  only('cutthroat', 'by', 'finishit', 'Finish What You Started', ['slash'], '*When one of your other Slashes leaves a foe below 20% HP, Cutthroat strikes it at once* for 60% damage, from any distance. At most twice a second, and at most once every 3 seconds for a boss.'),
   only('deathmark', 'more', 'shortlist', 'Short List', ['mark'], '*When a foe Marked by Death Mark dies, Death Mark is ready 0.4 seconds sooner.*'),
   only('deathmark', 'sets', 'runningtally', 'Running Tally', ['mark'], '*Every 25th foe that dies with a Mark from Death Mark makes Death Mark store 4% more damage for the rest of the run*, up to 100% more.'),
   only('deathmark', 'by', 'addtothelist', 'Add Them to the List', ['mark', 'veil'], '*Your Ambushes also put a Mark from Death Mark on the foe*, with all its stored damage.'),
@@ -375,12 +376,22 @@ export const AUGMENTS = [
   kind('favoritetool', 'Favorite Tool', [], '*Your highest-ranked ability is ready 25% sooner.* If two are level, it is the one you got last.', {sure: true}),
   change('doublelife', 'Double Life', ['shadow'], '*Your newest Shadow uses your Attack abilities instead of you*, from where it stands, for 60% more damage.', 'While you have no Shadow, your Attack abilities don\'t go off. Razor Knife always stays with you.'),
   change('onebigknife', 'One Big Knife', ['knife'], '*Every throw of your Knife abilities becomes one huge Knife* that pierces every foe and deals the damage of all the Knives it replaces.', 'It counts as only 1 Knife toward your next keen Knife.', {sure: true}),
-  change('onename', 'One Name', ['mark'], 'The highest-HP foe near you is always Marked. *Its Mark also stores 60% of the damage you deal to any other foe near it.* It counts as 18 Marks for your Mark power.', 'No other foe can be Marked.'),
-  change('waitforit', 'Wait for It', ['veil'], '*You are Veiled for as long as you stand still*, starting after half a second.', 'You can no longer vanish while you walk.'),
+  change('onename', 'One Name', ['mark'], 'The highest-HP foe near you is always Marked. *Its Mark also stores 60% of the damage you deal to any other foe near it.* It counts as 18 Marks for your Mark power.', 'No other foe can be Marked. Half of what your abilities would store in another Mark goes into this one.'),
+  // put on one ability you choose (ties.js), whichever you found: when it goes off, or what it sets off. {x} is its name
+  tie('oncemore', 'Once More, With Feeling', [], '*Every 3rd time you use {x}, it goes off twice.* An ability that never stops counts as used every 3 seconds.'),
+  tie('hadtoask', 'You Had to Ask', [], '*When a foe hits you, {x} goes off at once*, even if it isn\'t ready. At most once every 3 seconds.'),
+  tie('whileimhere', "While I'm Here", [], '*Every 8th foe {x} kills makes it go off again at once.*', {sort: (w, a) => !['grapple', 'blackout', 'alltogether'].includes(a.id)}),
+  tie('overthere', 'From Over There', ['shadow'], '*When you use {x}, your newest Shadow uses it too*, from where it stands, for half the damage.', {sort: (w, a) => a.def.type !== 'cover'}),
+  tie('looseends', 'Loose Ends', ['mark'], '*When {x} kills a foe, the 3 foes nearest to the body are Marked.* Each Mark starts with half its damage.', {sort: (w, a) => a.id !== 'blackout'}),
+  tie('oneforyou', 'And One for You', ['knife'], '*When you use {x}, you also throw a Knife at each of the 5 foes nearest to you.* At most once a second.'),
+  tie('whiletheylook', 'While They Look for You', ['veil'], '*{x} goes off the moment you vanish, and again when the Veil ends.* Each at most once every 2 seconds.', {sort: (w, a) => a.id !== 'fade' && a.id !== 'lastbreath'}),
+  tie('cleanup', 'Clean Up After Yourself', ['slash'], '*When {x} leaves a foe below 15% HP, a Slash kills it at once.* Doesn\'t work on bosses.'),
+  tie('onegoodtrick', 'One Good Trick', [], '*{x} is ready twice as fast.*', {cost: 'Your other abilities take a third longer to be ready.', sure: true}),
+  change('waitforit', 'Wait for It', ['veil'], '*You are Veiled for as long as you stand still*, starting after half a second.', 'Every other Veil lasts half as long.'),
 ];
 // One fixed rarity for each Boon, as relics have: 0 Common, 1 Uncommon, 2 Rare, 3 Legendary. The more it changes a run, or the more damage it added in the same
 // fights with and without it, the rarer it is. No link boon is Legendary, because an ability needs its own to be Unleashed.
-const RARE = ['followthrough honed goodarm pinpulled mirrorblades andagain markedmemory heavyconscience silentwitness chainreaction shellshock patience openingmove setup unseen footsteps bothsides underthetable sameenemy whereiwantyou bodydouble keepthereceipt longershadows slowexhale alibi', 'behindyou brandingthrow openedup pressganged crossfire fuse crowdwork openwound flinch interest massgrave hollowreckoning pyre exitstrategy allangles fromthedark cutandrun takemyplace neversawit nothingelse bloodprice halfhere obsession nothingbutnight doubleedged samehand longmemory quiethands perfectalibi nowarning samefootwork reopened whichone holdstill hairtrigger lightsgoout longshot redcarpet smallprint quietwork dooropen outtheback meethalfway babyteeth onaroll nobodysaw shortlist addtothelist comfortable badmoment twojobs', 'conjurersedge cutdeep afterimageedge countdown thelongdark standin restless manyfaces deadstop closework coldopen followthestring paranoia secondopinion twoexits calledback finishit runningtally freshstart favoritetool onebigknife waitforit', 'legion onlyone openaccount unhooded doublelife onename'];
+const RARE = ['followthrough honed goodarm pinpulled mirrorblades andagain markedmemory heavyconscience silentwitness chainreaction shellshock patience openingmove setup unseen footsteps bothsides underthetable sameenemy whereiwantyou bodydouble keepthereceipt longershadows slowexhale alibi oneforyou looseends hadtoask', 'behindyou brandingthrow openedup pressganged crossfire fuse crowdwork openwound flinch interest massgrave hollowreckoning pyre exitstrategy allangles fromthedark cutandrun takemyplace neversawit nothingelse bloodprice halfhere obsession nothingbutnight doubleedged samehand longmemory quiethands perfectalibi nowarning samefootwork reopened whichone holdstill hairtrigger lightsgoout longshot redcarpet smallprint quietwork dooropen outtheback meethalfway babyteeth onaroll nobodysaw shortlist addtothelist comfortable badmoment twojobs whileimhere cleanup overthere', 'conjurersedge cutdeep afterimageedge countdown thelongdark standin restless manyfaces deadstop closework coldopen followthestring paranoia secondopinion twoexits calledback finishit runningtally freshstart favoritetool onebigknife waitforit oncemore whiletheylook', 'legion onlyone openaccount unhooded doublelife onename onegoodtrick'];
 RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.id === id).tier = tier; });
 
 // What each ability turns into. A link boon unleashes one of them, so each form asks for a choice of its own; Razor Knife, which every run starts with, takes any link with Knife in it.
@@ -397,7 +408,7 @@ export const ULT = {
   grapple: {link: 'silentwitness', scale: {shadow: .5}, name: 'No Way Out', text: 'Fires 6 lines all around you. *Leaves 3 Shadows and pulls every foe hit to one of them.*', set: {len: 1.2, dmg: 1.2}},
   blackout: {link: 'countdown', scale: {mark: .3}, name: 'Longest Night', text: '*Goes off 3 times in a row* and Marks the 90 nearest foes in between.', set: {boost: 1.2, wait: .25}},
   hollowcloak: {link: 'hollowreckoning', scale: {shadow: .5}, name: 'Nobody Home', text: 'Blocks 2 more hits, and its AoE deals triple damage. Each block leaves a Shadow that *sets off the same AoE when it disappears*.', set: {guards: '+2', r: 1.3, dmg: 3}},
-  cutthroat: {link: 'cutandrun', scale: {veil: .5}, name: 'Every Last One', text: '*Slashes 5 foes instead of 1*, reaches 40% further, and each kill hides you: you are Veiled for 1 second.', set: {r: 1.4, dmg: 1.3}},
+  cutthroat: {link: 'cutandrun', scale: {veil: .5}, name: 'Every Last One', text: '*Slashes 5 foes instead of 1*, reaches 30% further, and a kill hides you: you are Veiled for 1 second, at most once every 3 seconds.', set: {r: 1.3}},
   fade: {link: 'takemyplace', scale: {shadow: .5}, name: 'Was Never Here', text: '*You leave 3 Shadows when you vanish*, and the cut is 50% wider.', set: {r: 1.5, dmg: 1.5}},
   outofnowhere: {link: 'fromthedark', scale: {knife: .5}, name: 'Hit List', text: '*Three times as many strikes*, and each one also throws a Knife at another foe.', set: {n: 3}},
   lightsout: {link: 'takemyplace', scale: {shadow: .5}, name: 'Night Falls', text: 'The dark is 50% wider and *follows you*, so you stay Veiled as long as it lasts. Two Shadows stand in it.', set: {r: 1.5, dmg: 2.5}},
@@ -405,7 +416,7 @@ export const ULT = {
   whatgoesup: {link: 'nowarning', scale: {veil: .5}, name: 'Scattered Showers', text: '*It never stops raining Knives* on the biggest crowd near you, 6 every second.', set: {dmg: 1.1}},
   upyoursleeve: {link: 'underthetable', scale: {shadow: .5}, name: 'Both Sleeves', text: '*Holds twice as many Knives and throws them in every direction.* Half of them go straight back up your sleeve.', set: {n: 2, dmg: 1.2}},
   downthehall: {link: 'samefootwork', scale: {shadow: .5}, name: 'Every Door on the Floor', text: '*Slashes down 4 halls at once*, one in each direction.', set: {dmg: 1.2, r: 1.1}},
-  sameplacetwice: {link: 'reopened', scale: {mark: .5}, name: 'Down to the Bone', text: 'Twice as fast. The bonus adds up 20 times, and *a new foe no longer starts it over*. You only lose it after 2 seconds without hitting anything.', set: {most: '+10', r: 1.5, dmg: 1.4, cd: .5}},
+  sameplacetwice: {link: 'reopened', scale: {mark: .5}, name: 'Down to the Bone', text: '40% faster. The bonus adds up 15 times, and *a new foe no longer starts it over*. You only lose it after 2 seconds without hitting anything.', set: {most: '+5', r: 1.15, cd: .6}},
   tradingplaces: {link: 'whichone', scale: {veil: .5}, name: 'Musical Chairs', text: '*You swap with every Shadow you have, one after another*, and both of you Slash each time.', set: {dmg: 1.4, r: 1.2}},
   alltogether: {link: 'sameenemy', scale: {mark: .5}, name: 'The Whole Neighborhood', text: '*Brings 3 more Shadows each time*, and each attack also hits every foe right beside the target.', set: {dmg: 1.3}},
   redstring: {link: 'followthestring', scale: {knife: .5}, name: 'The Whole Wall', text: '*Connects every Marked foe near you to the next one*, for as long as they are Marked. The strings deal damage 4 times a second.', set: {dmg: 2, w: 1.4}},

@@ -8,7 +8,7 @@ const SWARMED = 420;
 export function installSpawner(W) {
   const P = W.prototype;
   P.initSpawner = function () { this.wave = -1; this.spawnK = 0; this.events = []; this.lampK = 0; this.log = null; this.finale = false; };
-  P.regulars = function () { let n = 0; for (const f of this.foes) if (!f.dead && !f.boss && !f.fixed && !f.wall) n++; return n; };
+  P.regulars = function () { let n = this.fallen || 0; for (const f of this.foes) if (!f.dead && !f.boss && !f.fixed && !f.wall) n++; return n; };
   P.alive = function () { let n = 0; for (const f of this.foes) if (!f.dead) n++; return n; };
   // a point just outside the picture, on any of the four sides
   P.edge = function (margin = 0) {
