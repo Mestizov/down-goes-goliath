@@ -20,7 +20,8 @@ export function installKit(W) {
     const def = BY_ID[id], ab = {id, def, rank: 1, fork: null, silent: false, cd: .6, st: {}, s: null, casts: 0, ult: false, with: null, born: this.t};
     this.abilities.push(ab); K[id].own?.(this, ab); this.recount(); return ab;
   };
-  P.rankUp = function (ab, fork) { ab.rank++; if (this.knack.practiced) ab.quick = (ab.quick || 0) + this.knack.practiced; if (ab.rank === 3) { ab.fork = fork || 'a'; (this.flags ||= {})[ab.def[ab.fork].id] = true; } this.recount(); };
+  P.rankUp = function (ab, fork) { ab.rank++; if (this.knack.practiced) ab.quick = (ab.quick || 0) + this.knack.practiced; if (ab.rank === 3) { ab.fork = fork || 'a'; (this.flags ||= {})[ab.def[ab.fork].id] = true; } this.habit(ab); this.recount(); };
+  P.habit = function (ab, n = 1) { if (this.knack.oldhabits) ab.boost = (ab.boost || 0) + n * this.knack.oldhabits / 100; };
   P.forkIs = function (ab, id) { return !ab.silent && !!ab.fork && (ab.def[ab.fork].id === id || !!ab.both && ab.def[otherSide(ab)].id === id); };
   P.bothSides = function (ab) { ab.both = true; this.recount(); };
   // everything derived from what you hold: live numbers, tags, what your kit can make and spend
@@ -30,9 +31,9 @@ export function installKit(W) {
     if (this.night) this.trades(m); this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.kinds) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; if (ab.both) this.flags[ab.def[otherSide(ab)].id] = true; }
     if (this.ways) this.payAll(); this.derive(); this.countAttrs();
-    m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest(); this.known = this.knack.knownfor && this.famous();
+    m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest(), top = this.knack.practice && this.highest(); this.known = this.knack.knownfor && this.famous();
     if (!this.keys.has('force')) this.force = 0;
-    for (const ab of this.abilities) { ab.scale = this.scaleOf(ab.def, ab.fork, ab.ult && ab.with); ab.grown = this.growth(ab.scale); ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0), {grown: ab.grown}); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; if (this.ways) this.personal(ab, ab.s); }
+    for (const ab of this.abilities) { ab.scale = this.scaleOf(ab.def, ab.fork, ab.ult && ab.with); ab.grown = this.growth(ab.scale); ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0) + (ab === top ? this.knack.practice / 100 : 0), {grown: ab.grown}); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; if (this.ways) this.personal(ab, ab.s); }
   };
   P.numbers = function (def, rank, live, ult, boost = 0, o = {}) {          // boost: extra damage from the rarity of its cards · o.grown: how far his powers take it (attrs.js; not given: as the ability is without a side or a form, all counted), o.bare: without them
     const s = {...def.base}, add = l => { for (const [k, v] of Object.entries(l)) s[k] = typeof v === 'string' ? s[k] + +v : s[k] * v; };
@@ -52,7 +53,7 @@ export function installKit(W) {
   P.busiest = function (len, w) { const p = this.p; let best = null, bn = 0; const a0 = this.rnd() * TAU, tmp = []; for (let i = 0; i < 14; i++) { const a = a0 + i / 14 * TAU, l = this.grid.line(p.x, p.y, a, len, w, tmp); let n = 0; for (const f of l) n += f.boss ? 5 : 1; if (n > bn) { bn = n; best = a; } } return best; };
   P.aim = function (f) { return Math.atan2(f.y - this.p.y, f.x - this.p.x); };
   P.inView = function (f) { return Math.abs(f.x - this.p.x) < this.vw * .52 && Math.abs(f.y - this.p.y) < this.vh * .55; };
-  P.act = function (name, ang, dur = .3, force) { const p = this.p; if (!force && p.anim && p.anim.pri && this.t < p.anim.t + p.anim.dur) return; p.anim = {name, ang, t: this.t, dur, pri: !!force}; if (ang !== undefined && Math.abs(Math.cos(ang)) > .25) p.look = Math.cos(ang) > 0 ? 1 : -1; p.lookT = this.t + dur; };
+  P.act = function (name, ang, dur = .3, force) { const p = this.p; if (!force && p.anim && p.anim.pri && this.t < p.anim.t + p.anim.dur) return; p.anim = {name, ang, t: this.t, dur, pri: !!force, ...this.whose()}; if (ang !== undefined && Math.abs(Math.cos(ang)) > .25) p.look = Math.cos(ang) > 0 ? 1 : -1; p.lookT = this.t + dur; };
 
   // ── hands
   // one attack that reaches different foes at different times: a ring rolling out, an arm coming round. `when(f)` is how long it takes to get there
@@ -73,13 +74,18 @@ export function installKit(W) {
   P.canGrab = function (f) { return !f.dead && !f.boss && !f.final && !f.held && !f.balled && !f.fixed && !f.wall && !(f.air > 0); };
   P.drag = function (f, x, y, time, stop) { this.pull(f, x, y, time, stop); if (this.has('rough') && f.pile && !(f.barbT > this.t)) { f.barbT = this.t + .5; this.addCrack(f, 2, this.sOf('clothesline').dmg, {src: 'clothesline'}); } };
   P.sOf = function (id) { return this.abilities.find(a => a.id === id)?.s || BY_ID[id].base; };
-  P.boom = function (kind, x, y, r, o = {}) { if (this.view) this.fx.push({k: kind, x, y, r, ult: !!this.cur?.ult, ...o}); };
+  P.boom = function (kind, x, y, r, o = {}) { if (this.view) this.fx.push({k: kind, x, y, r, ...this.whose(), ...o}); };
+  // who is doing it, for the drawing alone: which ability, how far along (rank 1 to 5, the side chosen at 3, Unleashed). Read by src/view/anime.js
+  P.whose = function () { const c = this.cur; return c ? {src: c.id, rk: c.rank, fk: c.fork, ult: !!c.ult} : {ult: false}; };
+  // what an ability does outside its own turn (when he is hit, when he lands) is still its own doing
+  P.as = function (ab, fn) { const was = this.cur; this.cur = ab; fn(); this.cur = was; };
   P.spinning = function () { const a = this.abilities.find(a => a.id === 'flywheel' && !a.silent); return !!a && (a.st.on > 0 || a.st.door > 0); };
   P.arms1 = function () { const a = this.abilities.find(a => a.id === 'headlock' && !a.silent); return a?.st.arms?.length ? a.st.arms : null; };
   P.stepKit = function (dt) {
     const fast = this.mul.tempo * (this.oath ? this.hands() : this.ways ? this.haste1() : 1), again = this.knack.onemore;
     for (const ab of this.abilities) {
       if (ab.silent) continue; const k = K[ab.id], s = ab.s; this.cur = ab;
+      if (this.night) { this.nightKit(ab, k, s, dt, fast); continue; }
       k.step?.(this, ab, s, dt);
       if (!k.cast) continue;
       if (ab.more && !(ab.st.on > 0) && ab.cd > .25) { ab.more = false; ab.free = true; ab.cd = .25; }          // And Another One: it goes off once more, and that one does not count
@@ -205,10 +211,10 @@ export const K = {
     const p = w.p; if (p.air > 0 || w.near(p.x, p.y, s.r * .85).length < 2) return false; ab.st.again = 0; ab.st.sped = 0;
     const throwUp = (mul, r, time) => { const x = p.x, y = p.y; w.blow(() => w.near(x, y, r), s.dmg * mul, {src: ab.id, launch: f => ({dmg: s.dmg * mul, ang: w.aim(f), throw: 60, time})}); w.strikeLamps(x, y, r); };
     const up = () => { p.air = p.airT = s.air; w.act('leap', undefined, s.air, true); w.boom('leap', p.x, p.y, 40); if (ab.rank >= 5) { w.boom('slam', p.x, p.y, s.r * .8, {small: true}); throwUp(.6, s.r, s.air + .1); }
-      w.onLand = () => { w.onLand = null; w.act('land', undefined, .25, true); const n = w.near(p.x, p.y, s.r).length, x = p.x, y = p.y, r = s.r, flop = 1 + (ab.st.flop || 0); if (w.aug.bellyflop) { ab.st.flop = n >= 5 ? Math.min(1, (ab.st.flop || 0) + .2) : 0; if (n >= 5) w.fire('bellyflop'); }
+      w.onLand = () => w.as(ab, () => { w.onLand = null; w.act('land', undefined, .25, true); const n = w.near(p.x, p.y, s.r).length, x = p.x, y = p.y, r = s.r, flop = 1 + (ab.st.flop || 0); if (w.aug.bellyflop) { ab.st.flop = n >= 5 ? Math.min(1, (ab.st.flop || 0) + .2) : 0; if (n >= 5) w.fire('bellyflop'); }
         w.boom('slam', x, y, r); throwUp(flop, r); if (w.forkIs(ab, 'spike')) w.later(.2, () => { for (const f of w.near(p.x, p.y, r * 1.9).slice()) if (w.isUp(f)) w.crash(f, 2); });
         if (ab.ult) { const R1 = r * 2.1; w.later(.12, () => { w.boom('ring', x, y, R1, {kw: 'tremor', big: true}); w.spread(ab, w.near(x, y, R1).slice(), s.dmg * .3, {tremors: true}, f => dist(f.x - x, f.y - y) / 620); }); }
-        if (w.forkIs(ab, 'again') && n >= 5 && ab.st.again < 2) { ab.st.again++; w.later(.06, up); } }; };
+        if (w.forkIs(ab, 'again') && n >= 5 && ab.st.again < 2) { ab.st.again++; w.later(.06, up); } }); };
     up();
   }},
   skyhook: {cast(w, ab, s) {
@@ -333,7 +339,7 @@ export const K = {
       if ((st.k = (st.k || 0) - dt) <= 0) { st.k = (ab.ult && fr ? .36 : .5) * (w.aug.holdontight && p.moving ? .5 : 1); if (w.aug.holdontight) w.fired1('holdontight'); const n = w.blow(() => w.near(p.x, p.y, s.r).filter(f => !(f.air > 0)), s.dmg * (ab.twice ? 2 : 1), {src: ab.id, push: ab.ult ? 130 : 230, on(f, was) { if (f.dead) return; if (ab.ult && was.burn && f.charge >= 6) w.overload(f); else if (ab.ult || fr && w.keys.has('charge')) w.addCharge(f, 1, s.dmg, src(ab.id)); }}); if (w.aug.pushoff && n && (st.off || 0) < 3) { const m = Math.min(3 - (st.off || 0), .05 * n); st.off = (st.off || 0) + m; if (door) st.door += m; else st.on += m; w.fired1('pushoff'); } } if (door) { if (st.door <= 0) st.off = 0; return; } if (st.on <= 0) { st.off = 0; st.on = 0; ab.cd = s.cd; } }},
   immovable: {
     own(w, ab) {
-      const answer = ab.st.answer = () => { if (ab.silent) return; const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, tremors = ab.ult || w.forkIs(ab, 'shaken') && w.keys.has('tremor'), off = w.forkIs(ab, 'getoff'); w.boom('immovable', x, y, s.r, {kw: tremors ? 'tremor' : null}); w.act('hammer', undefined, .3, true); w.blow(() => w.near(x, y, s.r), s.dmg, {src: ab.id, tremors, stun: off ? 1 : 0, push: 260, launch: off && w.keys.has('launch') ? f => ({dmg: s.dmg, ang: w.aim(f), throw: 100}) : null}); }; go(); if (w.forkIs(ab, 'shaken')) w.later(.5, go); if (ab.twice) w.later(.25, go); };
+      const answer = ab.st.answer = () => { if (ab.silent) return; const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, tremors = ab.ult || w.forkIs(ab, 'shaken') && w.keys.has('tremor'), off = w.forkIs(ab, 'getoff'); w.boom('immovable', x, y, s.r, {kw: tremors ? 'tremor' : null}); w.act('hammer', undefined, .3, true); w.blow(() => w.near(x, y, s.r), s.dmg, {src: ab.id, tremors, stun: off ? 1 : 0, push: 260, launch: off && w.keys.has('launch') ? f => ({dmg: s.dmg, ang: w.aim(f), throw: 100}) : null}); }; w.as(ab, () => { go(); if (w.forkIs(ab, 'shaken')) w.later(.5, go); if (ab.twice) w.later(.25, go); }); };
       const old = w.onBlock; w.onBlock = f => { old?.(f); answer(); }; w.burstHooks.push(() => { if (ab.rank >= 5) answer(); });
     },
     step(w, ab, s, dt) { if (ab.ult && (ab.st.u = (ab.st.u || 0) - dt * w.mul.tempo) <= 0 && w.nearest(s.r * .9)) { ab.st.u = 2.5; ab.st.answer(); } ab.st.g = (ab.st.g || 0) + dt * w.mul.tempo; if (ab.st.g >= s.grow) { if (w.p.guards < w.guardMax()) { ab.st.g = 0; w.addGuard(1); } else ab.st.g = s.grow; } }},
@@ -345,7 +351,7 @@ export const K = {
   }, own(w, ab) { w.onKill.haymaker = () => { if (w.forkIs(ab, 'secondnature')) w.addForce(4); }; }},
   payback: {
     own(w, ab) {
-      const back = ab.st.back = () => { const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, hurt = ab.ult ? .9 : 1 - p.hp / p.maxHp; w.boom('payback', x, y, s.r, {hurt}); w.act('roar', undefined, .34, true); w.blow(() => w.near(x, y, s.r), s.dmg * (1 + 2 * hurt), {src: ab.id, cracks: ab.ult ? 2 : 0, push: 240}); }; go(); if (ab.twice) w.later(.25, go); };
+      const back = ab.st.back = () => { const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, hurt = ab.ult ? .9 : 1 - p.hp / p.maxHp; w.boom('payback', x, y, s.r, {hurt}); w.act('roar', undefined, .34, true); w.blow(() => w.near(x, y, s.r), s.dmg * (1 + 2 * hurt), {src: ab.id, cracks: ab.ult ? 2 : 0, push: 240}); }; w.as(ab, () => { go(); if (ab.twice) w.later(.25, go); }); };
       w.hurtHooks.push(d => { if (ab.silent) return; ab.st.owed = (ab.st.owed || 0) + d * ab.s.back / 100; ab.st.rate = ab.st.owed / 4; if (w.forkIs(ab, 'thickhide')) w.addForce(40); if (!(ab.st.k > 0) && !w.p.dead) { ab.st.k = ab.s.cd; back(); } });
       w.lastStand = () => { if (ab.silent || ab.rank < 5 || ab.st.stood) return false; ab.st.stood = true; w.p.hp = w.p.maxHp * .4; w.p.inv = 1.5; w.addForce(100); w.boom('stand', w.p.x, w.p.y, 240); back(); return true; };
     },
@@ -357,7 +363,7 @@ export const K = {
         w.cur = ab; ab.casts++; w.act('hammer', undefined, .6, true); blow(1); if (w.forkIs(ab, 'doubletap')) w.later(.35, () => blow(.6)); w.cur = null;
         if (w.forkIs(ab, 'shockfront')) { const x = p.x, y = p.y, seen = new Set(), at = {}; w.zone({x, y, r, life: .5, every: .05, kind: 'front', to: r * 2, tick(z) { const R1 = r + (z.to - r) * (z.t / z.life); z.now = R1; const l = w.near(x, y, R1).filter(f => !seen.has(f.id) && dist(f.x - x, f.y - y) >= R1 - 60); for (const f of l) seen.add(f.id); w.blow(l, s.dmg * .6, {src: ab.id, at, part: true, launch: w.keys.has('launch') ? f => ({dmg: s.dmg * .44, ang: Math.atan2(f.y - y, f.x - x), throw: 70}) : null}); }}); }
         if (ab.rank >= 5) w.addForce(30); };
-      w.burstHooks.push(huge); w.windHooks.push(() => { if (!ab.ult || ab.silent) return; const p = w.p, l = w.near(p.x, p.y, ab.s.r * 2).filter(f => !f.held && !f.boss).slice(0, 120); w.boom('pull', p.x, p.y, ab.s.r * 1.8); for (const f of l) { w.drag(f, p.x, p.y, .24, 44); f.stunT = Math.max(f.stunT, .6); } });
+      w.burstHooks.push(huge); w.windHooks.push(() => { if (!ab.ult || ab.silent) return; const p = w.p, l = w.near(p.x, p.y, ab.s.r * 2).filter(f => !f.held && !f.boss).slice(0, 120); w.as(ab, () => w.boom('pull', p.x, p.y, ab.s.r * 1.8)); for (const f of l) { w.drag(f, p.x, p.y, .24, 44); f.stunT = Math.max(f.stunT, .6); } });
       w.critical = () => ab.ult && !ab.silent;          // the Burst waits for them to arrive
     },
     cast(w, ab, s) { const p = w.p, r = s.r * .7, x = p.x, y = p.y; if (!w.near(x, y, r).length) return false; w.act('hammer', undefined, .45); w.boom('slam', x, y, r, {small: true}); w.blow(() => w.near(x, y, r), s.dmg * s.small, src(ab.id)); w.strikeLamps(x, y, r); }},

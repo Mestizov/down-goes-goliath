@@ -21,6 +21,7 @@ export const HARD_DEAL = {...TALUS_DEAL, each: 1.5, first: .1, start: [1, 2, 3, 
 // Nightveil's: more stats, because that is where the powers come from (attrs.js), and fewer knacks
 export const NIGHT_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
+//   needs   he must have one of these abilities or Arts      sends   something of his must send out Afterimages (Oathless)
 //   the last part of Talus's list works on his six stats (ways.js)
 //   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
 const N = (id, name, text, v, o) => ({id, name, text, v, ...o});
@@ -87,16 +88,52 @@ const OWN = [
   N('loudgoodbye', 'Loud Goodbye', 'Your Detonations deal {v}% more damage.', [12, 18, 28, 45], {key: 'detonate'}),
   N('surprise', 'Surprise', 'Your Ambushes deal {v}% more damage.', [15, 23, 35, 55], {key: 'veil'}),
   N('streetlight', 'Out of the Streetlight', 'You deal {v}% more damage while no foe is near you.', [12, 18, 28, 45]),
+  // ── the second big batch, 26 December 2026
+  N('sharpeye', 'Sharp Eye', 'You deal {v}% more damage to a foe with no other foe next to it.', [15, 23, 35, 55]),
+  N('patienthand', 'Patient Hand', 'An ability deals {v}% more damage if it was ready for at least 1 second before you used it.', [12, 18, 28, 45], {many: 2}),
+  N('tailored', 'Tailored', 'Your highest-ranked ability deals {v}% more damage for each Boon you have with the same keyword.', [3, 5, 7, 12], {many: 2}),
+  N('trademark', 'Trademark', 'Boons made for one ability come up {v}% more often.', [60, 90, 130, 200], {many: 2}),
+  N('deepsleeves', 'Deep Sleeves', 'Your Knives fly {v}% further.', [15, 22, 33, 55], {key: 'knife'}),
+  N('cleanedge', 'Clean Edge', 'A Slash that hits only 1 foe deals {v}% more damage.', [20, 30, 45, 75], {key: 'slash'}),
+  N('longerleash', 'Longer Leash', 'Your Shadows last {v} seconds longer.', [.5, .8, 1.2, 2], {key: 'shadow'}),
+  N('goodmemory', 'Good Memory', 'Your Marks store {v}% more of the damage the foe takes.', [4, 6, 9, 15], {key: 'mark'}),
+  N('widerblast', 'Bigger Mess', 'Your Detonations have a {v}% bigger AoE.', [10, 15, 23, 38], {key: 'detonate'}),
+  N('softsteps', 'Soft Steps', 'You walk {v}% faster while you are Veiled and for 2 seconds after.', [12, 18, 28, 45], {key: 'veil'}),
+  N('firstinline', 'First in Line', 'Your first Ambush each time you vanish deals {v}% more damage.', [40, 60, 90, 150], {key: 'veil'}),
+  N('wronglead', 'Wrong Lead', 'You deal {v}% more damage to foes that are going for a Shadow.', [15, 23, 35, 55], {key: 'shadow', lure: true}),
+  N('paidinfull', 'Collected Debts', 'You heal {v} HP when a Marked boss dies.', [12, 18, 28, 45], {key: 'mark'}),
+  N('emptystreet', 'Empty Street', 'While fewer than 10 foes are on screen, your abilities are ready {v}% sooner.', [15, 23, 35, 55]),
+  N('lookbothways', 'Look Both Ways', 'Your Trap abilities have a {v}% bigger AoE.', [10, 15, 23, 38], {type: 'trap'}),
+  N('insidejob', 'Inside Job', 'You deal {v}% more damage to foes that are stunned, slowed or pinned.', [12, 18, 28, 45]),
+  N('lastpage', 'Last Page', 'You deal {v}% more damage to Goliath for each boss you killed before Goliath.', [2, 3, 5, 8]),
 ];
 export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abilities deal {v}% more damage for each ability you have of your most common keyword. Only the first keyword on an ability card counts.'}),
   same('kickthem', {text: 'You deal {v}% more damage to foes below 30% HP.'}), same('notdone', {text: 'You deal {v}% more damage while you are below half HP.'}),
   same('thickofit', {text: 'You deal {v}% more damage for each foe near you, up to 10 foes.'}), same('grudge', {name: 'Old Scores'}),          // Grudge is what one side of Death Mark is called
   ...['trophies', 'elbowroom', 'bigeater', 'goodwork', 'breather', 'oneround', 'quickstudy', 'goodeye'].map(id => same(id)), ...OWN];
-// Oathless's: the shared ones, the three about a kind of ability, and one for each power. Left out because it is always the same: Jack of All Trades
+// Oathless's: the shared ones, the three about a kind of ability, one for each power, and fifteen about feet, the sword and single abilities. Left out because it is always the same: Jack of All Trades
 const OWN2 = [
   N('firmgrip', 'Firm Grip', 'Your Cuts deal {v}% more damage.', [10, 15, 23, 38], {key: 'cut'}),
   N('indigestion', 'Indigestion', 'Your bites and Counters deal {v}% more damage.', [20, 30, 45, 75], {key: 'devour'}),
   N('fullspeed', 'Full Speed', 'You deal {v}% more damage while you Rush.', [10, 15, 23, 38], {key: 'rush'}),
+  N('secondlook', 'Second Look', 'Your Afterimages deal {v}% more damage.', [15, 23, 35, 55], {key: 'image', sends: true}),
+  // feet
+  N('lightstep', 'Light Step', 'Your Dashes go {v}% further.', [15, 22, 33, 55], {key: 'image', needs: ['walkpast', 'zigzag', 'wrongone']}),
+  N('quickfeet', 'Quick Feet', 'Your Dashes are ready {v}% sooner.', [8, 12, 18, 30], {key: 'image', needs: ['walkpast', 'zigzag']}),
+  N('runout', 'Run It Out', 'When a Rush ends, all your abilities that are not ready yet have {v}% less time to wait.', [15, 23, 35, 55], {key: 'rush'}),
+  N('longroad', 'Long Road', 'You get {v}% more XP while you Rush.', [10, 15, 23, 38], {key: 'rush'}),
+  // the sword
+  N('longtable', 'Long Table', 'The sword is ready to Devour {v}% sooner.', [6, 9, 14, 24], {key: 'devour'}),
+  N('secondserving', 'Second Serving', 'Each Counter heals you for {v} HP.', [1, 1.5, 2.5, 4], {key: 'devour'}),
+  N('bristle', 'Bristle', 'For 4 seconds after the sword Devours a hit, foes deal {v}% less damage to you.', [15, 23, 35, 55], {key: 'devour'}),
+  N('coldedge', 'Cold Edge', 'After 8 seconds without losing HP, your Cuts deal {v}% more damage until you lose some.', [15, 23, 35, 55], {key: 'cut'}),
+  N('wolfsshare', "Wolf's Share", 'Your wolves deal {v}% more damage.', [20, 30, 45, 75], {key: 'rush', needs: ['loosethepack', 'theycome', 'huntingparty']}),
+  // one ability, or how the abilities take turns
+  N('practice', 'Practice', 'Your highest-ranked ability deals {v}% more damage.', [12, 18, 28, 45], {many: 2}),
+  N('oldhabits', 'Old Habits', 'From now on, each rank you give an ability also makes it deal {v}% more damage.', [6, 9, 14, 24]),
+  N('neversame', 'Never the Same Twice', 'An ability deals {v}% more damage if the last one that went off was of another kind (Attack, Trap or Defense).', [10, 15, 23, 38], {many: 3}),
+  N('stayonit', 'Stay on It', 'Each hit on a boss makes your next ones on it deal {v}% more damage, up to 10 times. 3 seconds without hitting it start this over.', [1.5, 2, 3, 5]),
+  N('farside', 'The Far Side', 'You deal {v}% more damage to foes that are too far away for First Cut to reach.', [12, 18, 28, 45]),
 ];
 const nights = id => NIGHT_KNACKS.find(k => k.id === id);
 export const OATH_KNACKS = [...['underdog', 'onetrack', 'kickthem', 'notdone', 'thickofit', 'grudge', 'steadyhand', 'homework', 'sharpcorners', 'streetlight'].map(nights), same('impression', {text: 'You deal {v}% more damage to foes at full HP.'}),

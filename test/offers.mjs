@@ -3,7 +3,7 @@ import {World} from '../src/sim/world.js'; import {HEROES} from '../src/data/her
 // It reads the finished card, words and all, exactly as the player sees it: level-ups, forks, chests, gifts, rerolls, banishes and the pause list.
 const FORMS = {crack: /\b(Crack(s|ed|ing)?|Shatter(s|ed|ing)?)\b/, charge: /\b(Charge[sd]?|Overload(s|ed)?)\b/, launch: /\b(Launch(es|ed)?|Crash(es)?)\b/, tremor: /\b(Tremors?|Quakes?)\b/, pile: /\bPile[sd]?\b/, force: /\b(Force|Bursts?|Guards?)\b/,
   knife: /\b(Knife|Knives)\b/, slash: /\bSlash(es|ed|ing)?\b/, shadow: /\bShadows?\b/, mark: /\bMark(s|ed)?\b/, detonate: /\bDetonat(es?|ed|ing|ions?)\b/,
-  veil: /\b(Veil(s|ed)?|Ambush(es|ed)?)\b/, cut: /\bCuts?\b/, devour: /\bDevour(s|ed|ing)?\b/, rush: /\bRush(es|ing)?\b/};
+  veil: /\b(Veil(s|ed)?|Ambush(es|ed)?)\b/, cut: /\bCuts?\b/, devour: /\bDevour(s|ed|ing)?\b/, rush: /\bRush(es|ing)?\b/, image: /\b(Afterimages?|Dash(es)?)\b/};
 const who = process.argv[2] || 'talus', H = HEROES[who], KEYS = H.keys, ABILITIES = H.abilities, NAMES = [...ABILITIES.map(a => a.name), ...H.augments.map(a => a.name)].filter(n => KEYS.some(k => FORMS[k].test(n)));          // node test/offers.mjs [talus|nightveil]. A name may hold the word (Razor Knife, Shadow Step): that teaches nothing
 const words = h => bare(plain(h)), plain = h => h.replace(/<svg[^>]*?aria-label="([^"]*)"[\s\S]*?<\/svg>/g, ' $1 ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' '), bare = t => NAMES.reduce((s, n) => s.replaceAll(n, '').replaceAll(n.replaceAll("'", '&#39;'), ''), t);
 let masters = 0, forms = 0, could = 0, runs = 0, bad = 0, cards = 0, starts = 0, short = 0, shown = 0, allAb = 0; const tiers = [0, 0, 0, 0], no = m => { if (bad++ < 12) console.log('  FAIL', m); }, seen = new Set(), took = new Set(), most = {};

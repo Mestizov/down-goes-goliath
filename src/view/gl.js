@@ -16,7 +16,7 @@ uniform vec4 cam;out vec2 u;flat out vec4 A;flat out vec4 B;flat out vec4 C;flat
 void main(){vec2 l=q*2.-1.;vec2 p=l*a0.zw;p=vec2(p.x*a1.x-p.y*a1.y,p.x*a1.y+p.y*a1.x)+a0.xy;gl_Position=vec4((p.x-cam.x)*cam.z,-(p.y-cam.y)*cam.w,0,1);u=l;A=vec4(a1.zw,a2.xy);B=vec4(a2.zw,a3.xy);C=a3;H=a0.zw;}`;
 // A: kind, t, seed, p0 · B: p1, palette, alpha, p2 · H: half size in world units
 export const SFS = `#version 300 es
-precision highp float;in vec2 u;flat in vec4 A;flat in vec4 B;flat in vec4 C;flat in vec2 H;out vec4 o;uniform sampler2D N;uniform vec3 P[76];uniform float time;
+precision highp float;in vec2 u;flat in vec4 A;flat in vec4 B;flat in vec4 C;flat in vec2 H;out vec4 o;uniform sampler2D N;uniform vec3 P[84];uniform float time;
 const float PI=3.14159265;
 vec2 nz(vec2 p){return texture(N,p).rg;}
 float tri(float x){return abs(fract(x)-.5)*2.;}
@@ -106,14 +106,69 @@ void main(){
  }else if(k==24){                                                                      // EMBERS: ground that burns dark, with yellow in the seams
   float st=floor(time*12.)*.09,n=nz(u*.5+vec2(sd,st*.5)).r,g=nz(u*1.1+vec2(sd,-st)).g,E=1.-smoothstep(.7,1.,t),R=E*(.9+.3*(n-.5))-r;if(R>0.){float f=n*.7+g*.5-r*.35;c=f>.62?ink(hot,1.):f>.5?ink(mid,1.):f>.38?ink(rim,.85):ink(dk,.55);}
  }
+ else if(k==25||k==29){                                                                // INK: the frame a heavy blow lands on. A black star with a white one in it, turned inside out, then torn into drops. CLASH: the same, half in one power's colours and half in the other's
+  float n=p0,v=nz(vec2(a/PI*n*.23+sd,.37)).r,sp=pow(tri(a/PI*n*.5+sd),2.6),L4=mix(.30,1.,sp*(.45+v*.85));vec3 h2=hot,m2=mid,d2=dk;
+  if(k==29){float cutl=u.x+(tri(u.y*2.6+sd)-.5)*.34;if(cutl>0.){int q=int(p1+.5)*4;h2=P[q];m2=P[q+1];}if(abs(cutl)<.035&&t<.7&&r<L4)c=ink(d2,1.);}
+  if(c.a<.5){if(dr<1.){if(r<L4*.60)c=ink(h2,1.);else if(r<L4)c=ink(d2,1.);}
+  else if(dr<3.){float q=L4*(dr<2.?1.:.94);if(r<q*.44)c=ink(k==29?h2:d2,1.);else if(r<q*.76)c=ink(k==29?m2:h2,1.);else if(r<q)c=ink(d2,1.);}
+  else{float er=nz(vec2(a/PI*n*.6+sd,r*2.2-tq*.6)).g,in2=.12+tq*.72;if(r<L4*(1.02-tq*.12)&&r>in2*L4&&er>.18+tq*.5)c=ink(k==29&&er>.3+tq*.5?m2:d2,1.);}}
+ }else if(k==26){                                                                      // SMEAR: one stroke of a loaded brush, along x. Hairs part at the tail and at the edges
+  float X=(u.x+1.)*.5,hair=nz(vec2(u.y*1.15+sd,X*.10+sd)).r,h3=nz(vec2(u.y*3.1-sd,X*.06)).g,tail=smoothstep(.12,1.,t)*1.15,W=(.30+.70*smoothstep(0.,.75,X))*sqrt(max(.02,1.-pow(max(0.,X-.72)/.29,2.))),y=abs(u.y)/max(.01,W);
+  float dry=(1.-X)*.62+y*y*.22+tail*(1.15-X*.55);if(y<1.&&hair*.75+h3*.45>dry){float l=u.y/W+(h3-.5)*.5;vec3 q=l<-.35?hot:l<.25?mid:rim;if(hair*.75+h3*.45<dry+.045||y>.93)q=dk;c=ink(q,1.);}
+ }else if(k==27){                                                                      // DENT: what a fist leaves in the street. Four knuckles and the flat of the fingers
+  float d=9.;for(int i=0;i<4;i++){vec2 q=u-vec2(-.45+.30*float(i),-.26-.07*sin(float(i)*1.05));d=min(d,length(q)-.20);}vec2 b=abs(u-vec2(0.,.16))-vec2(.50,.34);d=min(d,length(max(b,0.))+min(max(b.x,b.y),0.)-.08);if(p0>.5)d=r-.55;
+  d+=(nz(u*.9+sd).r-.5)*.16;float die=smoothstep(.72,1.,t)*.7;if(d<-die){float w=d+die;c=ink(w>-.055?(u.y>.05?hot:dk):w>-.15&&u.y>-.1?rim*.8:dk,.9);if(t<.10)c=ink(w>-.09?dk:hot,1.);}else if(d<.10-die*2.&&nz(vec2(a*1.4+sd,.2)).g>.45)c=ink(rim,.9);
+ }else if(k==28){                                                                      // FOCUS: ink lines that point at where it happens
+  float n=p0,q=a/(2.*PI)*n+sd*3.+dr*.37,id=floor(q),h=fract(sin(id*41.3+sd*9.7+dr*3.1)*7351.3),f=abs(fract(q)-.5)*2.,in3=.50+.34*h+tq*.2;if(h>.28&&r>in3&&r<1.&&f<(r-in3)*(.55+h*.5)*smoothstep(1.,.86,r))c=ink(dk,.95);
+ }else if(k==30){                                                                      // STROKE: the way one ability's blow went, along x. p0 which of sixteen hands drew it, p1 how many of whatever it is made of
+  int m=int(p0+.01),v=int(fract(p0+.01)*4.);float n=max(1.,p1),X=(u.x+1.)*.5,L=H.x/max(1.,H.y),fr=min(1.,t*4.5+.25),tl=smoothstep(.25,1.,t)*1.05,len=sin(clamp(X,0.,1.)*PI),y=u.y,d=9.,f=fract(X*n),id=floor(X*n),h=fract(sin(id*12.98+sd*7.2)*4375.5),nn=nz(vec2(X*.7+sd,y*.4)).r-.5;          // a quarter in p0: the same hand again, 1 twice side by side, 2 bent, 3 in bursts
+  if(v==1)y=(abs(y)-.5)*2.1;else if(v==2)y=(y-.55*(1.-4.*(X-.5)*(X-.5))+.28)*1.5;
+  if(m==0)d=abs(y-(tri(X*n+sd)-.5)*1.2*sqrt(len))/(.05+.27*len);                                   // lightning
+  else if(m==1)d=abs(fract((y*.5+.5)*n)-.5)/(.40*pow(len,.7)+.001)+max(0.,abs(y)-.96)*30.;         // claws
+  else if(m==2)d=abs(y-sin(X*n*6.283+sd)*.5*(1.-X*.35))/(.10+.22*len);                             // a wave
+  else if(m==3)d=max(abs(f-.5)/.40,abs(y-(h-.5)*.7)/(.26+.34*h));                                  // paving stones
+  else if(m==4){float q=sin(X*n*3.1416+sd)*.66;d=min(abs(y-q),abs(y+q))/(.08+.13*len);}            // two strands that cross
+  else if(m==5)d=min(abs(y)/(.03+.17*len*len),abs(abs(y)-.62)/(.05*len+.001)+step(f,.35)*9.);      // a razor
+  else if(m==6)d=abs(y)/(.10+.80*(1.-X*.55)*pow(tri(X*n-y*.35*sign(y)+sd),1.3)*smoothstep(0.,.2,X)+.12*len);   // tongues of fire
+  else if(m==7)d=abs(fract(X*n+abs(y)*.55)-.5)/.33+max(0.,abs(y)-.35-X*.6)*20.;                    // arrowheads
+  else if(m==8)d=abs(y+nn*.5)/(.30+.40*len+nn*.9);                                                 // torn cloth
+  else if(m==9){vec2 q=vec2((f-.5)*2.,y*1.5/(mod(id,2.)<.5?1.:.45));d=abs(length(q)-.72)/.27;}     // chain
+  else if(m==10)d=min(abs(y)/.12,max(abs(f-.5+y*.45)/(.17*max(0.,1.-abs(y))+.001),step(.97,abs(y))*9.));   // barbs
+  else if(m==11)d=abs(y)/(pow(X,.8)*sqrt(max(.001,1.-pow(max(0.,X-.8)/.2,2.)))*.92+.001)+step(abs(y),X*.22)*step(X,.78)*9.;   // a comet, hollow
+  else if(m==12)d=abs(fract((X*L+y*.8)*n/L)-.5)/.27+max(0.,abs(y)-len)*30.;                        // hatching
+  else if(m==13){vec2 q=vec2((f-.5)*2.*L/n,y);d=length(q)/(.24+.66*X);}                            // drops, bigger and bigger
+  else if(m==14)d=abs(abs(y)-(.12+.62*X))/(.06+.20*len);                                           // it parts in two
+  else d=min(abs(y)/(.09*len+.02),abs(fract(X*n-abs(y)*.7)-.5)/.24+max(0.,abs(y)-len*.95)*30.);    // a feather
+  if(v==3&&fract(X*2.6+.12)<.24)d=9.;if(d<1.&&X<fr&&X>tl-.2*nn-.05){vec3 q=d<.40?hot:d<.70?mid:rim;if(d>.86||X<tl-.2*nn-.01&&t>.3||pal==76&&d>.22)q=dk;c=ink(q,1.);}
+ }else if(k==31){                                                                      // RIM: what one ability does to the ground around it. p0 which of sixteen, p1 how many round it, p2 how wide a slice of the circle (0 all of it)
+  int m=int(p0+.01),v=int(fract(p0+.01)*4.);float n=max(1.,p1),r1=r;if(v==3&&r<.60)r=r/.60;float R=mix(.42,.90,1.-pow(1.-tq,3.)),an=a+sd+(v==1?r*2.2:0.)+(v==3&&r1<.60?.7:0.),g=an/(2.*PI)*n,f=fract(g),id=floor(g),h=fract(sin(mod(id,n)*12.98+floor(sd*9.))*4375.5),e=tri(g),d=9.,w=(1.-smoothstep(.35,1.,t)*.75)*clamp(95./H.x,.42,1.);          // a big ring is drawn with a thinner line, not a fatter one
+  if(m==0)d=max(abs(f-.5)/.40,abs(r-R+h*.10)/(.11*w+.01));                                         // paving, thrown outward
+  else if(m==1)d=(r<R&&r>R-.42*w*(1.-e))?abs(r-R+.16)/.42*1.6:9.;                                  // teeth, inward
+  else if(m==2)d=abs(r-R+.10-step(.5,f)*.12)/(.085*w+.01);                                         // a cog
+  else if(m==3)d=abs(r-R*(.45+.55*sqrt(abs(sin(g*PI)))))/(.07*w+.01);                              // petals
+  else if(m==4){float q=cos(PI/n)/cos((f-.5)*2.*PI/n);d=min(abs(r-R*q*1.05)/(.075*w+.01),abs(r-R*.7*cos(PI/n)/cos((fract(g+.5)-.5)*2.*PI/n))/(.04*w+.01));}   // plates with straight edges
+  else if(m==5)d=abs(fract(g+r*1.3-tq*.8)-.5)/(.27*w+.02)*(r<R&&r>.16?1.:99.);                     // arms that turn
+  else if(m==6)d=abs(f-.5)/(.40*w*smoothstep(R*(.35+.3*h),R,r)+.001)*(r<R*(.75+.33*h)?1.:99.);     // rays
+  else if(m==7)d=min(abs(r-R+.10*abs(sin(g*PI)))/(.055*w+.01),abs(r-R*.72+.09*abs(cos(g*PI)))/(.045*w+.01));   // scales, two rows
+  else if(m==8){float q=fract(g+(r-R)*2.2);d=(r>R-.30&&r<R+.08)?abs(q-.5)/(.5*clamp((R+.08-r)/.38,0.,1.)*w+.001):9.;if(abs(r-R+.30)<.035*w)d=.5;}   // thorns, hooked
+  else if(m==9){float q=fract(g*(r<.62?.5:1.)+(r<.62?tq:-tq)*1.5);d=(q<.68?1.:99.)*min(abs(r-R)/(.06*w+.01),abs(r-R*.66)/(.05*w+.01));}   // broken arcs that turn against each other
+  else if(m==10)d=abs(r-R*mix(1.04,.56,e))/(.075*w+.01);                                           // a star
+  else if(m==11){float q=abs(r-R+.08)/.13;d=abs(q+e*1.4-.9)/(.42*w+.02)*(q<1.1?1.:99.);}          // a braid
+  else if(m==12)d=min(length(vec2((f-.5)*6.283*R/n,r-R+h*.16))/(.05+.075*h*w+.02*w),abs(r-R*.62)/(.022*w+.004));   // drops flung out
+  else if(m==13)d=max(abs(f-.5)/(.47-.03/max(r,.1)),abs(r-R*.66-h*.05)/(R*.30*w+.01))*.99+(fract(r*7.-tq)<.5?0.:.32);   // the ground in slices
+  else if(m==14){vec2 q=abs(mat2(cos(tq+sd),sin(tq+sd),-sin(tq+sd),cos(tq+sd))*u);float s1=max(q.x,q.y);d=min(abs(s1-R*.70)/(.055*w+.01),abs(s1-R*(.70-.13*n*.3))/(.035*w+.01));}   // squares
+  else{float q=(f-.5)*2.;d=abs(r-R+q*.30)/(.12*w*(1.-q*q)+.004);}                                  // long claws, all one way round
+  if(v==2&&fract((a+sd)/(2.*PI)*3.)<.30)d=9.;          // a quarter in p0 again: 1 twisted, 2 in three pieces, 3 one inside the other
+  if(p2>0.&&abs(a)>p2)d=9.;r=r1;float er=nz(vec2(a/PI*2.+sd,r*1.6)).r;if(d<1.&&r<1.&&er>smoothstep(.30,1.,t)*.8){vec3 q=d<.40?hot:d<.72?mid:rim;if(d>.86||er<smoothstep(.30,1.,t)*.8+.03||pal==76&&d>.22)q=dk;c=ink(q,1.);}
+ }
  o=c*al;if(o.a<=0.&&dot(o.rgb,vec3(1))<=0.)discard;}`;
-export const SHAPE = {slam: 0, swipe: 1, fault: 2, cone: 3, spark: 4, puff: 5, seismic: 6, cracks: 7, swirl: 8, tellRound: 9, tellLine: 10, light: 11, punch: 12, lines: 13, live: 14, wheel: 15, ground: 16, aura: 17, blast: 18, glass: 19, tie: 20, wave: 21, cut: 22, cloud: 23, embers: 24};
+export const SHAPE = {slam: 0, swipe: 1, fault: 2, cone: 3, spark: 4, puff: 5, seismic: 6, cracks: 7, swirl: 8, tellRound: 9, tellLine: 10, light: 11, punch: 12, lines: 13, live: 14, wheel: 15, ground: 16, aura: 17, blast: 18, glass: 19, tie: 20, wave: 21, cut: 22, cloud: 23, embers: 24, ink: 25, smear: 26, dent: 27, focus: 28, clash: 29, stroke: 30, rim: 31};
 // core, mid, rim, ink: ivory, orange, charcoal and navy are the design sheet's own swatches (section 10)
 export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-export const PAL = {force: 0, crack: 1, charge: 2, launch: 3, tremor: 4, pile: 5, danger: 6, dust: 7, night: 8, slash: 9, shade: 10, det: 11, smoke: 12, steel: 13, eye: 14, blade: 15, maw: 16, haste: 17, veil: 18};          // the last six are Nightveil's: the sheet's coal, plum and lilac, and the yellow of the eyes, which nothing but a Mark and what sets it off may use. After them Oathless's: the edge of the sword, what is inside it, and speed. The very last is Nightveil's again: moonlight, for the Veil
+export const PAL = {force: 0, crack: 1, charge: 2, launch: 3, tremor: 4, pile: 5, danger: 6, dust: 7, night: 8, slash: 9, shade: 10, det: 11, smoke: 12, steel: 13, eye: 14, blade: 15, maw: 16, haste: 17, veil: 18, ink: 19, gild: 20};          // the last six are Nightveil's: the sheet's coal, plum and lilac, and the yellow of the eyes, which nothing but a Mark and what sets it off may use. After them Oathless's: the edge of the sword, what is inside it, and speed. The very last is Nightveil's again: moonlight, for the Veil
 export const PALS = [['#fff3dc', '#ff9a2e', '#c24e00', '#1a1a24'], ['#f6f1ff', '#bda6f2', '#5e4a96', '#1c1830'], ['#ffe07a', '#ff6330', '#b0221c', '#2a0d14'], ['#ffffff', '#93e2ff', '#3a7fb4', '#14202e'], ['#fff6cf', '#ffd257', '#b57d14', '#2a1d0a'], ['#f0f3fa', '#aab5cc', '#59638a', '#1a1a24'], ['#ffdfe8', '#ff3f72', '#8f1446', '#2b0718'], ['#e6dcea', '#a394b3', '#665980', '#231d33'], ['#4b4470', '#2b2f5e', '#1f2046', '#12101c'],
   ['#ffffff', '#cdb2ff', '#7a5fc0', '#14101f'], ['#a58ad4', '#604e8c', '#2b2240', '#0b0b11'], ['#fffce0', '#f5e25a', '#7a5fc0', '#0b0b11'], ['#75669f', '#4a3f6c', '#2b2240', '#0f0c18'], ['#ffffff', '#dfe3f2', '#8f8bb0', '#14101f'], ['#fffce0', '#f5e25a', '#8a7a1c', '#0b0b11'],
-  ['#ffffff', '#dfe6fb', '#7f8db8', '#10121c'], ['#ffffff', '#e8384a', '#6d1022', '#14060a'], ['#ffffff', '#86c6ff', '#2f62c0', '#0a1024'], ['#eaf4ff', '#8fc8ff', '#33406f', '#0b0c16']];
+  ['#ffffff', '#dfe6fb', '#7f8db8', '#10121c'], ['#ffffff', '#e8384a', '#6d1022', '#14060a'], ['#ffffff', '#86c6ff', '#2f62c0', '#0a1024'], ['#eaf4ff', '#8fc8ff', '#33406f', '#0b0c16'], ['#ffffff', '#ffffff', '#14101f', '#14101f'], ['#fff6cf', '#ffd257', '#14101f', '#14101f']];
 
 export class GL {
   constructor(canvas) {

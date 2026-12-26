@@ -39,7 +39,7 @@ export class Hud {
     l.forEach((s, i) => {
       let c = this.chips[s.id]; if (!c) { const el = document.createElement('span'); el.dataset.st = s.id; el.style.setProperty('--c', s.col); el.innerHTML = `<em><u></u><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s.d}"/></svg><b></b></em><small></small>`; c = this.chips[s.id] = {el, u: el.querySelector('u'), b: el.querySelector('b'), n: el.querySelector('small'), was: {}}; }
       const k = c.was, set = (key, v, fn) => { if (k[key] !== v) { k[key] = v; fn(v); } }; if (this.q.status.children[i] !== c.el) this.q.status.insertBefore(c.el, this.q.status.children[i] || null);
-      set('cls', (s.wait ? 'wait ' : 'on ') + (s.bad ? 'bad' : ''), v => c.el.className = v); set('num', String(s.num), v => c.b.textContent = v); set('name', s.name, v => c.n.textContent = v); set('fill', Math.round(Math.max(0, Math.min(1, s.fill)) * 24) / 24, v => c.u.style.transform = `scaleY(${v})`); c.el.dataset.tip = s.tip;
+      set('cls', (s.wait ? 'wait ' : 'on ') + (s.bad ? 'bad' : ''), v => c.el.className = v); set('num', String(s.num), v => { c.b.textContent = v; c.b.className = v.length > 3 ? 'long' : ''; }); set('name', s.name, v => c.n.textContent = v); set('fill', Math.round(Math.max(0, Math.min(1, s.fill)) * 24) / 24, v => c.u.style.transform = `scaleY(${v})`); c.el.dataset.tip = s.tip;
     });
   }
   powered(w) { let s = ''; for (const a of w.H.attrs || []) s += '|' + Math.round(w.now[a.id]) + '/' + Math.round(w.have[a.id]); return s; }

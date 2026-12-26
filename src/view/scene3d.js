@@ -2,23 +2,55 @@ import {SHAPE as K, PAL} from './gl.js';
 import {GL3} from './gl3.js';
 import {makeAtlas, makeGround, TILE} from './atlas.js';
 import {FX} from './fx.js';
-import {Hero} from './hero3d.js';
+import {Hero, Build, finish, hex, WHITE as PLAIN} from './hero3d.js';
 import {Night} from './night3d.js';
 import {Oath} from './oath3d.js';
 import * as stage from './stage.js';
+import {moved} from './anime.js';
+import {THINGS, makeThing} from './things.js';
 // The 3D view. Same fight, same effects and the same calls as the flat one (scene.js): draws a World and never changes it.
 const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1]; let PITCH = 1, FOV = .5;
-const UPRIGHT = new Set([K.spark, K.puff, K.blast, K.glass]);
-const SOLID = {boulder: 'boulder', slab: 'slab', chunk: 'chunk', chest: 'chest', gem0: 'gem0', gem1: 'gem1', gem2: 'gem2', rock0: 'rock', rock1: 'rock', rock2: 'rock', rock3: 'rock'}, BIG = {boulder: 1.02, slab: 1, chunk: .95, chest: .9, gem0: 1.25, gem1: 1.25, gem2: 1.25, rock: .82};
+const UPRIGHT = new Set([K.ink, K.clash, K.spark, K.puff, K.blast, K.glass]);
+const SOLID = {boulder: 'boulder', slab: 'slab', chunk: 'chunk', chest: 'chest', gem0: 'gem0', gem1: 'gem1', gem2: 'gem2', rock0: 'rock', rock1: 'rock', rock2: 'rock', rock3: 'rock', cube: 'cube'}, BIG = {cube: .62, boulder: 1.02, slab: 1, chunk: .95, chest: .9, gem0: 1.25, gem1: 1.25, gem2: 1.25, rock: .82};
 // Nightveil is nearly black and so is the street, so the outline is the lilac the sheet edges the cloak with instead of ink
 export const LOOK = {talus: {}, nightveil: {tint: .62, lining: [.115, .09, .17], ink: [.50, .41, .78], ghost: [.36, .27, .62, .5]}, oathless: {lining: [.62, .10, .17], ink: [.045, .03, .05], ghost: [.62, .12, .18, .5]}};
+const ECHO = {talus: {line: [1, .62, .2], dye: [2.7, 1.15, .62]}, nightveil: {line: [.55, .42, .95], dye: [1.4, 1.2, 1.5]}, oathless: {line: [.9, .92, 1], dye: [2.9, 3.9, 1.85]}};
 const TIP = .5, OTIP = .42;
+// a plain block, for what a giant blow throws up: the baked models have none. Added behind the others: 24 corners, on the frame that never moves
+function withCube(buf, meta) {
+  const nv = meta.verts * 20, ni = meta.index * 4, T = buf.byteLength - nv - ni, out = new ArrayBuffer(buf.byteLength + 24 * 20 + 36 * 4), S = new Uint8Array(buf), O = new Uint8Array(out); O.set(S.subarray(0, nv)); O.set(S.subarray(nv, nv + ni), nv + 480); O.set(S.subarray(nv + ni), nv + 480 + ni + 144); const v = new DataView(out, nv, 480), ix = new DataView(out, nv + 480 + ni, 144), rock = meta.models.rock; let i = 0;
+  for (const ax of [0, 1, 2]) for (const s of [-1, 1]) { const f = i / 4; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = [0, 0, 0]; p[ax] = s; p[(ax + 1) % 3] = a; p[(ax + 2) % 3] = b; p.forEach((q, j) => v.setFloat32(i * 20 + j * 4, q * .5 + (j === 1 ? .5 : 0), true)); for (let j = 0; j < 3; j++) v.setInt8(i * 20 + 12 + j, j === ax ? s * 127 : 0); v.setInt8(i * 20 + 15, 0); [150, 138, 176, 0].forEach((c, j) => v.setUint8(i * 20 + 16 + j, c)); i++; } (s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).forEach((q, j) => ix.setUint32((f * 6 + j) * 4, meta.verts + f * 4 + q, true)); }
+  meta.models.cube = {...rock, i: meta.index, n: 36, top: 1}; meta.verts += 24; meta.index += 36; return out;
+}
+// Talus's arm as a giant: made for being looked at from above, so the back of the hand (-z) is what is modelled. The knuckles hit first, at y 0, and the arm
+// goes up from there into a torn sleeve that gets thin toward the sky. Every finger is a block of its own, so each gets its own ink line
+function makeArm(s) {
+  const b = new Build(), SK = hex('#cd8a66'), SK2 = hex('#a9634a'), SK3 = hex('#e8b08c'), EMB = hex('#ffb02e'), IV = hex('#ede6e0'), NV = hex('#2b2f5e');
+  const tube = (rows, n, col, sq = .6) => b.grid(rows.length, n + 1, (i, j) => { const [x, y, z, w, d] = rows[i], a = j / n * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), P = v => Math.sign(v) * Math.abs(v) ** sq; return [[s * (x + P(c) * w), y, z + P(q) * d], PLAIN, typeof col === 'function' ? col(i, j) : col, 0, 0]; }, false, s > 0);
+  const block = (x, y0, y1, z0, z1, w, col, lean = 0) => { const z = (z0 + z1) / 2, d = (z1 - z0) / 2, h = y1 - y0; tube([[x, y0, z + lean, 0, 0], [x, y0, z + lean, w * .72, d * .72], [x, y0 + h * .16, z + lean * .8, w, d], [x, y1 - h * .16, z, w, d], [x, y1, z, w * .74, d * .74], [x, y1, z, 0, 0]], 8, col); };
+  for (let i = 0; i < 4; i++) { const x = -11.4 + i * 7.6, o = [1.2, 0, .4, 2.2][i]; block(x, o, 16 + o * .5, -12, 0, 3.75, SK); block(x, o + 1, 11, -2, 10, 3.6, SK2); block(x, 11.5 + o * .5, 20, -15.6, -6, 4.1, SK3); }          // each finger: along the hand, folded under, and its knuckle
+  block(0, 14, 40, -11, 8, 14.4, SK); for (let i = 0; i < 4; i++) { const x = -10.6 + i * 7; b.spike([s * x, 19, -12.6], [s * x * .45, 37, -11.6], 1.5, SK3, SK3, 0); }          // the hand, and the cords on its back
+  tube([[17, 4, 2, 0, 0], [16.6, 4.6, 2, 3.4, 4], [18, 12, 0, 4.6, 5], [18.6, 21, -2, 4.8, 5.4], [15, 31, -2, 4.6, 5], [11, 36, -1, 3, 4], [11, 36, -1, 0, 0]], 8, SK);          // the thumb
+  tube([[0, 36, -1.4, 11.4, 9.4], [0, 43, -1, 9.8, 8.2], [0, 52, -1, 11.6, 9.8], [0, 64, -1, 14.4, 12], [0, 78, -1, 15, 12.6], [0, 92, -1, 12.4, 10.6]], 10, (i, j) => j % 5 === 3 ? SK2 : SK, .85);
+  const vein = pts => { for (let i = 1; i < pts.length; i++) { const [x0, y0, z0] = pts[i - 1], [x1, y1, z1] = pts[i], w = 1.1, id = [[x0 - w, y0, z0], [x0 + w, y0, z0], [x1 + w * .7, y1, z1], [x1 - w * .7, y1, z1]].map(([x, y, z]) => b.vert([s * x, y, z], PLAIN, EMB, 3, 0)); b.tri(id[0], id[1], id[2], 1); b.tri(id[0], id[2], id[3], 1); } };
+  vein([[-3, 41, -11.2], [1, 48, -11.4], [-2, 55, -12.6], [3, 63, -14.2], [0, 72, -14.8]]); vein([[-2, 55, -12.6], [-7, 61, -12.6], [-8, 70, -12.4]]); vein([[7, 24, -12.3], [4, 30, -12.2], [6, 37, -11.8]]);
+  tube([[0, 80, -1, 19, 16.4], [0, 84, -1, 18.4, 16], [0, 104, 0, 16.6, 15], [0, 132, 1, 13.4, 12.4], [0, 164, 2, 9, 9], [0, 205, 3, 3.4, 4], [0, 226, 3, 0, 0]], 12, (i, j) => i < 2 ? NV : (i + j) % 4 ? IV : hex('#c3b7c4'), 1);
+  for (let j = 0; j < 14; j++) { const a = j / 14 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), L = 9 + (j * 7 % 5) * 3; b.spike([s * c * 19, 82, -1 + q * 16.4], [s * c * 21.5, 82 - L, -1 + q * 18.6], 4.6, IV, hex('#c3b7c4'), 0, [-s * q, 0, c]); }          // torn
+  return finish(b, {});
+}
+// one half of a trap of teeth, standing on its hinge: x along the hinge, y toward the tips
+function makeJaw() {
+  const b = new Build(), n = 13, gum = hex('#8f1b30'), dark = hex('#2a0d18'), lip = hex('#1a0b13'), P = (u, r, z) => { const a = .12 + u * (Math.PI - .24); return [Math.cos(a) * r, Math.sin(a) * r * .86, z]; };
+  for (const [r0, r1, z0, z1, col] of [[0, 34, 6, 7, dark], [34, 52, 7, 0, gum], [52, 44, 0, -9, lip], [44, 0, -9, -7, lip]]) b.grid(2, n, (i, j) => [P(j / (n - 1), i ? r1 : r0, i ? z1 : z0), PLAIN, col, 0, 0]);
+  for (let i = 0; i < 9; i++) { const u = (i + .5) / 9, big = i === 1 || i === 7 ? 1.5 : i % 2 ? .8 : 1; b.spike(P(u, 46, 2), P(u, 52 + 20 * big, 9 * big), 5.4, hex('#f4f1ea'), hex('#cfc7d8'), 0, [Math.sin(.12 + u * 2.9), -Math.cos(.12 + u * 2.9), 0]); } return finish(b, {});
+}
 export class Scene3D {
   constructor(canvas) { this.canvas = canvas; this.quality = 1; this.t = 0; this.cx = this.cy = 0; this.box = [0, 0, 0, 0]; this.VW = 1000; this.VH = 563; this.yaws = new WeakMap(); }
   async load(base = 'assets/') {
     const [skin, fists, ghost, gear, meta, buf] = await Promise.all([img(base + 'skin.webp'), img(base + 'fists.webp'), img(base + 'ghostfist.webp'), img(base + 'night-gear.webp'), fetch(base + 'meshes.json').then(r => r.json()), fetch(base + 'meshes.bin').then(r => r.arrayBuffer())]);
-    const g = this.g = new GL3(this.canvas, this.aa !== false); const skins = {talus: g.texture(3, skin)}; const at = makeAtlas(fists, ghost, gear); g.texture(4, at.canvas); g.texture(5, makeGround(), {repeat: true}); this.S = at.S; g.models(buf, meta); this.heroes = {talus: new Hero()}; this.skins = skins; this.hero = this.heroes.talus; g.hero(this.hero); this.fxs = new FX(this); this.gl = g; this.who = 'talus'; this.shades = [];
-    this.fetch = async id => { const s = await img(base + id + '-skin.webp'), oath = id === 'oathless'; this.skins[id] = g.texture(3, s); this.heroes[id] = oath ? new Oath(.66, OTIP) : new Night(.66, TIP); if (oath) this.runs = this.snap(new Oath(), {run0: ['run', 0], run1: ['run', .25], run2: ['run', .5], run3: ['run', .75], cut: ['drawA', .3], dash: ['dash', .35]}); else this.poses = this.snap(new Night(), {stand: null, cut: ['slashA', .3], back: ['slashB', .3], throw: ['throw', .3], dash: ['step', .35]}); g.use(3, this.skins[this.who]); this.wear(this.want); };
+    const g = this.g = new GL3(this.canvas, this.aa !== false); const skins = {talus: g.texture(3, skin)}; const at = makeAtlas(fists, ghost, gear); g.texture(4, at.canvas); g.texture(5, makeGround(), {repeat: true}); this.S = at.S; g.models(withCube(buf, meta), meta); this.heroes = {talus: new Hero()}; this.skins = skins; this.hero = this.heroes.talus; g.hero(this.hero); this.fxs = new FX(this); this.gl = g; this.who = 'talus'; this.shades = [];
+    this.giants = true; this.parts = {}; for (const [n, q] of [['armL', -1], ['armR', 1]]) this.parts[n] = g.part({m: makeArm(q)}, [0, 0, 0], () => true); this.echo = [];
+    this.fetch = async id => { const s = await img(base + id + '-skin.webp'), oath = id === 'oathless'; this.skins[id] = g.texture(3, s); this.heroes[id] = oath ? new Oath(.66, OTIP) : new Night(.66, TIP); if (oath) this.runs = this.snap(new Oath(), {run0: ['run', 0], run1: ['run', .25], run2: ['run', .5], run3: ['run', .75], cut: ['drawA', .3], dash: ['dash', .35]}), this.arms(); else this.poses = this.snap(new Night(), {stand: null, cut: ['slashA', .3], back: ['slashB', .3], throw: ['throw', .3], dash: ['step', .35]}); g.use(3, this.skins[this.who]); this.wear(this.want); };
   }
   // who is being played. The others' drawings are fetched the first time they are needed
   wear(id = 'talus') { this.want = id; if (!this.heroes[id]) { this.coming ||= {}; return this.coming[id] ||= this.fetch(id).catch(e => { this.coming[id] = null; throw e; }); } if (this.who === id && this.hero === this.heroes[id]) return; this.who = id; this.hero = this.heroes[id]; this.g.use(3, this.skins[id]); this.g.hero(this.hero, LOOK[id]); this.hero.reset(); }
@@ -26,11 +58,22 @@ export class Scene3D {
   snap(h, list) {
     const out = {}; h.calm = .55; for (const [name, anim] of Object.entries(list)) { h.reset(); h.yaw = 0; const run = anim?.[0] === 'run', w = {t: 1, abilities: [], p: {x: 0, y: 0, vx: 0, vy: run ? 170 : 0, face: Math.PI / 2, moving: run, air: 0, airT: 1, walked: run ? anim[1] * 132 : 0, anim: anim && !run && {name: anim[0], t: 1 - anim[1] * 100, dur: 100, ang: Math.PI / 2}}}; for (let i = 0; i < 60; i++) h.update(w, 1 / 60); out[name] = []; for (let k = 0; k < (anim ? 1 : 3); k++) { out[name].push(this.g.body(h, h.data, this.g.gl.STATIC_DRAW).v); for (let i = 0; i < 16; i++) h.update(w, 1 / 60); } } return out;
   }
+  // Oathless's giants: the sword, turned so that it points down, 100 long, and the jaws in it
+  arms() { const m = this.heroes.oathless.m, blade = m.verts.filter(v => v.bone === 13), tip = Math.max(...blade.map(v => v.p[2])), Q = 100 / (tip - Math.min(...blade.map(v => v.p[2]))), mid = blade.reduce((a, v) => [a[0] + v.p[0] / blade.length, a[1] + v.p[1] / blade.length], [0, 0]), turn = v => v.bone === 13 ? {...v, p: [(v.p[0] - mid[0]) * Q, (tip - v.p[2]) * Q, (v.p[1] - mid[1]) * Q], n: [v.n[0], -v.n[2], v.n[1]]} : v; this.parts.blade = this.g.part({m: {...m, still: null, verts: m.verts.map(turn)}}, [0, 0, 0], v => v.bone === 13); const J = makeJaw(); this.parts.jaw = this.g.part({m: J}, [0, 0, 0], () => true); }
+  partOf(n) { return n && (this.parts[n] ||= THINGS.includes(n) ? this.g.part({m: makeThing(n)}, [0, 0, 0], () => true) : null); }
+  // the giants of anime.js, where they are now
+  giantsOf() { const l = [], m = this.hero.m, P = this.poses || this.runs || {}; for (const s of this.fxs.giants) { const q = s.at(s.t); if (!q) continue; const part = this.partOf(s.part), e = s.pose === 'echo' ? s.body ||= this.echo.length ? this.echo[this.echo.length - 1].b : null : null, pose = s.pose && (P[s.pose] || P.cut || P.stand); if (part) l.push({...s, ...part, ...q}); else if (s.pose === 'echo' ? false : pose) l.push({...s, v: pose[0], solid: m.solid, sheet: m.sheet, ...q}); } return l; }
+  // a pose held at rank 4 and up leaves its last drawings standing behind it, one more for each step. `echo` is the ring of bodies they are kept in
+  echoes(w) {
+    const p = w.p, a = p.anim, l = [], n = a?.ult ? 4 : a?.rk >= 5 ? 3 : a?.rk >= 4 ? 2 : 0, H = this.hero; if (this.echoOf !== this.who) { this.echo = []; this.echoOf = this.who; }
+    if (n && w.t < a.t + a.dur) { const i = Math.floor((w.t - a.t) / .035); if (i < n && !this.echo.some(e => e.at === a.t && e.i === i)) { let e = this.echo.length < 8 ? {b: this.g.body(H, H.data, this.g.gl.DYNAMIC_DRAW)} : this.echo.shift(); const gl = this.g.gl; gl.bindVertexArray(null); gl.bindBuffer(gl.ARRAY_BUFFER, e.b.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, H.data); const an = a.ang ?? p.face; Object.assign(e, {at: a.t, i, t0: w.t, x: -Math.cos(an) * (n - i) * 21, y: -Math.sin(an) * (n - i) * 21, life: .22 + .05 * i}); this.echo.push(e); } }
+    for (const e of this.echo) { const k = (w.t - e.t0) / e.life; if (k >= 0 && k < 1) l.push({v: e.b.v, x: e.x, y: e.y, yaw: 0, gone: .34 + .06 * (a?.ult ? 0 : 1) + k * .6}); } return l;
+  }
   // while they Rush, and in a dash, they leave themselves behind; Afterimage's own stands and cuts
   trailOf(w, dt) {
     const p = w.p, R = this.runs, l = []; if (!R) return l; const dash = p.anim?.name === 'dash' && w.t < p.anim.t + p.anim.dur; this.trailK = (this.trailK || 0) - dt; if (!p.dead && (dash || w.rushing() && p.moving) && this.trailK <= 0) { this.trailK = dash ? .03 : .1; this.shades.push({x: p.x, y: p.y, yaw: Math.PI / 2 - (dash ? p.anim.ang : Math.atan2(p.vy, p.vx)), t: 0, v: dash ? R.dash[0] : R['run' + (Math.floor(p.walked / 33) & 3)][0], life: .32}); }
-    for (const e of this.fxs.images.splice(0)) this.shades.push({...e, yaw: Math.PI / 2 - e.ang, t: 0, v: R.cut[0], life: .5});
-    let n = 0; for (const s of this.shades) { s.t += dt; if (s.t < s.life) { this.shades[n++] = s; l.push({v: s.v, x: s.x, y: s.y, yaw: s.yaw, gone: .1 + s.t / s.life * .85}); } } this.shades.length = n; return l;
+    for (const e of this.fxs.images.splice(0)) this.shades.push({...e, yaw: Math.PI / 2 - e.ang, t: -(e.wait || 0), v: (e.late ? R.dash : R.cut)[0], life: e.life || .5});
+    let n = 0; for (const s of this.shades) { s.t += dt; if (s.t < s.life) { this.shades[n++] = s; if (s.t < 0) continue; if (s.late && s.t > s.late) { s.v = R.cut[0]; s.x += Math.cos(s.ang) * 18; s.y += Math.sin(s.ang) * 18; s.late = 0; } l.push({v: s.v, x: s.x, y: s.y, yaw: s.yaw, gone: s.late ? .1 : .1 + s.t / s.life * .85}); } } this.shades.length = n; return l;
   }
   shadesOf(w, dt) {
     const l = [], t = this.t, P = this.poses; if (!P) return l;
@@ -38,7 +81,7 @@ export class Scene3D {
     // Shadow Step leaves a string of them that come apart behind you
     const p = w.p, on = p.anim && p.anim.name === 'step' && w.t < p.anim.t + p.anim.dur; this.trailK = (this.trailK || 0) - dt; if (on && this.trailK <= 0) { this.trailK = .035; this.shades.push({x: p.x, y: p.y, yaw: Math.PI / 2 - p.anim.ang, t: 0}); } let n = 0; for (const s of this.shades) { s.t += dt; if (s.t < .3) { this.shades[n++] = s; l.push({v: P.dash[0], x: s.x, y: s.y, yaw: s.yaw, gone: .12 + s.t / .3 * .85}); } } this.shades.length = n; return l;
   }
-  reset() { this.fxs.clear(); this.hero.reset(); this.shades.length = 0; this.cx = this.cy = 0; }
+  reset() { this.fxs.clear(); this.hero.reset(); this.shades.length = 0; this.echo.length = 0; this.cx = this.cy = 0; }
   resize(w, h) { const c = this.canvas; w = Math.max(320, Math.round(w * this.quality)); h = Math.max(200, Math.round(h * this.quality)); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const a = w / h; [this.VW, this.VH] = stage.frame(a); }
   destroy() { this.g.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
 
@@ -60,7 +103,7 @@ export class Scene3D {
   body(art, size, x, y, z, turn, swing) { const k = size * 1.12 * this.fit; if (swing !== undefined) this.g.model(art, x, y, z, k, Math.PI / 2 - swing, Math.PI / 2); else this.g.model(art, x, y, z - 8, k, 1, turn); }
   arrow(o, c) { const [x, y, w] = this.g.project(o.x, o.y, 20), ok = w > 0 && Math.abs(x) < .95 && Math.abs(y) < .86; if (ok) return; const dx = o.x - this.cx, dy = -(o.y - this.cy), a = this.canvas.width / this.canvas.height, k = Math.min(.92 / Math.abs(dx || 1), .74 * a / Math.abs(dy || 1)), s = this.S.arrow, q = this.canvas.width / 1000 * 30; this.g.sprite(dx * k, dy * k * a, 0, q, q, s, c, 1, Math.atan2(-dy, dx), 2, 0); }
 
-  tick(w, dt) { this.t += dt; for (const e of w.fx) this.fxs.event(e, w); w.fx.length = 0; this.fxs.update(dt); }
+  tick(w, dt) { this.t += dt; const a = w.p.anim; if (a && a !== this.lastMove) { this.lastMove = a; moved(this.fxs, a, w); } for (const e of w.fx) this.fxs.event(e, w); w.fx.length = 0; this.fxs.update(dt); }
   draw(w, dt = 1 / 60) {
     PITCH = stage.LENS.pitch * Math.PI / 180; FOV = stage.LENS.fov * Math.PI / 180; const g = this.g, fx = this.fxs, p = w.p, t = this.t, tx = p.x + p.vx * .16, ty = p.y + p.vy * .16 - 14; this.fit = 1.16; this.hp = p;
     if (Math.hypot(tx - this.cx, ty - this.cy) > 500) { this.cx = tx; this.cy = ty; } const e = 1 - Math.exp(-dt * 7); this.cx += (tx - this.cx) * e; this.cy += (ty - this.cy) * e; const [sx, sy] = fx.camera(), Z = 1 + fx.zoom * 1.4, dist = this.VH * .46 / Math.tan(FOV / 2) / Z, cx = this.cx + sx, cy = this.cy + sy * 1.2;
@@ -82,6 +125,7 @@ export class Scene3D {
     stage.drawMarks(this, w, t); stage.drawFlying(this, w, t); fx.drawProps(); fx.drawParts();
     this.hero.update(w, fx.freeze > 0 ? dt * .1 : dt); const ink = Math.max(.9, this.canvas.height / 563 * .72); g.castHero(); g.flushModels(this.inkOff ? 0 : ink); if (w.night) g.drawShades(this.shadesOf(w, dt), ink * 1.1, this.heroes.nightveil || this.hero); const wink = p.inv > 0 && !p.dead && fx.red > .02 && Math.floor(t * 18) % 2, force = Math.min(1, w.force / 100); g.drawHero(ink * 1.25, w.force >= 100 ? .95 + .05 * Math.sin(t * 16) : force * .9, wink ? .6 : 0, w.night && w.veiled ? 1 : 0); if (w.oath) g.drawShades(this.trailOf(w, dt), ink * 1.1, this.hero, [.5, .78, 1], [1.1, 2.2, 1.9]);
 
+    const E = this.echoes(w), C = ECHO[this.who]; if (E.length) g.drawShades(E, ink * 1.1, this.hero, C.line, C.dye); g.drawGiants(this.giantsOf(), ink * 1.7, .35);
     // ── light, blows and dust
     stage.drawFists(this, w, fx, this.hero.hands.map(h => [h[0], h[2], h[1]]), stage.overdriven(w)); fx.drawShapes(fx.air); g.flush('S', true); g.flush('P', true); fx.drawNums(); stage.drawArrows(this, w); g.flush('P', false); fx.drawShapes(fx.top); g.flush('S', false);
   }
