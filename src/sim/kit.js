@@ -48,7 +48,7 @@ export function installKit(W) {
   P.busiest = function (len, w) { const p = this.p; let best = null, bn = 0; const a0 = this.rnd() * TAU, tmp = []; for (let i = 0; i < 14; i++) { const a = a0 + i / 14 * TAU, l = this.grid.line(p.x, p.y, a, len, w, tmp); let n = 0; for (const f of l) n += f.boss ? 5 : 1; if (n > bn) { bn = n; best = a; } } return best; };
   P.aim = function (f) { return Math.atan2(f.y - this.p.y, f.x - this.p.x); };
   P.inView = function (f) { return Math.abs(f.x - this.p.x) < this.vw * .52 && Math.abs(f.y - this.p.y) < this.vh * .55; };
-  P.act = function (name, ang, dur = .3, force) { const p = this.p; if (!force && p.anim && p.anim.pri && this.t < p.anim.t + p.anim.dur) return; p.anim = {name, ang, t: this.t, dur, pri: !!force}; if (ang !== undefined && Math.abs(Math.cos(ang)) > .25) p.look = Math.cos(ang) > 0 ? 1 : -1; p.lookT = this.t + dur; };
+  P.act = function (name, ang, dur = .3, force) { const p = this.p; if (!force && p.anim && p.anim.pri && this.t < p.anim.t + p.anim.dur) return; p.anim = {name, ang, t: this.t, dur, pri: !!force, ...this.whose()}; if (ang !== undefined && Math.abs(Math.cos(ang)) > .25) p.look = Math.cos(ang) > 0 ? 1 : -1; p.lookT = this.t + dur; };
 
   // ── hands
   // one attack that reaches different foes at different times: a ring rolling out, an arm coming round. `when(f)` is how long it takes to get there
@@ -69,7 +69,9 @@ export function installKit(W) {
   P.canGrab = function (f) { return !f.dead && !f.boss && !f.final && !f.held && !f.balled && !f.fixed && !f.wall && !(f.air > 0); };
   P.drag = function (f, x, y, time, stop) { this.pull(f, x, y, time, stop); if (this.has('rough') && f.pile && !(f.barbT > this.t)) { f.barbT = this.t + .5; this.addCrack(f, 2, this.sOf('clothesline').dmg, {src: 'clothesline'}); } };
   P.sOf = function (id) { return this.abilities.find(a => a.id === id)?.s || BY_ID[id].base; };
-  P.boom = function (kind, x, y, r, o = {}) { if (this.view) this.fx.push({k: kind, x, y, r, ult: !!this.cur?.ult, ...o}); };
+  P.boom = function (kind, x, y, r, o = {}) { if (this.view) this.fx.push({k: kind, x, y, r, ...this.whose(), ...o}); };
+  // who is doing it, for the drawing alone: which ability, how far along (rank 1 to 5, the side chosen at 3, Unleashed). Read by src/view/anime.js
+  P.whose = function () { const c = this.cur; return c ? {src: c.id, rk: c.rank, fk: c.fork, ult: !!c.ult} : {ult: false}; };
   P.stepKit = function (dt) {
     const fast = this.mul.tempo * (this.oath ? this.hands() : 1);
     for (const ab of this.abilities) {
