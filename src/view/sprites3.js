@@ -7,7 +7,7 @@ const BLOW = [.05, .09, .14, .34, .46, .58, .68, .80, .90];
 const TURNS = new Set(['beatdown', 'piledriver', 'seeingdouble', 'drumroll', 'punchingbag']), PLAIN = {piledriver: /left|right/, compactcar: /right/, volley: /dive/}, HIGH = new Set(['crater', 'piledriver', 'groundpound', 'earthquake', 'rubble', 'compactcar', 'epicenter', 'dumpster', 'suplex', 'drumroll', 'expresstrain', 'fusebox']);          // HIGH: these come from over his head
 // how big each is drawn (k), the colour and strength of the light along their edge, and for the slim two: when each picture of their one attack ends, as a part of the whole. "hes a bit too big still" (Christan,
 // 26 December 2026) took Talus from 142 to 114; the other two stand a little under him
-export const DRAWN = {talus: {file: 'talus-drawn', k: 114}, nightveil: {file: 'nightveil-drawn', k: 92, pt: [.62, .42, 1], glow: 1, blow: [.03, .07, .13, .30, .40, .62, .78, .90]}, oathless: {file: 'oathless-drawn', k: 96, pt: [1, .22, .30], glow: .4, blow: [.03, .07, .13, .30, .40, .62, .78, .90]}};
+export const DRAWN = {talus: {file: 'talus-drawn', rig: 'talus-rig', k: 114}, nightveil: {file: 'nightveil-drawn', k: 92, pt: [.62, .42, 1], glow: 1, blow: [.03, .07, .13, .30, .40, .62, .78, .90]}, oathless: {file: 'oathless-drawn', k: 96, pt: [1, .22, .30], glow: .4, blow: [.03, .07, .13, .30, .40, .62, .78, .90]}};
 export class Drawn {
   static async load(g, base, id) { const d = new Drawn(), q = DRAWN[id], n = base + q.file, [m, a, b, c] = await Promise.all([fetch(n + '.json').then(r => r.json()), img(n + '-a.webp'), img(n + '-b.webp'), img(n + '-c.webp')]); d.m = m; d.tex = [g.texture(9, a), g.texture(10, b), g.texture(11, c)]; d.W = m.w; d.H = m.h; d.k = q.k; d.q = q; return d; }
   // which picture he is in: a blow while one is being thrown, else running, else standing. As in a fighting game there is one side of him, and it is turned over when he looks the other way.
@@ -22,8 +22,8 @@ export class Drawn {
     else if (blow) { const k = (w.t - a.t) / a.dur; clip = 'punch'; const own = this.q.blow, B = own || BLOW; i = B.findIndex(e => k < e); i = i < 0 ? C.punch.n - 1 : own ? i : i + 2; }
     else if (p.moving) { clip = 'run'; i = Math.floor((p.walked || 0) / (this.k * .0986)) % C.run.n; } else i = Math.floor(t * 9) % C.idle.n;
     return this.at(clip, i, this.left, sx1, sy1);
-    let x0 = -ox * k, x1 = (sw - ox) * k, u0 = sx / this.W, u1 = (sx + sw) / this.W; if (flip) { [x0, x1] = [-x1, -x0]; [u0, u1] = [u1, u0]; } return {box: [x0, (oy - sh) * kh, x1, oy * kh], uv: [u0, sy / this.H, u1, (sy + sh) / this.H], flip, clip, i};
-  }  // where a picture is on the sheet, how big, and where in it he stands
+  }
+  // where a picture is on the sheet, how big, and where in it he stands
   at(clip, i, flip, sx1 = 1, sy1 = 1) {
     const q = this.m.f[this.m.clips[clip].at + i], k0 = this.k / this.m.ppm, k = k0 * sx1, kh = k0 * sy1, [sx, sy, sw, sh, ox, oy] = q;
     let x0 = -ox * k, x1 = (sw - ox) * k, u0 = sx / this.W, u1 = (sx + sw) / this.W; if (flip) { [x0, x1] = [-x1, -x0]; [u0, u1] = [u1, u0]; } return {box: [x0, (oy - sh) * kh, x1, oy * kh], uv: [u0, sy / this.H, u1, (sy + sh) / this.H], flip, clip, i};

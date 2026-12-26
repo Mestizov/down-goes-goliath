@@ -15,3 +15,5 @@ Nightveil and Oathless are made the same way, by other files: `slim.py` (a lean 
     v/bin/python shoot2.py nightveil idle; v/bin/python shoot2.py nightveil run; v/bin/python shoot2.py nightveil slash
     v/bin/python shoot2.py oathless idle; v/bin/python shoot2.py oathless run; v/bin/python shoot2.py oathless cut
     v/bin/python pack.py ../../assets/nightveil-drawn nightveil; v/bin/python pack.py ../../assets/oathless-drawn oathless
+
+On trial: Talus as a live rig instead of pictures (`?rig` in the game's address, `src/view/rig3.js`). `v/bin/python export.py ../../assets/talus-rig` writes his model, bones and poses. The two `-rig` files are left out of the offline copy while it is a trial.
