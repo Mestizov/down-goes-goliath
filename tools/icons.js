@@ -8,6 +8,7 @@ export const PICK = {
   // Nightveil's
   razorknife: {t: .1, dx: 30, at: [.4, 0, .8], d: 104, rank: 3}, batblade: {t: .26, dx: 40, vh: 230, d: 90}, flock: {t: .3, dx: 30, vh: 230, d: 110, rank: 5}, shadowslash: {t: .06, dx: 22, vh: 215}, bladehalo: {t: .08, vh: 250, dx: 0, up: 14, n: 6}, shadowstep: {t: .1, move: 1, dx: -20, vh: 215, up: 18},
   shadowanchor: {t: .5, dx: 10, vh: 215, n: 2, d: 90}, smoke: {t: .6, vh: 270, dx: 30, up: 12}, deathmark: {t: .24, dx: 40, up: 34, vh: 215, n: 1, d: 84}, grapple: {t: .1, dx: 60, vh: 235, n: 2, d: 96}, blackout: {t: .34, vh: 300, dx: 0, n: 8, pre: 'm'}, hollowcloak: {t: .08, vh: 240, hit: true, dx: 0},
+  cutthroat: {t: .1, dx: 30, vh: 240, up: 34, n: 1, d: 70}, fade: {t: .1, dx: 0, vh: 270, up: 30, n: 6}, outofnowhere: {t: .22, dx: 40, vh: 260, up: 30, d: 96, n: 3}, lightsout: {t: .48, dx: 22, vh: 290, up: 24}, lastbreath: {t: .16, dx: 40, vh: 250, up: 34, d: 90, n: 1, veil: 1},
   // Oathless's
   firstcut: {t: .07, dx: 26, vh: 220}, flyingcut: {t: .2, dx: 50, vh: 240, d: 100}, onestroke: {t: .1, dx: 30, up: 24, vh: 230, n: 1, d: 84, at: [.2]}, thousandcuts: {t: .24, dx: 0, vh: 260, n: 8},
   openjaws: {t: .07, hit: true, vh: 250, dx: 0, up: 10, n: 6}, giveitback: {t: .1, dx: 26, vh: 240}, comecloser: {t: .08, dx: 0, vh: 300, n: 7}, wolftrap: {t: .36, dx: 60, vh: 250, up: 6, d: 110, at: [.1, .5, -.3, .2]},

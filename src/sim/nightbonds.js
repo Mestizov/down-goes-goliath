@@ -35,6 +35,7 @@ function general(k, same, rest) {
   if (k === 'knife') return same.length ? `Its Knives count with those from ${and(same.map(star))}, so you get keen Knives sooner.` : '';
   if (k === 'shadow') return same.length ? `Its Shadows count toward the same limit as those from ${and(same.map(star))}.` : 'Its Shadow keeps attacking while you walk on.';
   if (k === 'mark') return rest.length ? `Its Marks store part of the damage from ${and(rest.slice(0, 3).map(star))}.` : 'Its Marks store part of the damage from all your abilities.';
+  if (k === 'veil') return rest.length ? `Its Veils let ${and(rest.filter(a => a.def.home !== 'shadow').slice(0, 3).map(star)) || 'your attacks'} Ambush foes.` : 'Its Veils let your attacks Ambush foes.';
   if (k === 'detonate') return same.length ? `It and ${and(same.map(star))} both Detonate your Marks.` : '';
   if (same.length && ['cut', 'devour', 'rush'].includes(k)) return `It and ${and(same.map(star))} count together for the ${KW[k].name} bonuses.`; return '';
 }

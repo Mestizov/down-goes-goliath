@@ -8,7 +8,7 @@ import {oathEvent} from './fxoath.js';
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
 // when the screen is full, new effects skip their flash and come in thinner.
 const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), CH = 30;          // CH: the height of a fist
-const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste};
+const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste, veil: PAL.veil};
 const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
 
 const bright = c => { const m = 1 / Math.max(c[0], c[1], c[2], .01); return m > 1 ? c.map(v => v * m) : c; };
@@ -57,6 +57,8 @@ export class FX {
       case 'ding': this.spark(e.x, e.y, CH, 34, PAL.tremor, {minor: true}); this.s('ground', K.seismic, e.x, e.y, 0, e.r * 1.6, e.r * 1.6, {life: .22, pal: PAL.tremor, minor: true, p0: 1}); this.shake(.02); S.push(['jab', 1.2]); return;
       case 'grab': this.s('air', K.swirl, e.x, e.y, 20, 60, 60, {life: .25, pal: PAL.pile}); S.push(['whoosh', .8]); return;
       // Slams
+      case 'ram': { const c = Math.cos(e.ang), s = Math.sin(e.ang); this.s('air', K.punch, e.x, e.y, CH, e.r * 1.1, e.r * .9, {life: .2, rot: e.ang, pal: PAL.charge, minor: true}); this.dust(e.x, e.y, 2 + Math.min(4, e.n), e.r * .5, PAL.dust, 20); this.sparks(e.x + c * 10, e.y + s * 10, CH, 5, 420, [1, .6, .25], e.ang, 1.2); S.push(['thud', .8]); return; }
+      case 'stomp': this.s('ground', K.cracks, e.x, e.y, 0, e.r, e.r, {life: 1.3, pal: PAL.tremor, p0: e.n * 3, minor: true}); this.s('ground', K.seismic, e.x, e.y, 0, e.r, e.r, {life: .45, pal: PAL.tremor, alpha: .8}); this.rocks(e.x, e.y, 3 + e.n, e.r * .6, .7, .7); S.push(['thud', .7 + e.n * .1]); return;
       case 'slam': this.slam(e.x, e.y, e.r, {small: e.small, burst: e.burst, pal: e.quake ? PAL.tremor : e.sky ? PAL.launch : e.links ? PAL.pile : PAL.force}); if (e.sky) this.props.push({spr: 'fist' + lv, down: true, x: e.x, y: e.y, z0: 0, t: .14, life: .14, size: e.r * 1.1, stay: .2, side: 0}); S.push([e.small ? 'thud' : 'slam', e.burst ? 1.3 : 1]); return;
       case 'fall': this.s('ground', K.tellRound, e.x, e.y, 0, e.r, e.r, {life: e.t, pal: PAL.force, alpha: .55, p1: 1}); this.props.push({spr: 'boulder', x: e.x, y: e.y, z0: 620, t: 0, life: e.t, size: e.r * .95, trail: PAL.charge, side: rr(-160, 160)}); return;
       case 'fist': this.s('ground', K.tellRound, e.x, e.y, 0, e.r, e.r, {life: e.t, pal: PAL.tremor, alpha: .5, p1: 1}); this.props.push({spr: 'fist' + Math.max(1, lv), down: true, x: e.x, y: e.y, z0: 520, t: 0, life: e.t, size: e.r * 2.3, stay: .3, side: 0, ghost: true}); return;

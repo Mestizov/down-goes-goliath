@@ -23,18 +23,18 @@ export function installKit(W) {
   P.recount = function () {
     const b = this.body, m = this.mul;
     m.dmg = 1 + .08 * (b.might || 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = 1 + .053 * (b.tempo || 0); m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
-    this.flags = {}; for (const k of KEYS) this.res[k] = 0;
+    if (this.night) this.trades(m); this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.kinds) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; }
-    this.derive();
+    if (this.ways) this.payAll(); this.derive(); this.countAttrs();
     m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest();
     if (!this.keys.has('force')) this.force = 0;
-    for (const ab of this.abilities) { ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0)); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; }
+    for (const ab of this.abilities) { ab.scale = this.scaleOf(ab.def, ab.fork, ab.ult && ab.with); ab.grown = this.growth(ab.scale); ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0), {grown: ab.grown}); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; }
   };
-  P.numbers = function (def, rank, live, ult, boost = 0) {          // boost: extra damage from the rarity of its cards
+  P.numbers = function (def, rank, live, ult, boost = 0, o = {}) {          // boost: extra damage from the rarity of its cards · o.grown: how far his powers take it (attrs.js; not given: as the ability is without a side or a form, all counted), o.bare: without them
     const s = {...def.base}, add = l => { for (const [k, v] of Object.entries(l)) s[k] = typeof v === 'string' ? s[k] + +v : s[k] * v; };
     for (const n of [2, 4, 5]) if (rank >= n) add(def['r' + n][1]); if (ult) add(def.ult.set);
     if (live && this.street) { const S = this.street, up = (rank - 1) / 4; if (s.dmg) s.dmg *= S.weak + (1 - S.weak) * up; if (s.cd) s.cd /= S.slow + (1 - S.slow) * up; }
-    if (live) { if (s.dmg) s.dmg *= this.mul.dmg * (1 + boost); if (s.boost) s.boost *= 1 + boost; /* Blackout: what it does is how hard its Detonations hit */ for (const k of AREA) if (s[k]) s[k] *= this.mul.area; }
+    if (live) { const g = o.bare ? 1 : o.grown || (def.scale ? this.growth(def.scale, this.have) : 1); if (s.dmg) s.dmg *= this.mul.dmg * (1 + boost) * g; if (s.boost) s.boost *= (1 + boost) * g; /* Blackout: what it does is how hard its Detonations hit */ for (const k of AREA) if (s[k]) s[k] *= this.mul.area; }
     return s;
   };
 
@@ -208,7 +208,7 @@ export const K = {
     for (let i = 0; i < s.n; i++) {
       const f = (jug && w.nearest(s.range * 1.5, q => w.isUp(q) && !seen.has(q.id))) || w.nearest(s.range, q => !seen.has(q.id) && (jug || !(q.air > 0))); if (!f) break; seen.add(f.id); n++; const up = w.isUp(f), a = w.aim(f), d = s.dmg * (jug && up ? 2 : 1), throwIt = (f, d) => ({dmg: d, ang: a, throw: bowl ? 290 : 46, time: bowl ? .7 : 1, wide: 1.5, bowl: bowl ? .8 : 0});
       if (n === 1) w.act('right', a, .42); w.boom('hook', f.x, f.y - f.z, 40, {ang: a}); const x = f.x, y = f.y; w.blow([f], d, {src: ab.id, launch: f => throwIt(f, d)});
-      if (ab.ult) { const r = 104 * w.mul.area, crew = w.near(x, y, r).filter(q => q !== f && !q.dead && !q.held && !(q.air > 0)).slice(0, 11); w.boom('upheave', x, y, r); for (const q of crew) seen.add(q.id); w.blow(crew, d * .6, {src: ab.id, rep: true, launch: () => ({dmg: d * .6, ang: a, throw: 46, time: 1, wide: 1.2, mirror: true})}); w.later(.05, () => w.pileAdd([f, ...crew], {src: ab.id})); }
+      if (ab.ult) { const r = 104 * w.mul.area, crew = w.near(x, y, r).filter(q => q !== f && !q.dead && !q.held && !(q.air > 0)).slice(0, 11); w.boom('upheave', x, y, r); for (const q of crew) seen.add(q.id); w.blow(crew, d * .6, {src: ab.id, rep: true, launch: () => ({dmg: d * .6, ang: a, throw: bowl ? 290 : 46, time: bowl ? .7 : 1, wide: 1.2, bowl: bowl ? .8 : 0, mirror: true})}); w.later(.05, () => w.pileAdd([f, ...crew], {src: ab.id})); }
       if (jug && !up) w.later(.45, () => { if (f.dead || !w.isUp(f)) return; w.boom('hook', f.x, f.y - f.z, 40, {ang: a}); w.blow([f], s.dmg * 2, {src: ab.id, launch: f => throwIt(f, s.dmg * 2)}); });
     }
     if (!n) return false;

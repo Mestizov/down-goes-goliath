@@ -1,4 +1,4 @@
-import {D, FIGHT} from '../data/oathless.js';
+import {D, FIGHT, POWER} from '../data/oathless.js';
 import {otherKey} from '../data/unleashed.js';
 // Oathless's rules: one sword, one loop. It Devours a hit on you, the next Cut lets that out as a huge slash, letting it out makes you Rush, and what you
 // kill while you Rush makes the sword hungry again sooner. world.js, combat.js and kit.js call in here only when Oathless is the one playing.
@@ -12,7 +12,7 @@ const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2;
 
 export function installOath(W) {
   const P = W.prototype;
-  P.initOath = function () { this.wolves = []; this.answers = this.eaten = this.meals = 0; this.sprung = false; this.hotT = this.rushT = this.twinN = 0; this.hunger = D.hungry; this.p.guards = 1; this.onBlock = f => this.devoured(f); };
+  P.initOath = function () { this.wolves = []; this.answers = this.eaten = this.meals = 0; this.sprung = false; this.whet = this.cutN = 0; this.ateT = -99; this.hotT = this.rushT = this.twinN = 0; this.hunger = D.hungry; this.p.guards = 1; this.onBlock = f => this.devoured(f); };
   P.fxd = function (k, x, y, o) { if (this.view) this.fx.push({k, x, y, ...o}); };
   const recount = P.recount;
   P.recount = function () {
@@ -20,19 +20,20 @@ export function installOath(W) {
     this.harder = (A.ronin ? D.ronin : 1) * (A.threeschools && has('blade') && has('trap') && has('cover') ? D.three : 1);
     const first = this.abilities.find(a => a.id === 'firstcut'); if (A.firstfoot && first) { first.s.dmg *= D.foot; first.s.r *= 1.2; }
     const p = this.p; if (A.ronin && !this.roninOn) { this.roninOn = true; p.maxHp = Math.round(p.maxHp * D.roninHp); p.hp = Math.min(p.hp, p.maxHp); }
+    if (A.norest && !this.tiredOn) { this.tiredOn = true; p.maxHp = Math.max(40, p.maxHp - D.tired); p.hp = Math.min(p.hp, p.maxHp); }
   };
   // would this Art do anything in this build? (offers.js asks)
   P.oathWorks = function (a) { const A = this.aug, any = f => this.abilities.some(f); if (FIGHT[a.id] && A[FIGHT[a.id]]) return false; return !a.types || a.types.every(t => any(b => b.def.type === t)); };
 
   // ── what a hit means here
-  P.oathHurt = function (dmg, f) { if (f?.dimT > this.t) dmg *= .5; if (this.aug.thickfur && this.rushing()) { dmg *= D.fur; this.fire('thickfur'); } return dmg; };
+  P.oathHurt = function (dmg, f) { if (this.aug.noscabbard) dmg *= D.wound; if (f?.dimT > this.t) dmg *= .5; if (this.aug.thickfur && this.rushing()) { dmg *= D.fur; this.fire('thickfur'); } return dmg; };
   P.oathIn = function (f, dmg, o) {
     dmg *= this.harder; if (o.cut && (f.boss || f.final) && f.hp < f.maxHp * this.line()) dmg *= D.bossLine; if (this.hotT > this.t && this.kindOf[o.src] === 'blade') dmg *= D.low;
     if (this.rushing()) dmg *= (this.res.rush >= 3 ? D.rushDmg : 1) * (this.aug.heavypaws ? D.paws : 1); return dmg;
   };
   P.oathKill = function (f, o) {
-    const A = this.aug; if (this.rushing()) { this.hunger -= A.stillhungry ? D.soonMore : D.soon; if (A.stillhungry) this.fire('stillhungry'); if (A.huntingparty && o.cut && this.ration('party', D.party)) { this.fire('huntingparty'); this.pack(1, this.wolfDmg(), o.src); } }
-    for (const z of this.zones) if (z.kind === 'jaws' && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < (z.r + f.r) ** 2 && ++z.died >= 6) { z.died = 0; this.feed(1); }
+    const A = this.aug; if (o.cut) { this.whet = Math.min(1, this.whet + POWER.edge); if (++this.cutN % POWER.sips === 0) this.heal(POWER.sip * this.have.cut); } if (this.rushing()) { this.hunger -= this.spree(); if (A.stillhungry) this.fire('stillhungry'); if (A.huntingparty && o.cut && this.ration('party', D.party)) { this.fire('huntingparty'); this.pack(1, this.wolfDmg(), o.src); } }
+    for (const z of this.zones) if (z.kind === 'jaws' && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < (z.r + f.r) ** 2 && ++z.died >= 10) { z.died = 0; this.feed(1); }
   };
 
   // ── Cut
@@ -61,18 +62,20 @@ export function installOath(W) {
   };
 
   // ── Devour
+  P.wait = function () { return D.hungry * (this.aug.starving ? D.starve : 1) / (1 + (this.have?.devour || 0) / POWER.eager); };          // seconds until the next Devour is ready
+  P.spree = function () { return (this.aug.stillhungry ? 2 : 1) * POWER.spree * (this.have?.rush || 0); };          // how much sooner for each kill while Rushing
   P.jawsMax = function () { return 1 + (this.res.devour >= 2 ? 1 : 0) + (this.aug.twomouths ? 1 : 0) + (this.abilities.some(a => a.ult && a.id === 'openjaws') ? 2 : 0); };
   P.feed = function (n = 1) { const p = this.p, was = p.guards; p.guards = Math.max(was, Math.min(this.jawsMax(), was + n)); if (p.guards > was) { this.made.devour += p.guards - was; this.fxd('hungry', p.x, p.y, {}); } return p.guards > was; };
   P.biteAll = function (dmg, r, src, o) { const p = this.p; this.fxd('bite', p.x, p.y, {r}); this.strike(this.near(p.x, p.y, r).slice(), dmg, {src, kw: 'devour', push: 200, ...o}); this.strikeLamps(p.x, p.y, r); };
   P.devoured = function (f) {
-    const A = this.aug, p = this.p; this.paid.devour++; this.meals++; this.eaten = Math.min(D.held, this.eaten + 1); this.act('devour', f ? this.aim(f) : undefined, .4, true); this.fxd('devour', p.x, p.y, {ang: f ? this.aim(f) : p.face});
+    const A = this.aug, p = this.p; this.paid.devour++; this.meals++; this.ateT = this.t; this.eaten = Math.min(D.held, this.eaten + 1); this.act('devour', f ? this.aim(f) : undefined, .4, true); this.fxd('devour', p.x, p.y, {ang: f ? this.aim(f) : p.face});
     const a = this.abilities.find(b => b.id === 'openjaws'); if (a) { this.biteAll(a.s.dmg, a.s.r, a.id); if (this.has('bitetwice')) this.later(.5, () => this.biteAll(a.s.dmg, a.s.r, a.id)); } if (this.has('lickwounds')) this.heal(6);
     if (A.goodmeal) { this.fire('goodmeal'); this.heal(D.meal); } if (A.answer) this.answers = D.answer; if (A.theycome) { this.fire('theycome'); this.pack(5, this.wolfDmg(), 'firstcut'); } if (A.headstart) { this.fire('headstart'); this.startRush(); }
     if (A.cutbothways) { const r = 150 * this.mul.area * this.cutReach(); this.fire('cutbothways'); this.fxd('arc', p.x, p.y, {r, ang: p.face, arc: TAU}); this.strike(this.near(p.x, p.y, r).slice(), this.sOf('firstcut').dmg * 2, {src: 'firstcut', cut: true, at: {}}); }
   };
   // what it ate comes out: a slash as long as half the screen
   P.letOut = function (ang) {
-    const A = this.aug, p = this.p, at = {}, k = (A.bigbite ? D.outBig : 1) * (this.res.devour >= 3 ? D.outThree : 1) * (A.starving ? D.outWeak : 1), dmg = (34 + 5 * this.level) * this.mul.dmg * D.outMul * k, L = D.outLen * this.mul.area * this.cutReach(), w = D.outW * this.mul.area * (A.bigbite ? 1.3 : 1); this.eaten--; this.paid.rush++;
+    const A = this.aug, p = this.p, at = {}, k = (A.bigbite ? D.outBig : 1) * (this.res.devour >= 3 ? D.outThree : 1) * (A.starving ? D.outWeak : 1), dmg = (34 + 5 * this.level) * this.mul.dmg * D.outMul * k * this.growth({devour: 1}), L = D.outLen * this.mul.area * this.cutReach(), w = D.outW * this.mul.area * (A.bigbite ? 1.3 : 1); this.eaten--; this.paid.rush++;
     const go = mul => { const x = p.x, y = p.y; this.fxd('letout', x, y, {ang, len: L, w, again: mul < 1}); this.strike(this.grid.line(x, y, ang, L, w, []).slice(), dmg * mul, {src: 'firstcut', cut: true, each: true, kw: 'devour', big: true, push: 160, at}); this.strikeLamps(x + Math.cos(ang) * L / 2, y + Math.sin(ang) * L / 2, L / 2); };
     go(1); if (A.secondhelping) { this.fire('secondhelping'); this.later(.35, () => go(D.outAgain)); } this.startRush();
   };
@@ -80,11 +83,11 @@ export function installOath(W) {
   // ── Rush
   P.rushing = function () { return this.rushT > 0 || !!this.aug.neverstop; };
   P.startRush = function (sec) { const p = this.p, was = this.rushing(); this.rushT = Math.min(D.rushMost, Math.max(this.rushT, sec ?? D.rushFor + (this.res.rush >= 2 ? D.rushTwo : 0) + (this.aug.keeprunning ? D.rushLong : 0))); this.sprung = true; this.made.rush++; this.fxd('rush', p.x, p.y, {on: !was}); };
-  P.pace = function () { return this.rushing() ? D.walk : 1; };
+  P.pace = function () { return (this.rushing() ? D.walk : 1) * (this.aug.fullbelly ? D.heavyBelly : 1); };
   P.hands = function () { return !this.rushing() ? 1 : this.aug.neverstop ? D.fastAlways : D.fast; };
 
   // ── wolves: they run along the ground, each at a foe of its own
-  P.wolfDmg = function () { return (8 + .9 * this.level) * this.mul.dmg; };          // one that an Art brings: it grows with your level
+  P.wolfDmg = function () { return (8 + .9 * this.level) * this.mul.dmg * this.growth({rush: 1}); };          // one that an Art brings: it grows with your level
   P.pack = function (n, dmg, src, o = {}) { const p = this.p, taken = new Set(); for (let i = 0; i < n; i++) { const f = this.nearest(D.wolfRange, q => !taken.has(q.id)) || this.nearest(D.wolfRange); if (f) taken.add(f.id); const a = f ? this.aim(f) : p.face + i; this.wolves.push({id: ++this.ids, x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, t: 0, v: 240, dmg, src, target: f, left: o.more ? 4 : 1, big: !!o.big, seen: new Set()}); } while (this.wolves.length > 50) this.wolves.shift(); if (n) this.fxd('howl', p.x, p.y, {n}); };
   P.stepWolves = function (dt) {
     let n = 0; for (const s of this.wolves.slice()) {
@@ -96,7 +99,7 @@ export function installOath(W) {
   };
 
   P.stepOath = function (dt) {
-    const A = this.aug, p = this.p, max = this.jawsMax(); this.stepWolves(dt); if (this.rushT > 0) this.rushT -= dt; const wait = A.starving ? D.hungryFast : D.hungry;
+    const A = this.aug, p = this.p, max = this.jawsMax(); this.stepWolves(dt); this.whet = Math.max(0, this.whet - POWER.dull * dt); if (this.rushT > 0) this.rushT -= dt; const wait = this.wait();
     if (p.guards >= max) this.hunger = wait; else { this.hunger = Math.min(wait, this.hunger - dt); if (this.hunger <= 0) { this.hunger = wait; this.feed(1); } }
     if (A.lowstance) for (const a of this.abilities) { if (a.casts === a.sawn) continue; a.sawn = a.casts; if (a.def.type === 'trap') { this.hotT = this.t + D.lowFor; this.fire('lowstance'); } }
     if (A.runover && this.rushing()) for (const f of this.near(p.x, p.y, p.r + 26).slice()) if (this.touch(f, 'runover', .5)) { this.fire('runover'); this.strike([f], this.wolfDmg() * D.runOver, {src: 'firstcut', kw: 'rush', push: 260}); }

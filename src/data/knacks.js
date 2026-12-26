@@ -7,10 +7,20 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 //   own, far   the odds of the four rarities, for what fits his build and for what comes from outside it
 //   luck    how much likelier Rare and Legendary get, each by its own share, with every screen that had neither. It starts again when one comes up
 //   ranks, start, boost, stat   what the four rarities are worth: ranks for an ability he has, the rank a fresh one starts at, extra damage for that ability, how many times a stat counts
+//   wants   how likely a stat his abilities grow from is to come up, against its rarity: the first number if none of his ranks grow from it, both together if all of them do
 //   aug     how likely an Augment is to come up, by its own fixed rarity (augments.js, RARE)
-export const DEAL = {kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
+export const DEAL = {wants: [.4, 1.6], kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
+// Talus's six stats are what his builds are made of, so they come up more often for him
+export const TALUS_DEAL = {...DEAL, wants: [.5, 1], kinds: {...DEAL.kinds, stat: 3, far: 1.9}};
+// Talus's on Hard: adapting to the cards should win more than a plan made before the run. On Normal ranking up his fists and any one other ability was enough, so nothing made a player use what turned up.
+//   each   rank cards come this often for every ability that can still go up, and at most as often as kinds.rank: a small build sees few of them
+//   first  and the ability he starts with, which every plan can count on, counts this much of one          start   a rarer new ability comes at a higher rank, so it can be worth changing course for
+export const HARD_DEAL = {...TALUS_DEAL, each: 1.5, first: .1, start: [1, 2, 3, 4]};
+// Nightveil's: more stats, because that is where the powers come from (attrs.js), and fewer knacks
+export const NIGHT_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
+//   the last part of Talus's list works on his six stats (ways.js)
 //   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
 const N = (id, name, text, v, o) => ({id, name, text, v, ...o});
 export const KNACKS = [
@@ -41,6 +51,25 @@ export const KNACKS = [
   N('foundations', 'Bad Foundations', 'Quakes deal {v}% more damage.', [12, 18, 28, 45], {key: 'tremor'}),
   N('packedin', 'Packed In', 'Crushing your Pile deals {v}% more damage.', [15, 23, 35, 55], {key: 'pile'}),
   N('shortfuse', 'Short Fuse', 'Your Force bar fills {v}% faster.', [15, 25, 40, 70], {key: 'force'}),
+  // about his stats (ways.js).   adds, cost: a lot of one stat, for something else      ease: the stat counts in full more easily      turn: part of one stat counts as another too
+  N('allfists', 'Nothing but Fists', '+{v} Fists, but your AoE is 8% smaller.', [14, 20, 28, 42], {key: 'crack', attr: {fists: 1}, cost: {area: -.08}}),
+  N('bothends', 'Burn Both Ends', '+{v} Heat, but you lose 20 max HP.', [14, 20, 28, 42], {key: 'charge', attr: {heat: 1}, cost: {hp: -20}}),
+  N('allarm', 'All Arm, No Chin', '+{v} Throw, but you take 8% more damage.', [14, 20, 28, 42], {key: 'launch', attr: {throw: 1}, cost: {hurt: .08}}),
+  N('heavyboots', 'Heavy Boots', '+{v} Weight, but you walk 8% slower.', [14, 20, 28, 42], {key: 'tremor', attr: {weight: 1}, cost: {speed: -.08}}),
+  N('comecloser', 'Come Closer', '+{v} Grip, but you lose 20 max HP.', [14, 20, 28, 42], {key: 'pile', attr: {grip: 1}, cost: {hp: -20}}),
+  N('badblood', 'Bad Blood', '+{v} Spite, but you heal 20% less from everything.', [14, 20, 28, 42], {key: 'force', attr: {spite: 1}, cost: {heal: -.2}}),
+  N('longerarms', 'Longer Arms', 'Your Fists count in full from {v}% further away.', [30, 45, 65, 100], {key: 'crack', ease: 'fists'}),
+  N('warmengine', 'Warm Engine', 'Your Heat keeps counting in full for {v} seconds after you stop.', [1, 1.5, 2.5, 4], {key: 'charge', ease: 'heat'}),
+  N('eyesclosed', 'Eyes Closed', 'Foes can get {v}% closer before your Throw drops.', [20, 30, 40, 60], {key: 'launch', ease: 'throw'}),
+  N('slowtoleave', 'Slow to Leave', 'Your Weight keeps counting in full for {v} seconds after you start walking.', [1, 1.5, 2, 3], {key: 'tremor', ease: 'weight'}),
+  N('smallcrowd', 'Small Crowd', 'Your Grip counts in full with {v} fewer foes close to you.', [2, 3, 4, 6], {key: 'pile', ease: 'grip'}),
+  N('thinskin', 'Thin Skin', 'Your Spite counts in full at {v}% HP or less, instead of 40%.', [50, 58, 66, 80], {key: 'force', ease: 'spite'}),
+  N('rollingstart', 'Rolling Start', '{v}% of your Heat also counts as Throw.', [30, 45, 65, 100], {turn: ['heat', 'throw']}),
+  N('dugin', 'Dug In', '{v}% of your Weight also counts as Grip.', [30, 45, 65, 100], {turn: ['weight', 'grip']}),
+  N('fightdirty', 'Fight Dirty', '{v}% of your Spite also counts as Fists.', [30, 45, 65, 100], {turn: ['spite', 'fists']}),
+  N('bodyslam', 'Body Slam', '{v}% of your Grip also counts as Weight.', [30, 45, 65, 100], {turn: ['grip', 'weight']}),
+  N('wildswing', 'Wild Swing', '{v}% of your Throw also counts as Spite.', [30, 45, 65, 100], {turn: ['throw', 'spite']}),
+  N('hotfists', 'Hot Fists', '{v}% of your Fists also counts as Heat.', [30, 45, 65, 100], {turn: ['fists', 'heat']}),
 ];
 // Nightveil's: the ones above that do not lean on Talus's tags and keywords, and nine more. For Nightveil "Attack" is a kind of ability, so the shared ones say it another way.
 // Left out because a Boon does the same: First Impression (Opening Move), Jack of All Trades (Many Faces).
@@ -54,6 +83,7 @@ const OWN = [
   N('badcompany', 'Bad Company', 'Your Shadows deal {v}% more damage.', [12, 18, 28, 45], {key: 'shadow'}),
   N('coldcase', 'Cold Case', 'Marks deal {v}% more damage when they run out or the foe dies.', [20, 30, 45, 75], {key: 'mark'}),
   N('loudgoodbye', 'Loud Goodbye', 'Your Detonations deal {v}% more damage.', [12, 18, 28, 45], {key: 'detonate'}),
+  N('surprise', 'Surprise', 'Your Ambushes deal {v}% more damage.', [15, 23, 35, 55], {key: 'veil'}),
   N('streetlight', 'Out of the Streetlight', 'You deal {v}% more damage while no foe is near you.', [12, 18, 28, 45]),
 ];
 export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abilities deal {v}% more damage for each ability you have of your most common keyword. Only the first keyword on an ability card counts.'}),
