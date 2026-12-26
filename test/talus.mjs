@@ -1,4 +1,4 @@
-import {World, GIANT, tough} from '../src/sim/world.js'; import {HEROES, HERO_IDS} from '../src/data/heroes.js'; import {AUG, AUGMENTS, MASTER, FIGHT, TALUS_LEVELS} from '../src/data/augments.js'; import {R, MOMENTS} from '../src/data/keywords.js'; import {ABILITIES} from '../src/data/abilities.js'; import {ULT} from '../src/data/unleashed.js'; import {bondsOf, forkBonds, augmentBonds} from '../src/sim/bonds.js'; import {ODDS} from '../src/sim/offers.js'; import {AUGMENTS as MORE} from '../src/data/more.js';
+import {World, GIANT, HYPER, tough} from '../src/sim/world.js'; import {HEROES, HERO_IDS} from '../src/data/heroes.js'; import {AUG, AUGMENTS, MASTER, FIGHT, TALUS_LEVELS} from '../src/data/augments.js'; import {R, MOMENTS} from '../src/data/keywords.js'; import {ABILITIES} from '../src/data/abilities.js'; import {ULT} from '../src/data/unleashed.js'; import {bondsOf, forkBonds, augmentBonds} from '../src/sim/bonds.js'; import {ODDS} from '../src/sim/offers.js'; import {AUGMENTS as MORE} from '../src/data/more.js';
 // "Talus: keywords and Augments", promise by promise: the six keywords, the chain limits, and every one of the first 69 Augments does what its card says (test/brawl.mjs has the other 48).
 // Each check sets up a small scene by hand: no waves, nobody walks, no ability goes off unless the check is about one. node test/talus.mjs [part of a name]
 let bad = 0, n = 0; const only = process.argv[2], tried = new Set();
@@ -15,6 +15,13 @@ const lost = f => f.maxHp - f.hp, near = (a, b, q = .02) => Math.abs(a - b) <= M
 test('all: 124 Augments, a Master for each keyword, five pairs that undo each other', ok => {
   const mine = AUGMENTS.filter(a => !a.who); ok(mine.length === 124, mine.length + ' Augments'); ok(Object.keys(MASTER).length === 6, 'masters'); ok(Object.keys(FIGHT).filter(id => !AUG[id].who).length === 10, 'pairs'); ok(mine.filter(a => a.kind === 'change').every(a => a.cost), 'a card that changes everything has no cost');
   for (const a of mine) ok(a.keys.length < 3 && a.text && !/undefined/.test(a.text), a.id); for (const a of ABILITIES.filter(a => !a.who)) { ok(a.tags.some(t => ['proj', 'melee', 'cleave'].includes(t)), a.id + ' has no way to hit'); ok(a.tags.includes('phys') !== a.tags.includes('shock'), a.id + ' needs one kind of damage'); ok(AUG[ULT[a.id].link].keys.length, a.id + ' has no partner'); } });
+
+// ── Hyper
+test('Hyper: everyone but Goliath is faster, and nothing else changes', ok => {
+  for (const hero of HERO_IDS) { const [a, b] = [false, true].map(hyper => { const w = new World({seed: 7, hero, hyper}); w.recount(); return w; }), husk = w => w.spawn('husk', 500, 0), giant = w => w.spawn('goliath', 900, 0), walk = w => { w.stepSpawner = () => {}; w.step(1 / 60, 1, 0); return w.p.vx; }, go = w => w.shoot({x: 0, y: 0, ang: 0, speed: 100, life: 2});
+    ok(near(husk(b).speed / husk(a).speed, HYPER), hero + ': foes'); ok(husk(b).hp === husk(a).hp && husk(b).dmg === husk(a).dmg, hero + ': foes are tougher'); ok(giant(b).speed === giant(a).speed && giant(b).hp === giant(a).hp, hero + ': Goliath changed');
+    ok(near(b.mul.tempo / a.mul.tempo, HYPER), hero + ': attacks'); const [s, q] = [go(a), go(b)]; ok(near(q.vx / s.vx, HYPER) && near(q.vx * q.life, s.vx * s.life), hero + ': a throw goes as far, faster'); ok(near(walk(b) / walk(a), HYPER), hero + ': walking'); ok(a.fast === 1, hero + ': off is not off'); }
+});
 
 // ── levels
 test('levels: about half bring cards, a rank or stat card counts twice, and no Augment is lost', ok => {

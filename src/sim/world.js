@@ -43,13 +43,15 @@ export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, reroll
   packs: {from: 450, to: 780, every: 5, n: [1, 6], foe: 'bloom'}};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
+// Hyper, on top of Normal or Hard (after Vampire Survivors' mode of that name): he and the foes walk this many times as fast, his abilities come round this much sooner and what they throw flies this much faster, just as far. The waves, the clock and Goliath stay as they are
+export const HYPER = 1.65;
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'fusebox', 'jumpercables']);          // lightning that is drawn as its own ability's
 
 export class World {
-  constructor({seed = 1, hard = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false} = {}) {
+  constructor({seed = 1, hard = false, hyper = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false} = {}) {
     this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil'; this.oath = this.hero === 'oathless'; this.kinds = this.hero !== 'talus';          // kinds: no tags, no armor and no shooters, and abilities are Attacks, Traps or Defenses
-    this.seed = seed; this.hard = hard; this.street = {...(this.hero === 'talus' ? STREET : this.H.street), ...(hard && this.H.hard.street)}; this.deal = hard && this.H.hard.deal || this.H.deal; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
+    this.seed = seed; this.hard = hard; this.hyper = hyper; this.fast = hyper ? HYPER : 1; this.street = {...(this.hero === 'talus' ? STREET : this.H.street), ...(hard && this.H.hard.street)}; this.deal = hard && this.H.hard.deal || this.H.deal; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
     this.p = {x: 0, y: 0, vx: 0, vy: 0, hp: RUN.hp, maxHp: RUN.hp, face: 0, side: 1, moving: false, inv: 0, guards: 0, air: 0, airT: 0, dead: false, walked: 0, anim: null, r: 15};
     this.force = 0; this.kills = 0; this.level = 1; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
@@ -71,7 +73,7 @@ export class World {
   spawn(type, x, y, o = {}) {
     const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
     if (S) hp *= curve(S.hps, this.t);
-    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
+    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE * (T.final ? 1 : this.fast), r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
@@ -84,7 +86,7 @@ export class World {
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
-  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways || this.oath ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
+  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways || this.oath ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed * this.fast, vy: Math.sin(o.ang) * o.speed * this.fast, seen: new Set()}; s.life /= this.fast; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
   zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
@@ -126,7 +128,7 @@ export class World {
     this.t += dt; const p = this.p;
     // the player
     const ml = dist(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
-    let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : this.stride1());
+    let sp = RUN.speed * this.fast * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : this.stride1());
     if (go && !(p.air > 0) && !(this.aug.holdontight && this.spinning())) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
