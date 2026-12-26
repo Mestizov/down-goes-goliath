@@ -20,7 +20,7 @@ export function worksOn(w, id, a) {
   if (LIVES[id]) return LIVES[id].some(k => makes(a).includes(k)); return b.keys.some(k => makes(a).includes(k));
 }
 export function bondsOf(w, d, {fork, off} = {}) {
-  const out = [], add = (n, text) => out.push({n, text}), me = {def: d, id: d.id, fork}, mine = makes(me), held = live(w).filter(a => a.id !== d.id && a !== off), it = star(me), had = new Set(held.flatMap(makes)), by = k => held.filter(a => makes(a).includes(k));
+  const out = [], add = (n, text) => out.push({n, text}), me = {def: d, id: d.id, fork, ult: w.abilities.find(a => a.id === d.id)?.ult}, mine = makes(me), held = live(w).filter(a => a.id !== d.id && a !== off), it = star(me), had = new Set(held.flatMap(makes)), by = k => held.filter(a => makes(a).includes(k));
   for (const k of mine) if (!had.has(k)) for (const a of held) for (const x of [a.def, forkOf(a)]) if (x.also?.[k]) add(3, `${star(a)} gets more: ${x.also[k][0].toLowerCase() + x.also[k].slice(1)}`);
   for (const [id, [k, text]] of Object.entries(USES)) {
     if (id === d.id) { const l = by(k); if (l.length) add(3, up(text.replace('{u}', it).replace('{m}', and(l.map(star))))); }

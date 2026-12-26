@@ -306,7 +306,7 @@ export const AUGMENTS = [
   deep('patience', 'Patience', 'detonate', 'Detonations deal 25% more damage for every second the Mark was on the foe, up to 100% more.'),
   kind('openingmove', 'Opening Move', ['blade'], 'Your Attack abilities deal 60% more damage to foes at full HP.'),
   kind('setup', 'Set-Up', ['trap', 'blade'], 'After you use a Trap ability, your Attack abilities deal 40% more damage for 2 seconds. A Trap ability only counts when it goes off by itself, not when another Boon sets it off.'),
-  kind('exitstrategy', 'Exit Strategy', ['cover'], 'Using a Defense ability *takes 1 second off the cooldown of all your Attack and Trap abilities*. A Defense ability set off by another Boon doesn\'t count, unless that Boon is "Out the Back" or "Bad Moment to Blink".'),
+  kind('exitstrategy', 'Exit Strategy', ['cover'], 'Using a Defense ability *takes 1 second off the cooldown of all your Attack and Trap abilities*. A Defense ability only counts when it goes off by itself, not when another Boon sets it off.'),
   kind('allangles', 'All Angles', ['blade', 'trap', 'cover'], 'You deal 20% more damage while you have an Attack, a Trap and a Defense ability.', {sure: true}),
   kind('manyfaces', 'Many Faces', [], 'You deal 7% more damage for each keyword you have.', {sure: true}),
   // ── the Veil
