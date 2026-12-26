@@ -50,7 +50,7 @@ void main(){
   float n=p0<1.?7.:p0,sp=pow(tri(a/PI*n*.5+sd),4.),v=nz(vec2(a/PI*n*.25+sd,.5)).r,L2=mix(.28,1.,sp*(.55+v*.75));
   if(dr<2.){if(r<L2*.72)c=ink(hot,1.);else if(r<L2*.84)c=ink(mid,1.);else if(r<L2*.9)c=ink(dk,1.);}
   else if(dr<4.){if(r<L2*.94&&r>.3){c=ink(r<L2*.75?hot:mid,1.);}}
-  else if(sp>.62&&r>.2+tq*.72&&r<.45+tq*.55+v*.12)c=ink(dr<6.?hot:mid,1.);
+  else if(sp>.62+.36*clamp((r-.2-tq*.72)/(.25-tq*.17+v*.12),0.,1.)&&r>.2+tq*.72)c=ink(dr<6.?hot:mid,1.);
  }else if(k==5){                                                                      // PUFF: cel smoke or fire
   float n=nz(u*.32+vec2(sd,s2*.5)).r,n2=nz(u*.7+vec2(s2,sd)).g,R=.62+.34*(1.-pow(1.-tq,2.))+(n-.5)*.42-r;float hole=smoothstep(.3,1.,tq)*1.05;
   if(R>0.&&n2*.6+n*.55>hole*.9){float l=dot(u,vec2(-.5,-.75))+(n2-.5)*.5;vec3 q=l>.26?hot:l>-.22?mid:rim;if(R<px*2.2||n2*.6+n*.55<hole*.9+.05)q=dk;c=ink(q,1.);}
@@ -70,9 +70,9 @@ void main(){
  }else if(k==11){                                                                     // soft light
   float g=max(0.,1.-r);g=g>.62?.62:g>.34?.38:g>.02?.17:0.;c=ink(mid,g);                    // in three flat rings, like everything else
  }else if(k==12){                                                                     // PUNCH: bow wave and speed lines
-  float X=(u.x+1.)*.5,bow=1.-u.y*u.y*.5,fr=min(1.,t*4.+.25)*bow,ln=nz(vec2(X*.18-t*.5+sd,u.y*1.7)).r,ta=1.-abs(u.y);float cut=smoothstep(.25,1.,t);
-  if(X<fr&&X>fr-.2*(1.-t)&&ta>.04&&ln>cut*.8){float b=(fr-X)/(.2*(1.-t)+.001);c=ink(b<.3?hot:b<.75?mid:dk,1.);}
-  else if(X<fr&&ln>.56+cut*.35+(1.-X)*.12&&ta>.1)c=ink(ln>.68?hot:mid,.95);
+  float X=(u.x+1.)*.5,bow=1.-u.y*u.y*.5,fr=min(1.,t*4.+.25)*bow,ta=1.-abs(u.y),ql=(u.y*.5+.5)*7.+sd,h=fract(sin(floor(ql)*12.98+sd*7.2)*4375.5);float cut=smoothstep(.25,1.,t);
+  if(X<fr&&X>fr-.2*(1.-t)&&ta>.04&&nz(vec2(X*.18-t*.5+sd,u.y*.9)).r>cut*.8){float b=(fr-X)/(.2*(1.-t)+.001);c=ink(b<.3?hot:b<.75?mid:dk,1.);}
+  else{float x0=.10+.55*h+cut*.4,x=(X-x0)/max(.02,fr-.06-x0),d=abs(fract(ql)-.5)*2.;if(x>0.&&x<1.&&ta>.12&&d<.62*x*(1.-cut*.6))c=ink(d<.30*x?hot:mid,1.);}          // needles, thin at the back: broken bars here looked like a bad screen
  }else if(k==13){                                                                     // LINES rushing to the middle: only for a Burst
   float n=nz(vec2(a/PI*9.+s2,.5)).g,e=.42+n*.5+t*.4;if(r>e&&n>.42)c=ink(n>.62?hot:mid,.7*(1.-t));
  }else if(k==14){                                                                     // LIVE GROUND: paving with light in the joints
@@ -121,25 +121,25 @@ void main(){
  }else if(k==28){                                                                      // FOCUS: ink lines that point at where it happens
   float n=p0,q=a/(2.*PI)*n+sd*3.+dr*.37,id=floor(q),h=fract(sin(id*41.3+sd*9.7+dr*3.1)*7351.3),f=abs(fract(q)-.5)*2.,in3=.50+.34*h+tq*.2;if(h>.28&&r>in3&&r<1.&&f<(r-in3)*(.55+h*.5)*smoothstep(1.,.86,r))c=ink(dk,.95);
  }else if(k==30){                                                                      // STROKE: the way one ability's blow went, along x. p0 which of sixteen hands drew it, p1 how many of whatever it is made of
-  int m=int(p0+.01),v=int(fract(p0+.01)*4.);float n=max(1.,p1),X=(u.x+1.)*.5,L=H.x/max(1.,H.y),fr=min(1.,t*4.5+.25),tl=smoothstep(.25,1.,t)*1.05,len=sin(clamp(X,0.,1.)*PI),y=u.y,d=9.,f=fract(X*n),id=floor(X*n),h=fract(sin(id*12.98+sd*7.2)*4375.5),nn=nz(vec2(X*.7+sd,y*.4)).r-.5;          // a quarter in p0: the same hand again, 1 twice side by side, 2 bent, 3 in bursts
+  int m=int(p0+.01),v=int(fract(p0+.01)*4.);float n=max(1.,p1),X=(u.x+1.)*.5,L=H.x/max(1.,H.y),fr=min(1.,t*4.5+.25),tl=smoothstep(.25,1.,t)*1.05,len=sin(clamp(X,0.,1.)*PI),y=u.y,d=9.,f=fract(X*n),id=floor(X*n),h=fract(sin(id*12.98+sd*7.2)*4375.5),nn=nz(vec2(X*.7+sd,y*.4)).r-.5;          // a quarter in p0: the same hand again, 1 twice side by side, 2 bent, 3 swelling and thinning (never in dashes: Christan, 26 December 2026)
   if(v==1)y=(abs(y)-.5)*2.1;else if(v==2)y=(y-.55*(1.-4.*(X-.5)*(X-.5))+.28)*1.5;
   if(m==0)d=abs(y-(tri(X*n+sd)-.5)*1.2*sqrt(len))/(.05+.27*len);                                   // lightning
   else if(m==1)d=abs(fract((y*.5+.5)*n)-.5)/(.40*pow(len,.7)+.001)+max(0.,abs(y)-.96)*30.;         // claws
   else if(m==2)d=abs(y-sin(X*n*6.283+sd)*.5*(1.-X*.35))/(.10+.22*len);                             // a wave
-  else if(m==3)d=max(abs(f-.5)/.40,abs(y-(h-.5)*.7)/(.26+.34*h));                                  // paving stones
+  else if(m==3)d=abs(y+nn*.3)/(.04+(.16+.78*pow(tri(X*n*1.3+y*.25+sd),2.2)*(.6+h*.4))*sqrt(len));     // rock splitting: one body, high and low, a needle at both ends
   else if(m==4){float q=sin(X*n*3.1416+sd)*.66;d=min(abs(y-q),abs(y+q))/(.08+.13*len);}            // two strands that cross
-  else if(m==5)d=min(abs(y)/(.03+.17*len*len),abs(abs(y)-.62)/(.05*len+.001)+step(f,.35)*9.);      // a razor
+  else if(m==5)d=min(abs(y)/(.03+.17*len*len),abs(abs(y)-.62*len)/(.05*len+.001));      // a razor
   else if(m==6)d=abs(y)/(.10+.80*(1.-X*.55)*pow(tri(X*n-y*.35*sign(y)+sd),1.3)*smoothstep(0.,.2,X)+.12*len);   // tongues of fire
   else if(m==7)d=abs(fract(X*n+abs(y)*.55)-.5)/.33+max(0.,abs(y)-.35-X*.6)*20.;                    // arrowheads
   else if(m==8)d=abs(y+nn*.5)/(.30+.40*len+nn*.9);                                                 // torn cloth
-  else if(m==9){vec2 q=vec2((f-.5)*2.,y*1.5/(mod(id,2.)<.5?1.:.45));d=abs(length(q)-.72)/.27;}     // chain
+  else if(m==9)d=abs(y-sin(X*n*1.7+sd)*.28)/(.07+(.24+.34*abs(sin(X*n*3.1416)))*len);              // a rope of light, thick and thin
   else if(m==10)d=min(abs(y)/.12,max(abs(f-.5+y*.45)/(.17*max(0.,1.-abs(y))+.001),step(.97,abs(y))*9.));   // barbs
   else if(m==11)d=abs(y)/(pow(X,.8)*sqrt(max(.001,1.-pow(max(0.,X-.8)/.2,2.)))*.92+.001)+step(abs(y),X*.22)*step(X,.78)*9.;   // a comet, hollow
-  else if(m==12)d=abs(fract((X*L+y*.8)*n/L)-.5)/.27+max(0.,abs(y)-len)*30.;                        // hatching
+  else if(m==12)d=abs(fract(y*1.3-X*1.1+sd)-.5)/(.40*len+.001)+max(0.,abs(y)-len)*30.;             // long cuts, aslant
   else if(m==13){vec2 q=vec2((f-.5)*2.*L/n,y);d=length(q)/(.24+.66*X);}                            // drops, bigger and bigger
   else if(m==14)d=abs(abs(y)-(.12+.62*X))/(.06+.20*len);                                           // it parts in two
   else d=min(abs(y)/(.09*len+.02),abs(fract(X*n-abs(y)*.7)-.5)/.24+max(0.,abs(y)-len*.95)*30.);    // a feather
-  if(v==3&&fract(X*2.6+.12)<.24)d=9.;if(d<1.&&X<fr&&X>tl-.2*nn-.05){vec3 q=d<.40?hot:d<.70?mid:rim;if(d>.86||X<tl-.2*nn-.01&&t>.3||pal==76&&d>.22)q=dk;c=ink(q,1.);}
+  if(v==3)d*=1.+1.4*pow(tri(X*2.6+.12),2.);if(d<1.&&X<fr&&X>tl-.2*nn-.05){vec3 q=d<.40?hot:d<.70?mid:rim;if(d>.86||X<tl-.2*nn-.01&&t>.3||pal==76&&d>.22)q=dk;c=ink(q,1.);}
  }else if(k==31){                                                                      // RIM: what one ability does to the ground around it. p0 which of sixteen, p1 how many round it, p2 how wide a slice of the circle (0 all of it)
   int m=int(p0+.01),v=int(fract(p0+.01)*4.);float n=max(1.,p1),r1=r;if(v==3&&r<.60)r=r/.60;float R=mix(.42,.90,1.-pow(1.-tq,3.)),an=a+sd+(v==1?r*2.2:0.)+(v==3&&r1<.60?.7:0.),g=an/(2.*PI)*n,f=fract(g),id=floor(g),h=fract(sin(mod(id,n)*12.98+floor(sd*9.))*4375.5),e=tri(g),d=9.,w=(1.-smoothstep(.35,1.,t)*.75)*clamp(95./H.x,.42,1.);          // a big ring is drawn with a thinner line, not a fatter one
   if(m==0)d=max(abs(f-.5)/.40,abs(r-R+h*.10)/(.11*w+.01));                                         // paving, thrown outward
@@ -151,14 +151,14 @@ void main(){
   else if(m==6)d=abs(f-.5)/(.40*w*smoothstep(R*(.35+.3*h),R,r)+.001)*(r<R*(.75+.33*h)?1.:99.);     // rays
   else if(m==7)d=min(abs(r-R+.10*abs(sin(g*PI)))/(.055*w+.01),abs(r-R*.72+.09*abs(cos(g*PI)))/(.045*w+.01));   // scales, two rows
   else if(m==8){float q=fract(g+(r-R)*2.2);d=(r>R-.30&&r<R+.08)?abs(q-.5)/(.5*clamp((R+.08-r)/.38,0.,1.)*w+.001):9.;if(abs(r-R+.30)<.035*w)d=.5;}   // thorns, hooked
-  else if(m==9){float q=fract(g*(r<.62?.5:1.)+(r<.62?tq:-tq)*1.5);d=(q<.68?1.:99.)*min(abs(r-R)/(.06*w+.01),abs(r-R*.66)/(.05*w+.01));}   // broken arcs that turn against each other
+  else if(m==9){float q=n>7.?3.:2.;d=min(abs(r*(1.+.16*cos(q*a+sd+tq*4.))-R*.84)/(.06*w+.01),abs(r*(1.+.16*cos(q*a-sd-tq*4.))-R*.66)/(.05*w+.01));}   // two loops that turn against each other
   else if(m==10)d=abs(r-R*mix(1.04,.56,e))/(.075*w+.01);                                           // a star
   else if(m==11){float q=abs(r-R+.08)/.13;d=abs(q+e*1.4-.9)/(.42*w+.02)*(q<1.1?1.:99.);}          // a braid
   else if(m==12)d=min(length(vec2((f-.5)*6.283*R/n,r-R+h*.16))/(.05+.075*h*w+.02*w),abs(r-R*.62)/(.022*w+.004));   // drops flung out
-  else if(m==13)d=max(abs(f-.5)/(.47-.03/max(r,.1)),abs(r-R*.66-h*.05)/(R*.30*w+.01))*.99+(fract(r*7.-tq)<.5?0.:.32);   // the ground in slices
-  else if(m==14){vec2 q=abs(mat2(cos(tq+sd),sin(tq+sd),-sin(tq+sd),cos(tq+sd))*u);float s1=max(q.x,q.y);d=min(abs(s1-R*.70)/(.055*w+.01),abs(s1-R*(.70-.13*n*.3))/(.035*w+.01));}   // squares
+  else if(m==13)d=max(1.+(r-R*(.50+.54*pow(e,1.6)*(.55+.45*h)))/(.13*w+.01),1.+(R*(.36+.4*t)-r)/(.13*w+.01));   // the ground thrown open: a torn crown, no two points as long
+  else if(m==14){vec2 q=abs(mat2(cos(tq*.5+sd),sin(tq*.5+sd),-sin(tq*.5+sd),cos(tq*.5+sd))*u);float s1=pow(pow(q.x,.62)+pow(q.y,.62),1.613);d=min(abs(s1-R*1.05)/(.12*w+.01),abs(s1-R*(.70-.05*n))/(.06*w+.01));}   // a four-pointed star with hollow sides
   else{float q=(f-.5)*2.;d=abs(r-R+q*.30)/(.12*w*(1.-q*q)+.004);}                                  // long claws, all one way round
-  if(v==2&&fract((a+sd)/(2.*PI)*3.)<.30)d=9.;          // a quarter in p0 again: 1 twisted, 2 in three pieces, 3 one inside the other
+  if(v==2)d*=1.+1.1*pow(tri((a+sd)/(2.*PI)*3.),2.);          // a quarter in p0 again: 1 twisted, 2 swelling and thinning three times, 3 one inside the other
   if(p2>0.&&abs(a)>p2)d=9.;r=r1;float er=nz(vec2(a/PI*2.+sd,r*1.6)).r;if(d<1.&&r<1.&&er>smoothstep(.30,1.,t)*.8){vec3 q=d<.40?hot:d<.72?mid:rim;if(d>.86||er<smoothstep(.30,1.,t)*.8+.03||pal==76&&d>.22)q=dk;c=ink(q,1.);}
  }
  o=c*al;if(o.a<=0.&&dot(o.rgb,vec3(1))<=0.)discard;}`;
