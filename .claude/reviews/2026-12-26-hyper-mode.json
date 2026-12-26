@@ -2,8 +2,8 @@
   "work": "Hyper, a switch on top of Normal and Hard that makes the player, the foes and every attack 65% faster",
   "team": "combat",
   "session": "cse_011fmBmEzWna6xfBmFWgHuxN",
-  "base": "a53a12c",
-  "head": "7527aa7",
+  "base": "17cf6d0",
+  "head": "706f51f",
   "rounds": [
     {
       "at": "2026-12-26T22:58:50Z",
@@ -46,6 +46,29 @@
         "model": "claude-opus-5-5",
         "verdict": "SOUND",
         "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-26T23:42:58Z",
+      "reviewer": {
+        "agent": "a4bceb5eba326ac5a",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 5,
+        "not_checked": [
+          "the test page",
+          "how it feels to play",
+          "a real phone",
+          "most Augments, Boons and Knacks one by one in Hyper"
+        ]
+      },
+      "monitor": {
+        "agent": "a5c842230355f0962",
+        "model": "claude-opus-5-5",
+        "verdict": "REDO",
+        "cut_corners": [
+          "marked 'seconds promised on a card stay' as met on two tested cards while its own sweep printed shorter lifetimes for others"
+        ]
       }
     }
   ],
