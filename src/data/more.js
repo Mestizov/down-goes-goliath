@@ -78,8 +78,8 @@ export const ABILITIES = [
 
   // ───────────── TREMOR
   A('punchingbag', 'Punching Bag', 'tremor', 'melee cleave phys', 'the highest-HP foe', {weight: .7, fists: .5}, {
-    text: 'Pulls the highest-HP foe near you close and strings it up for {life} seconds, so it can\'t move, then punches it 3 times. *Each time you hit it, it swings into the foes around it*, damages them and applies Tremor, up to 3 times a second. Bosses can still move.',
-    base: {cd: 7, dmg: 15, r: 92, life: 5, n: 1, range: 260},
+    text: 'Pulls the highest-HP foe near you close and strings it up for {life} seconds, so it can\'t move, then punches it 3 times. *Each time you hit it, it swings into the foes around it*, for its own damage plus {share}% of that hit, and applies Tremor, up to 3 times a second. Bosses can still move.',
+    base: {cd: 7, dmg: 15, r: 92, life: 5, n: 1, range: 260, share: 50},
     r2: ['+40% damage, 1 second longer', {dmg: 1.4, life: '+1'}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Two punching bags*', {n: '+1'}],
     a: {id: 'goodform', name: 'Good Form', text: '*Every 5th hit on it lands twice.*'},
     b: {id: 'everybodylineup', name: 'Everybody Line Up', text: '*Foes near it stop and wait* for as long as it hangs there. Bosses do not.', scale: {weight: .7, grip: .6}}}),
@@ -98,8 +98,8 @@ export const ABILITIES = [
 
   // ───────────── PILE
   A('headlock', 'Headlock', 'pile', 'melee phys', 'the highest-HP foe', {grip: 1}, {
-    text: '*Holds the highest-HP foe near you under one arm for {life} seconds.* It is in your Pile, takes damage every half second, and every Melee attack of yours hits it too. Bosses are stunned for 0.5 seconds and take one hit.',
-    base: {cd: 6, dmg: 24, life: 3, n: 1},
+    text: '*Holds the highest-HP foe near you under one arm for {life} seconds.* It is in your Pile, takes damage every half second, and every Melee attack of yours hits it too. The foes next to you take {share}% of all the damage it takes. Bosses are stunned for 0.5 seconds and take one hit.',
+    base: {cd: 6, dmg: 32, life: 3, n: 1, share: 40},
     r2: ['1 second longer, +30% damage', {life: '+1', dmg: 1.3}], r4: ['Twice the damage', {dmg: 2}], r5: ['*One under each arm*', {n: '+1'}],
     a: {id: 'humanhelmet', name: 'Human Helmet', text: '*The foe you hold takes the next 2 hits meant for you.*'},
     b: {id: 'noogie', name: 'Noogie', text: '*The other foes in your Pile take 20% more damage* while you hold one.', scale: {grip: .7, fists: .5}}}),
@@ -124,11 +124,11 @@ export const ABILITIES = [
 
   // ───────────── FORCE
   A('talktrash', 'Talk Trash', 'force', 'cleave shock', 'makes them come to you', {spite: 1}, {
-    text: '*Every foe near you comes straight at you for {life} seconds, 30% faster.* They take a little damage at once and {more}% more damage from you, and each gives you 1 Force, up to 20.',
-    base: {cd: 8, dmg: 14, r: 260, life: 4, more: 25},
-    r2: ['25% wider', {r: 1.25}], r4: ['They take 40% more damage instead. Twice the damage at once', {more: '+15', dmg: 2}], r5: ['Ready 2 seconds sooner', {cd: '-2'}],
+    text: '*Every foe near you comes straight at you for {life} seconds, 30% faster.* They take {dmg} damage at once and {more}% more damage from you, and each gives you 1 Force, up to 10.',
+    base: {cd: 8, dmg: 14, r: 260, life: 4, more: 15},
+    r2: ['25% wider', {r: 1.25}], r4: ['They take 25% more damage instead of 15%. Twice the damage at once', {more: '+10', dmg: 2}], r5: ['Ready 2 seconds sooner', {cd: '-2'}],
     a: {id: 'sayittomyface', name: 'Say It to My Face', text: '*The highest-HP foe near you takes double that bonus.*', scale: {spite: .7, fists: .5}},
-    b: {id: 'isthatall', name: 'Is That All You Got', text: '*You also get a Guard* each time. It blocks one hit.'}}),
+    b: {id: 'isthatall', name: 'Is That All You Got', text: '*Every 3rd time, you also get a Guard.* It blocks one hit.'}}),
   A('seeingdouble', 'Seeing Double', 'force', 'melee phys', 'random foes close to you', {spite: 1.1}, {
     text: 'Swings wildly at {n} random foes close to you. *The lower your HP, the faster it goes*, up to 4 times as fast at 20% HP.',
     base: {cd: 2, dmg: 17, n: 4, range: 125},
@@ -136,9 +136,9 @@ export const ABILITIES = [
     a: {id: 'swingingatnothing', name: 'Swinging at Nothing', text: 'When fewer foes are close, *the punches that are left hit the same foe harder*: 30% more damage for each.', scale: {spite: .8, fists: .5}},
     b: {id: 'bloodinyoureyes', name: 'Blood in Your Eyes', text: '*You heal 1 HP for every 4 foes it kills* while you are below half HP.'}}),
   A('walkitoff', 'Walk It Off', 'force', 'melee phys', 'takes the hit later', {spite: .6, weight: .6}, {quiet: true, unit: 'HP',
-    text: '*{part}% of the damage you take is spread over the next {time} seconds* instead of hitting you at once. Each foe you kill takes {boost} HP off what is still to come. While some is still to come, your Force bar never drains.',
-    base: {boost: .4, part: 50, time: 5},
-    r2: ['Each kill takes off twice as much', {boost: 2}], r4: ['Spreads 70% of the damage instead of 50%', {part: '+20'}], r5: ['Spreads it over 8 seconds', {time: '+3'}],
+    text: '*{part}% of the damage you take is spread over the next {time} seconds* instead of hitting you at once. Each foe you kill takes {boost} HP off what is still to come, at most {most} HP a second. While some is still to come, your Force bar never drains.',
+    base: {boost: .4, most: .8, part: 35, time: 5},
+    r2: ['Kills take off twice as much, up to 1.6 HP a second', {boost: 2, most: 2}], r4: ['Spreads 50% of the damage instead of 35%', {part: '+15'}], r5: ['Spreads it over 8 seconds', {time: '+3'}],
     a: {id: 'didntfeel', name: 'Didn\'t Feel a Thing', text: '*A Burst wipes out everything that is still to come.*'},
     b: {id: 'useit', name: 'Use It', text: '*You deal 1% more damage for every 1 HP still to come*, up to 50% more.'}}),
 ];
@@ -158,12 +158,12 @@ export const ULT = {
   expresstrain: {link: 'powersurge', name: 'Rush Hour', text: '*A train every 2 seconds*, each along the fullest row. It also applies 2 Charge.', set: {cd: .25, dmg: .7}},
   drumroll: {link: 'aftershocked', name: 'Solo', text: '*It gets up to 10 times as fast, and walking no longer slows it.* Only a hit from a foe starts it over. Every 8th blow Launches.', set: {dmg: 1.3}},
   headlock: {link: 'badneighbors', name: 'Nobody Leaves This Party', text: '*You don\'t let go until the foe is dead*, then you grab the next one at once. Each half second also applies 1 Crack to it.', set: {dmg: 1.8}},
-  dumpster: {link: 'makeroom', name: 'Garbage Truck', text: '*The dumpster drives.* It rolls from crowd to crowd and holds up to 40 foes. When the lid slams, they are Launched.', set: {n: '+26', life: '+1', r: 1.3}},
+  dumpster: {link: 'makeroom', name: 'Garbage Truck', text: '*The dumpster drives.* It rolls from crowd to crowd, holds up to 40 foes and slams its lid every second. The last slam Launches them.', set: {n: '+26', life: '+1', r: 1.3}},
   suplex: {link: 'badneighbors', name: 'Main Event', text: '*Slams 6 foes in a row*, each in another direction. Every foe hit gets 1 Crack.', set: {dmg: .9}},
   grouphug: {link: 'standingonthem', name: 'Everybody In', text: '*First pulls in every foe on that side of the street.* Every squeeze also applies Tremor.', set: {r: 1.3, dmg: 1.4}},
   talktrash: {link: 'throwafit', name: 'The Whole Neighborhood Heard That', text: '*Reaches every foe on screen*, and foes that reach you are Launched, each once every 3 seconds.', set: {dmg: 3}},
   seeingdouble: {link: 'chiponshoulder', name: 'Can\'t Stop Swinging', text: '*Always goes at full speed*, whatever your HP, and each punch applies 1 Crack.', set: {dmg: 1.1}},
-  walkitoff: {link: 'boilingover', name: 'Too Angry to Die', text: '*All of it is spread, and what is still to come can\'t kill you* while a foe near you is burning. That lasts up to 10 seconds, once every 40 seconds.', set: {part: '+30', boost: 1.5}},
+  walkitoff: {link: 'boilingover', name: 'Too Angry to Die', text: '*80% of it is spread, and what is still to come can\'t kill you* while a foe near you is burning. That lasts up to 10 seconds, once every 40 seconds.', set: {part: '+30', most: 1.5}},
 };
 // tier: 0 Common to 3 Legendary
 // Both Sides: at rank 5 a card can bring the side he did not take at rank 3 as well. Not for these: their two sides undo each other, and Pile Driver, which every run has, is strong enough
@@ -180,7 +180,7 @@ export const AUGMENTS = [
   C('boilingover', 'Boiling Over', 'link', ['charge', 'force'], 0, '*Every burning foe near you fills your Force bar* by 0.5 a second, up to 10 foes.'),
   C('throwafit', 'Throw a Fit', 'link', ['launch', 'force'], 2, 'While your Force bar is more than half full, *foes you Launch fly at the highest-HP foe near them* and Crash there for 50% more damage.'),
   C('standingonthem', 'Standing on Them', 'link', ['tremor', 'pile'], 1, '*A Tremor on a foe in your Pile stores 6% more damage for each foe in the Pile*, up to 20 foes.'),
-  C('chiponshoulder', 'Chip on Your Shoulder', 'link', ['crack', 'force'], 0, '*Each time a foe Shatters, you get 4 Force and heal 1 HP.* At most twice a second.'),
+  C('chiponshoulder', 'Chip on Your Shoulder', 'link', ['crack', 'force'], 0, '*Each time a foe Shatters, you get 4 Force and heal 1 HP.* At most once a second.'),
   C('badneighbors', 'Bad Neighbors', 'link', ['pile', 'crack'], 2, '*Every Crack on a foe in your Pile makes the whole Pile take 1% more damage*, up to 40%.'),
   C('makeroom', 'Make Room', 'link', ['pile', 'launch'], 1, 'When your Pile is full, *each new foe pushes the oldest one out: it flies at the furthest crowd* and Crashes there. Up to 4 a second.'),
   C('airmail', 'Airmail', 'link', ['launch', 'charge'], 0, '*A burning foe in the air drops 1 Charge every quarter second* on the foes below it.'),

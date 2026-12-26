@@ -16,7 +16,7 @@ export function installBrawlCards(W) {
   P.initBrawl = function () {
     this.owed = 0; this.owedRate = 0; this.skullT = 0; this.drumming = false; this.boxed = false; this.heapCracks = 0; this.grudgeOn = null; this.baits = null; this.came = 0; this.pumped = 0; this.fedT = 0;
     this.shatterHooks.push((f, src) => {
-      if (this.aug.chiponshoulder && this.ration('chip', 2)) { this.fire('chiponshoulder'); this.addForce(4); this.heal(1); }
+      if (this.aug.chiponshoulder && this.ration('chip', 1)) { this.fire('chiponshoulder'); this.addForce(4); this.heal(1); }
       const b = this.aug.tagin && src !== 'beatdown' && this.mine('beatdown'); if (b && add(b.st, 'tags', 1) % 6 === 0) { const q = this.toughestOf(this.near(f.x, f.y, 130).filter(q => q !== f && !q.held)); if (q) { this.fire('tagin'); const n = b.s.blows, hit = K.beatdown.punch(this, b); for (let i = 0; i < n; i++) this.later(.1 + i * .16, () => { if (!q.dead) hit(q); }); } }
     });
     this.crashHooks.push((x, y, f) => {
@@ -57,7 +57,8 @@ export function installBrawlCards(W) {
   P.brawlOut = function (f, real, o) {
     if (real <= 0) return;
     if (f.clamp && !this.sharing && !f.clamp.gone) { this.sharing = true; const z = f.clamp; for (const q of z.list) if (q !== f && !q.dead) this.hit(q, real * z.share, {src: 'jumpercables', kw: 'share'}); this.sharing = false; }
-    const b = f.bag; if (b && !this.swinging && o.kw !== 'burn' && o.src !== 'punchingbag') { this.swingBag(b); if (!f.dead && b.hits % 5 === 0 && this.has('goodform')) { this.swinging = true; this.hit(f, real, {src: 'punchingbag'}); this.swinging = false; } }
+    const arm = f.held?.arms && !this.sharing && this.mine('headlock'); if (arm && f.held === arm.st) { this.sharing = true; this.as(arm, () => { for (const q of this.near(this.p.x, this.p.y, 120).slice(0, 12)) if (q !== f && !q.dead && !q.held) this.hit(q, real * arm.s.share / 100, {src: 'headlock', kw: 'share'}); }); this.sharing = false; }
+    const b = f.bag; if (b && !this.swinging && o.kw !== 'burn' && o.src !== 'punchingbag') { this.swingBag(b, real); if (!f.dead && b.hits % 5 === 0 && this.has('goodform')) { this.swinging = true; this.hit(f, real, {src: 'punchingbag'}); this.swinging = false; } }
   };
   // a Tremor stores this much more of a hit
   P.stored = function (f, o) { const A = this.aug; let k = 1 + (this.knack.deafening || 0) / 100 / R.tremorShare; if (A.powersurge && o.kw === 'burn') { k *= 3; this.fired1('powersurge'); } if (A.standingonthem && f.pile) { k *= 1 + .06 * Math.min(20, f.pile.m.length); this.fired1('standingonthem'); } if (f.shook) k *= 2; return k; };
