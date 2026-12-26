@@ -67,7 +67,7 @@ export const D = {
 
 // Oathless on Normal. The names are explained at STREET in sim/world.js
 export const STREET = {weak: .32, slow: .5, worth: 2, least: 55, form: 2.1, forms: 3, rerolls: 6,
-  hps: [[30, 1], [90, 1.25], [150, 1.25], [190, 1.75], [240, 1.75], [280, 3.7], [320, 4.83], [360, 5.42], [600, 13.8], [900, 62]], hits: [[150, 1], [190, 1.25], [280, 1.25], [330, 1.1], [360, 1.1], [480, 1.5]]};
+  hps: [[30, 1], [90, 1.25], [150, 1.25], [190, 1.65], [240, 1.7], [280, 3.2], [320, 4.2], [360, 4.8], [480, 7.8], [600, 11.6], [900, 54]], hits: [[150, 1], [190, 1.25], [280, 1.25], [330, 1.1], [360, 1.1], [480, 1.42]]};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
 export const ABILITIES = [
@@ -78,12 +78,12 @@ export const ABILITIES = [
     a: {id: 'twostrokes', name: 'Two Strokes', text: '*Cuts a second time* in the same direction for 70% damage.'},
     b: {id: 'straightthrough', scale: {cut: .7, devour: .7}, name: 'Straight Through', text: '*Cuts in a straight line twice as long* instead of an arc. The nearest foe in the line takes double damage.'}}),
   A('flyingcut', 'Flying Cut', 'cut', 'blade', 'a flying slash', {scale: {cut: 1}, text: 'Sends a Cut flying at the nearest foe. *It goes through every foe in its path.*',
-    base: {cd: 2.6, dmg: 15, r: 38, n: 1, speed: 400, range: 440},
+    base: {cd: 2.6, dmg: 17, r: 38, n: 1, speed: 400, range: 440},
     r2: ['25% wider, +25% damage', {r: 1.25, dmg: 1.25}], r4: ['+1 slash, +40% damage', {n: '+1', dmg: 1.4}], r5: ['+1 slash', {n: '+1'}],
     a: {id: 'widening', name: 'Widening', text: '*The slash grows as it flies*, up to twice its width.'},
     b: {id: 'bothsides', scale: {cut: .7, rush: .7}, name: 'Both Sides', text: '*Also sends the same slashes behind you.*'}}),
   A('onestroke', 'One Stroke', 'cut', 'blade', 'the highest-HP foe', {scale: {cut: 1}, text: 'Cuts the highest-HP foe in range for heavy damage.',
-    base: {cd: 3.4, dmg: 84, range: 330, n: 1, r: 70},
+    base: {cd: 3.4, dmg: 115, range: 330, n: 1, r: 70},
     r2: ['+50% damage', {dmg: 1.5}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Also Cuts the foe with the next highest HP*', {n: '+1'}],
     a: {id: 'andthenext', scale: {rush: 1}, name: 'And the Next', text: '*When it kills its target, it Cuts another foe at once*, up to 4 more times.'},
     b: {id: 'widestroke', name: 'Wide Stroke', text: '*Also Cuts every foe around the target* for 50% damage.'}}),
@@ -94,7 +94,7 @@ export const ABILITIES = [
     b: {id: 'openair', name: 'Cross Cut', text: '*Each one also Cuts every foe around its target* for 60% damage.'}}),
   // it answers to feet: nothing but a turn sets it off
   A('secondthought', 'Second Thought', 'cut', 'blade', 'when you turn', {scale: {cut: 1}, text: '*Cuts a long line in front of you each time you turn sharply*, by 90 degrees or more. Ready again after {cd} seconds.',
-    base: {cd: 1.3, dmg: 34, len: 270, w: 58, back: 0},
+    base: {cd: 1.3, dmg: 38, len: 270, w: 58, back: 0},
     r2: ['25% longer, +30% damage', {len: 1.25, dmg: 1.3}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Also Cuts a line behind you.* With Pivot, the circle is 20% wider instead', {back: '+1'}],
     a: {id: 'onyourheel', name: 'On Your Heel', text: 'If it hits 5 or more foes, *it is ready again at once*.'},
     b: {id: 'pivot', scale: {cut: .7, rush: .7}, name: 'Pivot', text: '*Cuts a full circle around you* instead of a line.'}}),
@@ -126,12 +126,12 @@ export const ABILITIES = [
     b: {id: 'eatinahurry', name: 'Eat in a Hurry', text: 'If it eats 5 or more foes at once, *the next Devour is ready 3 seconds sooner*.'}}),
   // ───────────── RUSH
   A('loosethepack', 'Loose the Pack', 'rush', 'blade', 'homing wolves', {scale: {rush: 1}, text: 'Sends out {n} wolves. Each one runs down a foe and bites it for {dmg} damage. *While you Rush, it sends 2 more.*',
-    base: {cd: 3, dmg: 21, n: 3},
+    base: {cd: 3, dmg: 27, n: 3},
     r2: ['+1 wolf', {n: '+1'}], r4: ['+1 wolf, +60% damage', {n: '+1', dmg: 1.6}], r5: ['+2 wolves', {n: '+2'}],
     a: {id: 'tasteofblood', name: 'Taste of Blood', text: '*A wolf that kills its foe runs at another one*, up to 3 more times.'},
     b: {id: 'alpha', scale: {devour: 1}, name: 'Alpha', text: 'Sends half as many wolves. *They are bigger and hit every foe around their target* for triple damage.'}}),
   A('afterimage', 'Muscle Memory', 'rush', 'blade', 'repeats an ability', {scale: {rush: 1}, text: 'Hits foes near you. *Then {n} of your other Attack or Trap abilities go off again*, chosen at random, for {share}% damage. While you Rush, 1 more does.',
-    base: {cd: 5.5, dmg: 18, r: 135, n: 1, share: 60},
+    base: {cd: 5.5, dmg: 28, r: 135, n: 1, share: 70},
     r2: ['The abilities deal 20% more of their damage', {share: '+20'}], r4: ['*1 more ability goes off again*', {n: '+1', dmg: 1.5}], r5: ['The abilities deal 40% more of their damage', {share: '+40'}],
     a: {id: 'beststudent', name: 'Best Side', text: '*It is always your highest-ranked abilities* instead of random ones.'},
     b: {id: 'threeofyou', name: 'All of It', text: '*2 more abilities go off again*, but they deal 30% less damage.'}}),
@@ -172,7 +172,7 @@ export const ABILITIES = [
     a: {id: 'catchmethen', scale: {image: .6, rush: .6}, name: 'Catch Me Then', text: '*You Rush for 3 seconds* after the Dash.'},
     b: {id: 'lookcloser', name: 'Look Closer', text: '*3 more Afterimages run* through the foes you left behind.'}}),
   A('allatonce', 'All at Once', 'image', 'trap', 'the highest-HP foe', {scale: {image: .7, cut: .5}, text: '{n} Afterimages surround the highest-HP foe near you, and *all of them run through it at the same moment*.',
-    base: {cd: 6, dmg: 45, n: 4, len: 180, w: 46},
+    base: {cd: 6, dmg: 52, n: 4, len: 180, w: 46},
     r2: ['+1 Afterimage, +25% damage', {n: '+1', dmg: 1.25}], r4: ['Twice the damage', {dmg: 2}], r5: ['+3 Afterimages', {n: '+3'}],
     a: {id: 'nobodymoves', name: 'Nobody Moves', text: '*Stuns that foe* from the moment they surround it until they Cut it, bosses for 0.3 seconds.'},
     b: {id: 'andyou', name: 'And You', text: '*You Dash through it too*, and Cut every foe you pass for triple damage. This counts as a Dash, but cards that make your Dashes ready sooner don\'t work on All at Once.'}}),
@@ -270,7 +270,7 @@ RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.
 // What each ability turns into. First Cut takes any link with Cut in it
 // An Unleashed form also grows from the other power in the link that did it
 export const ULT = {
-  firstcut: {link: 'answer', any: 'cut', name: 'The Last Cut', text: 'Cuts 50% more often, 30% further and 40% wider', by: {devour: 'and every 6th one readies a Devour', rush: 'and Cuts twice each time while you Rush', image: 'and every 3rd one sends out an Afterimage'}, other: 'and the other keyword in the link adds to it: with Devour, every 6th one readies a Devour; with Rush, it Cuts twice each time while you Rush; with Afterimage, every 3rd one sends out an Afterimage', set: {cd: .667, r: 1.3, arc: 1.4}},
+  firstcut: {link: 'answer', any: 'cut', name: 'The Last Cut', text: 'Cuts 35% more often and 40% further, in front of you and behind you', by: {devour: 'and every 6th one readies a Devour', rush: 'and Cuts twice each time while you Rush', image: 'and every 3rd one sends out an Afterimage'}, other: 'and the other keyword in the link adds to it: with Devour, every 6th one readies a Devour; with Rush, it Cuts twice each time while you Rush; with Afterimage, every 3rd one sends out an Afterimage', set: {cd: .74, r: 1.4}},
   flyingcut: {link: 'twinshadow', name: 'Horizon', text: '*Sends 8 slashes in every direction* that fly 30% further.', set: {range: 1.3, r: 1.15, dmg: 1.2}},
   onestroke: {link: 'runningstart', name: 'The Duel', text: '*Cuts the 6 highest-HP foes in range*, one after another, with 40% more reach.', set: {n: '+4', range: 1.4, dmg: 1.2}},
   thousandcuts: {link: 'huntingparty', name: 'Cut to Ribbons', text: '*Never stops.* Cuts 16 random foes near you every second.', set: {dmg: 1.2, r: 1.2}},

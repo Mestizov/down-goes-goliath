@@ -131,7 +131,7 @@ export const SK = {
     if (w.aug.allfootwork && !w.onFoot && !w.cur?.copy) return false; const p = w.p, ult = ab.ult, by = ult && otherKey(ab.id, ab.with), long = w.forkIs(ab, 'straightthrough'), r = s.r * w.reachNow(), f = w.nearest(long ? r * 1.8 : r * .95); if (!f) return false; const a0 = w.aim(f), n = ab.st.n = (ab.st.n || 0) + 1, U = w.useCut(a0), x = p.x, y = p.y;
     const go = (a, k, back, shade) => {
       const o = {src: ab.id, cut: true, ang: a, at: U.at}, px = shade ? x : p.x, py = shade ? y : p.y; let l;
-      if (long) { const wd = ult ? 87 : 62; l = line(w, px, py, a, r * 2, wd); w.fxd('stroke', px, py, {ang: a, len: r * 2, w: wd, shade}); const q = l.reduce((b, f) => !b || (f.x - px) ** 2 + (f.y - py) ** 2 < (b.x - px) ** 2 + (b.y - py) ** 2 ? f : b, null); if (q) { const many = l.length > 2; w.strike([q], s.dmg * k * 2, {...o, each: many}); l = l.filter(f => f !== q); o.each = many; } }
+      if (long) { l = line(w, px, py, a, r * 2, 62); w.fxd('stroke', px, py, {ang: a, len: r * 2, w: 62, shade}); const q = l.reduce((b, f) => !b || (f.x - px) ** 2 + (f.y - py) ** 2 < (b.x - px) ** 2 + (b.y - py) ** 2 ? f : b, null); if (q) { const many = l.length > 2; w.strike([q], s.dmg * k * 2, {...o, each: many}); l = l.filter(f => f !== q); o.each = many; } }
       else { const arc = s.arc; l = cone(w, px, py, a, r, arc); w.fxd('arc', px, py, {r, ang: a, arc, back, shade, big: ult}); }
       w.strike(l, s.dmg * k, o); w.strikeLamps(px + Math.cos(a) * r * .5, py + Math.sin(a) * r * .5, r * .5);
     };
