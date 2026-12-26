@@ -29,7 +29,7 @@ export const AUGMENTS = [
   C('rollingstone', 'Rolling Stone', 'change', ['pile'], ['cleave', 'phys'], 'Your Pile *becomes a ball of foes that rolls after you*. The ball damages every foe it rolls over and adds them to your Pile.', {cost: "Hitting one foe no longer Crushes the rest, and the ball can't pick up bosses."}),
   C('mountain', 'Mountain', 'change', ['force'], [], '*You take half damage from every hit*, and your Force bar fills twice as fast.', {cost: 'You move a third slower.'}),
   C('holditin', 'Hold It In', 'change', ['force'], [], '*Your attacks deal more damage the fuller your Force bar is*, up to double. Effects your attacks set off get no bonus.', {cost: 'You never Burst, and Burst Augments no longer come up.'}),
-  C('onefist', 'One Fist', 'change', [], [], 'Choose one of your abilities. *That ability goes off twice every time.* Skyvault, Flashpoint, Overdrive, Debris Field and Break Apart go off once for double damage instead.', {cost: 'You then choose two other abilities that stop working for the rest of the run.'}),
+  C('onefist', 'One Fist', 'change', [], [], 'Choose one of your abilities. *That ability goes off twice every time.* Skyvault, Flashpoint, Overdrive, Debris Field, Break Apart, Rag Doll and Flywheel go off once for double damage instead. This card does nothing for Suplex, Headlock, Punching Bag, Bob and Weave, Loose Cable and Walk It Off.', {cost: 'You then choose two other abilities that stop working for the rest of the run.'}),
 
   // ── Crack
   C('sorespot', 'Sore Spot', 'deep', ['crack'], [], 'Each time a foe Shatters, *that foe needs 1 Crack less for its next Shatter*, down to 2.'),

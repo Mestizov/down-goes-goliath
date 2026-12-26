@@ -169,7 +169,7 @@ export const ABILITIES = [          // Talus's thirty, then Nightveil's twelve (
   A('undertow', 'Undertow', 'pile', 'cleave phys', 'pull', {uses: ['pile'], needs: ['pile'],
     text: 'Damages every foe around you and pulls them to you. Foes in your Pile are pulled from twice as far away.',
     base: {cd: 6, dmg: 22, r: 225},
-    r2: ['20% further, +35% damage', {r: 1.2, dmg: 1.35}], r4: ['+60% damage, 20% further', {dmg: 1.6, r: 1.2}], r5: ['*Pulls the foes in a second time 0.7 seconds later*', {}],
+    r2: ['20% further, +35% damage', {r: 1.2, dmg: 1.35}], r4: ['+60% damage, 20% further', {dmg: 1.6, r: 1.2}], r5: ['*Pulls the foes in and damages them a second time 0.7 seconds later*', {}],
     a: {id: 'headtohead', name: 'Head to Head', text: '*Foes slam into each other when they reach you* and take damage again: 25% more for each foe there, up to 12.'},
     b: {id: 'roundup', name: 'Round Up', text: '*Also applies Pile to every foe it pulls in.*', makes: ['pile']}}),
   A('ragdoll', 'Rag Doll', 'pile', 'melee cleave phys', 'swinging orbit', {vs: 'King Bible', first: true, makes: ['pile'],

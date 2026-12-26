@@ -216,7 +216,7 @@ export const AUGMENTS = [
   link('everyoneanswers', 'Everyone Answers', ['devour', 'image'], 'When you fire a Counter, *an Afterimage fires another Counter the opposite way*, for 50% damage.'),
 
   deep('shortwork', 'Short Work', 'cut', 'Cuts kill foes left below {line}% HP.', {sure: true}),
-  deep('heavyhand', 'Heavy Hand', 'cut', 'A Cut attack that hits only 1 or 2 foes deals 75% more damage. Doesn\'t work with Flying Cut, Cuts From Nowhere, Counters or the Cuts of Afterimages.'),
+  deep('heavyhand', 'Heavy Hand', 'cut', 'A Cut attack that hits only 1 or 2 foes deals 75% more damage. Doesn\'t work with Flying Cut, Cuts From Nowhere, Counters or the Cuts of Afterimages. Each target of One Stroke counts as 1 foe.'),
   deep('longreach', 'Long Reach', 'cut', 'Your Cuts have 20% more range.', {sure: true}),
   deep('twomouths', 'Two Mouths', 'devour', '*The sword can hold 1 more Devour ready.*', {sure: true}),
   deep('goodmeal', 'Good Meal', 'devour', 'You *heal 8 HP* each time the sword Devours a hit.'),
