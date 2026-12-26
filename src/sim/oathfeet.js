@@ -5,7 +5,7 @@ import {D, POWER} from '../data/oathless.js';
 // everything that counts Dashes counts it once. What it sets off comes at its end (`dashed`). `use` is the object all its parts share: who it hits for, how many it killed, whether it ate.
 // An Afterimage (`sendOut`, `runLines`) is a line that is Cut a moment after it is drawn. Its Cuts carry `img`, and never go through useCut, so they are not Cut attacks: they let out no Counter
 // and count toward no card about Cut attacks. That is what keeps cards that send Afterimages from setting each other off.
-// The other limits: one Dash a second (not for Wrong One, which waits on its own), a dozen Afterimages at one time, and a copy of an ability (`cur.copy`) sets off nothing.
+// The other limits: one Dash a second (but Wrong One Dashes whenever he is hit), a dozen Afterimages at one time, and a copy of an ability (`cur.copy`) sets off nothing.
 const hyp = Math.hypot, atan = Math.atan2, TAU = Math.PI * 2, STARTED = ['walkpast', 'zigzag'];
 const gap = (a, b) => Math.abs(atan(Math.sin(a - b), Math.cos(a - b)));
 const thru = (x, y, a, len) => ({x: x - Math.cos(a) * len / 2, y: y - Math.sin(a) * len / 2, a, len});          // the line of that length through the middle of something
@@ -24,7 +24,7 @@ export function installFeet(W) {
   P.oathSuits = function (k) { return (!k.needs || this.holdsAny(k.needs)) && (!k.sends || this.sends()) && !(k.id === 'runout' && this.aug.neverstop); };
 
   // ── Dashes
-  P.starts = function (ab) { return STARTED.includes(ab.id) || ab.id === 'allatonce' && this.forkIs(ab, 'andyou'); };          // the ones that wait for their time, so cards can make them ready sooner
+  P.starts = function (ab) { return STARTED.includes(ab.id); };          // the ones cards can make ready sooner
   P.canDash = function () { return !this.dashNow && this.t - this.dashT >= D.dashGap; };
   P.dashReach = function () { return (this.aug.overstep ? D.over : 1) * (1 + (this.knack.lightstep || 0) / 100); };
   // legs: [{a, len}] · o: {ab, w, inv, turn(i), end(use, lines)}

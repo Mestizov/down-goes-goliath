@@ -19,7 +19,7 @@ const DEVOUR = 'The sword eats the next hit on you, so it deals no damage. Your 
 const COUNTER = 'A huge slash that goes through every foe in front of you. After the sword Devours a hit, your next Cut attack fires one. You Rush when it does.';
 const RUSH = 'For 4 seconds you walk 25% faster and your cooldowns run 40% faster. You Rush each time you fire a Counter.';
 const IMAGE = 'A copy of you that runs in a straight line through a crowd. When it is through, it Cuts every foe it passed, and it is gone. These Cuts are not your Cut attacks, so they don\'t fire Counters.';
-const DASH = 'A burst of movement. Nothing can hurt you during it. Walk Past, Zigzag and Wrong One are your Dashes. Zigzag counts as one Dash, however often it turns. You can Dash once a second at most, and cards can\'t make Wrong One ready sooner.';
+const DASH = 'A burst of movement. Nothing can hurt you during it. Walk Past, Zigzag and Wrong One are your Dashes. Zigzag counts as one Dash, however often it turns. You can Dash once a second at most, except with Wrong One. Cards can\'t make Wrong One ready sooner.';
 const same = (words, t) => Object.fromEntries(words.split(' ').map(w => [w, t]));
 export const KW = {
   cut: {name: 'Cut', short: CUT, col: '#eef2ff', rgb: [.93, .95, 1], pay: 'Finishing Cut', terms: same('Cut Cuts', CUT), rule: 'Sword attacks. A Cut kills foes it leaves below 15% HP. Bosses below 15% HP take double damage from Cuts instead.'},
@@ -41,12 +41,12 @@ export {TYPES};
 //   eager        how many points of Devour power make the wait for the next Devour half as long      spree   how much sooner it is for each kill while you Rush, for each point of Rush power
 //   hold, fade   Afterimage power: seconds it stays at its most after a Dash, and seconds until it is at its least      more   how many points of it send one more Afterimage each time      nip   how much sooner the next Devour is for each foe one kills, for each point
 //   sips, sip    how many foes your Cuts must kill to heal you, and how much for each point of Cut power
-export const POWER = {eager: 26, spree: .003, sips: 30, sip: .05, low: .5, high: 1.5, edge: .08, dull: .25, full: 5, gone: 8, hold: 2, fade: 4, more: 40, nip: .004, step: 18};
+export const POWER = {eager: 26, spree: .003, sips: 30, sip: .05, low: .5, high: 1.5, edge: .08, dull: .25, full: 5, gone: 8, hold: 2, fade: 4, more: 40, nip: .006, step: 18};
 export const ATTRS = [
   {id: 'cut', name: 'Cut power', key: 'cut', base: 10, step: POWER.step, text: 'Climbs from 50% to 150% while your Cuts kill foes. It fades in 4 seconds without a kill. Every 30 foes your Cuts kill heal you for 1 HP for every 20 Cut power.', live: (w, n) => n * (POWER.low + (POWER.high - POWER.low) * (w.whet || 0))},
   {id: 'devour', name: 'Devour power', key: 'devour', base: 10, step: POWER.step, text: 'Counts for 150% for 5 seconds after the sword Devours a hit. Then it fades to 50% over the next 8 seconds. It also sets how long the sword takes to be ready again: 26 seconds at 10 points, 18 at 26, 9 at 78.', live: (w, n) => n * (POWER.high - (POWER.high - POWER.low) * Math.min(1, Math.max(0, w.t - (w.ateT ?? -99) - POWER.full) / POWER.gone))},
   {id: 'rush', name: 'Rush power', key: 'rush', base: 10, step: POWER.step, text: 'Counts for 150% while you Rush, and only 50% while you don\'t. Every foe you kill while you Rush makes the next Devour ready 0.03 seconds sooner for every 10 Rush power.', live: (w, n) => n * (w.rushing?.() ? POWER.high : POWER.low)},
-  {id: 'image', name: 'Afterimage power', key: 'image', base: 10, step: POWER.step, text: 'Counts for 150% for 2 seconds after you Dash. Then it fades to 50% over the next 4 seconds. Every foe your Afterimages kill makes the next Devour ready 0.04 seconds sooner for every 10 Afterimage power. Each time Afterimages run out, 1 more goes with them for every 40.', live: (w, n) => n * (POWER.high - (POWER.high - POWER.low) * Math.min(1, Math.max(0, w.t - (w.dashT ?? -99) - POWER.hold) / POWER.fade))},
+  {id: 'image', name: 'Afterimage power', key: 'image', base: 10, step: POWER.step, text: 'Counts for 150% for 2 seconds after you Dash. Then it fades to 50% over the next 4 seconds. Every foe your Afterimages kill makes the next Devour ready 0.06 seconds sooner for every 10 Afterimage power. Each time Afterimages run out, 1 more goes with them for every 40.', live: (w, n) => n * (POWER.high - (POWER.high - POWER.low) * Math.min(1, Math.max(0, w.t - (w.dashT ?? -99) - POWER.hold) / POWER.fade))},
 ];
 
 // Tuning
@@ -64,7 +64,7 @@ export const D = {
 };
 
 // Oathless on Normal. The names are explained at STREET in sim/world.js
-export const STREET = {weak: .32, slow: .5, worth: 2, early: 1.7, late: 7, form: 2.1, forms: 3, flat: 34, gap: 20, end: 2.5, hit: 3.2, hitFrom: 170, hitTo: 600};
+export const STREET = {weak: .32, slow: .5, worth: 2, early: 1.7, late: 6, form: 2.1, forms: 3, flat: 34, gap: 20, end: 2.4, hit: 2.4, hitFrom: 170, hitTo: 600, rerolls: 6};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
 export const ABILITIES = [
@@ -144,17 +144,17 @@ export const ABILITIES = [
     b: {id: 'groundcovered', name: 'Ground Covered', text: 'It deals 5% more damage with each of these Cuts, up to 60% more. *Standing still for 1 second starts it over.*'}}),
   // ───────────── AFTERIMAGE
   A('walkpast', 'Walk Past', 'image', 'cover', 'Dash', {scale: {image: .6, cut: .6}, makes: ['image', 'cut', 'rush'], text: 'You Dash the way you are walking when foes are close. *Then you Cut every foe you passed, and an Afterimage runs* through the nearest crowd. You Rush for {rush} seconds.',
-    base: {cd: 4.5, dmg: 46, len: 150, w: 84, rush: 1.5, images: 1},
+    base: {cd: 4.5, dmg: 50, len: 150, w: 84, rush: 1.5, images: 1},
     r2: ['+40% damage, 25% further', {dmg: 1.4, len: 1.25}], r4: ['Twice the damage', {dmg: 2}], r5: ['*2 more Afterimages*, each through a different crowd', {images: '+2'}],
     a: {id: 'heldbreath', name: 'Held Breath', text: '*Stuns every foe you pass* for 1.5 seconds, bosses for 0.4 seconds.'},
     b: {id: 'nofootprints', name: 'No Footprints', text: '*Nothing can hurt you for 1 more second* after the Dash.'}}),
   A('alreadythere', 'Already There', 'image', 'blade', 'runs through crowds', {scale: {image: 1}, text: '*Sends {n} Afterimages*, each through a different crowd near you.',
-    base: {cd: 3.5, dmg: 21, n: 2, len: 190, w: 60},
+    base: {cd: 3.5, dmg: 29, n: 2, len: 190, w: 60},
     r2: ['+1 Afterimage', {n: '+1'}], r4: ['Twice the damage', {dmg: 2}], r5: ['+2 Afterimages', {n: '+2'}],
     a: {id: 'andbackagain', name: 'And Back Again', text: '*Each Afterimage also runs back to you*, and Cuts every foe on the way for 70% damage.'},
     b: {id: 'alltogether', name: 'All Together', text: '*All of them run through the biggest crowd*, from different sides. Foes that 3 or more of them pass take 50% more damage.'}}),
   A('zigzag', 'Zigzag', 'image', 'cover', 'Dash, and turn', {scale: {image: .6, rush: .6}, text: 'When foes are close, you Dash to the left and then to the right of the way you are walking. *At the end of each stretch, an Afterimage runs out* through the nearest crowd.',
-    base: {cd: 5.5, dmg: 26, len: 95, w: 64, n: 2},
+    base: {cd: 4.8, dmg: 42, len: 95, w: 64, n: 2},
     r2: ['+35% damage, 20% further', {dmg: 1.35, len: 1.2}], r4: ['Twice the damage', {dmg: 2}], r5: ['*3 stretches* instead of 2', {n: '+1'}],
     a: {id: 'sharpcorner', name: 'Sharp Corners Only', text: '*Stuns every foe near you at the end of each stretch* for 1 second, bosses for 0.2 seconds.'},
     b: {id: 'straightthroughthem', scale: {image: .6, cut: .6}, name: 'Straight Through Them', text: 'All the stretches go straight ahead, and *you also Cut every foe you pass*.'}}),
@@ -172,7 +172,7 @@ export const ABILITIES = [
     base: {cd: 6, dmg: 25, n: 4, len: 180, w: 46},
     r2: ['+1 Afterimage, +25% damage', {n: '+1', dmg: 1.25}], r4: ['Twice the damage', {dmg: 2}], r5: ['+3 Afterimages', {n: '+3'}],
     a: {id: 'nobodymoves', name: 'Nobody Moves', text: '*Stuns that foe* from the moment they surround it until they Cut it, bosses for 0.3 seconds.'},
-    b: {id: 'andyou', name: 'And You', text: '*You Dash through it too*, and Cut every foe you pass for triple damage. This is a Dash like the others.'}}),
+    b: {id: 'andyou', name: 'And You', text: '*You Dash through it too*, and Cut every foe you pass for triple damage. This counts as a Dash, but cards can\'t make All at Once ready sooner.'}}),
 ];
 const DASHES = ['walkpast', 'zigzag', 'wrongone'], STARTED = ['walkpast', 'zigzag'];          // the Dashes that a build may hold, and those that cards can make ready sooner
 

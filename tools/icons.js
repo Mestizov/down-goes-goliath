@@ -13,5 +13,7 @@ export const PICK = {
   firstcut: {t: .07, dx: 26, vh: 220}, flyingcut: {t: .2, dx: 50, vh: 240, d: 100}, onestroke: {t: .1, dx: 30, up: 24, vh: 230, n: 1, d: 84, at: [.2]}, thousandcuts: {t: .24, dx: 0, vh: 260, n: 8},
   openjaws: {t: .07, hit: true, vh: 250, dx: 0, up: 10, n: 6}, giveitback: {t: .1, dx: 26, vh: 240}, comecloser: {t: .08, dx: 0, vh: 300, n: 7}, wolftrap: {t: .36, dx: 60, vh: 250, up: 6, d: 110, at: [.1, .5, -.3, .2]},
   walkpast: {t: .12, move: 1, dx: -20, vh: 230, up: 18}, loosethepack: {t: .16, dx: 44, vh: 250, d: 130, at: [.1, .7, -.5], rank: 3}, afterimage: {t: .08, dx: 0, vh: 250, rush: 1, n: 5}, burningsteps: {t: .4, dx: -10, vh: 230, n: 2, rush: 1},
+  secondthought: {t: .07, turn: 1, move: .01, dx: 46, vh: 250, up: 32}, cleanplate: {up: 36, t: .05, dx: 0, vh: 250, n: 7}, longstride: {up: 36, t: .69, move: 1, near: 230, dx: 0, vh: 250, n: 6}, alreadythere: {up: 36, t: .5, dx: 30, vh: 270, d: 90, n: 5},
+  zigzag: {t: .2, move: 1, dx: -10, vh: 260, n: 4}, whereyouwere: {up: 36, t: .32, move: 1, dx: -50, vh: 270, n: 5}, wrongone: {up: 36, t: .5, hit: true, dx: -20, vh: 260, n: 5}, allatonce: {up: 36, t: .12, dx: 40, vh: 270, n: 1, d: 80},
   flywheel: {t: .1, vh: 230, dx: 0}, immovable: {t: .1, vh: 230, hit: true, dx: 0}, haymaker: {t: .06, dx: 34}, payback: {t: .08, vh: 230, hit: true, dx: 0}, kineticburst: {t: .1, force: 100, vh: 270, dx: 0},
 };
