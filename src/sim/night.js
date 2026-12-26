@@ -1,4 +1,4 @@
-import {N} from '../data/nightveil.js';
+import {N, FIGHT} from '../data/nightveil.js';
 import {otherKey} from '../data/unleashed.js';
 // Nightveil's rules: Knives that are counted, Slashes that clear a crowd, Shadows that stand and cut, Marks that remember, Detonations that collect.
 // world.js, combat.js and kit.js call in here only when Nightveil is the one playing, so nothing in this file can change a game with Talus.
@@ -10,15 +10,37 @@ const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2;
 
 export function installNight(W) {
   const P = W.prototype;
-  P.initNight = function () { this.shades = []; this.lures = []; this.thrown = 0; this.boonAt = -9; this.hidT = 0; };
+  P.initNight = function () { this.shades = []; this.lures = []; this.thrown = 0; this.boonAt = -9; this.hidT = 0; this.sharp = 0; this.sharpT = this.openT = this.standT = this.seenT = this.hotT = 0; };
   P.fxn = function (k, x, y, o) { if (this.view) this.fx.push({k, x, y, ...o}); };
-  P.slashReach = function () { return this.mul.area * (this.res.slash >= 2 ? 1.25 : 1); };
+  P.slashReach = function () { return this.mul.area * (this.res.slash >= 2 ? 1.25 : 1) * (this.aug.closework ? N.closeR : 1); };
+  // what the Boons that only add a number come to. Counted once, whenever the build changes
+  const recount = P.recount;
+  P.recount = function () {
+    recount.call(this); if (!this.night) return; const A = this.aug, has = t => this.abilities.some(a => a.def.type === t); this.kindOf = Object.fromEntries(this.abilities.map(a => [a.id, a.def.type]));
+    this.harder = (A.unhooded ? N.bare : 1) * (A.manyfaces ? 1 + N.faces * this.keys.size : 1) * (A.allangles && has('blade') && has('trap') && has('cover') ? N.angles : 1);
+  };
+  // would this Boon do anything in this build? (offers.js asks)
+  const BLOWS = ['blackout', 'hollowcloak', 'grapple'], OFF = ['fuse', 'massgrave', 'hollowreckoning', 'countdown', 'pinpulled'];
+  P.nightWorks = function (a) {
+    const A = this.aug, any = f => this.abilities.some(f), of = t => any(b => b.def.type === t); if (FIGHT[a.id] && A[FIGHT[a.id]]) return false; if (a.keys.includes('detonate') && !this.keys.has('mark')) return false;
+    if (['pyre', 'chainreaction', 'shellshock', 'patience', 'flinch'].includes(a.id)) return OFF.some(id => A[id]) || any(b => BLOWS.includes(b.id) || b.id === 'deathmark' && b.fork !== 'a' || b.ult && b.id === 'bladehalo');          // with Grudge, Death Mark never Detonates anything
+    if (a.id === 'thelongdark') return !A.onlyone; return !a.types || a.types.every(of);
+  };
 
   // ── what a hit means here
-  P.nightHurt = function (dmg, f) { return f?.dimT > this.t ? dmg * .5 : dmg; };
-  P.nightIn = function (f, dmg, o) { return o.wide ? dmg * N.wideMul : dmg; };
+  // nothing left of it: somebody else took it
+  P.nightHurt = function (dmg, f) {
+    const A = this.aug; if (A.standin && !this.p.guards && this.t >= this.standT) { const s = this.shades.find(s => !s.free && !s.follow); if (s) { this.standT = this.t + N.standGap; this.fire('standin'); this.p.inv = Math.max(this.p.inv, .8); this.fxn('cloak', s.x, s.y, {r: 60, shade: true}); this.dropShade(s); return 0; } }
+    if (f?.dimT > this.t || A.heavyconscience && f?.markT > 0) dmg *= .5; return A.unhooded ? dmg * N.bareHurt : dmg;
+  };
+  // what a Mark pays out and a Detonation is made of damage that was counted before, so the Boons that make everything harder leave those two alone
+  P.nightIn = function (f, dmg, o) {
+    const A = this.aug; if (o.wide) dmg *= A.crowdwork ? N.crowd : N.wideMul; if (o.kw === 'mark' || o.kw === 'detonate' || o.echo) return dmg; dmg *= this.harder;
+    if (!o.kw && this.kindOf[o.src] === 'blade') { if (A.openingmove && f.hp >= f.maxHp) { dmg *= N.opening; this.fire('openingmove'); } if (this.hotT > this.t) dmg *= N.hot; }
+    return dmg;
+  };
   P.nightOut = function (f, real, o) {
-    if (f.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo) f.markDmg = Math.min(this.markCap(f), f.markDmg + real * this.markShare() * f.markK);
+    if (f.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo) f.markDmg = Math.min(this.markCap(f), f.markDmg + real * (o.cut && this.aug.openwound ? (this.fire('openwound'), 1) : this.markShare()) * f.markK);
     if (this.aug.crossfire && !o.echo && o.src && o.kw !== 'mark' && o.kw !== 'detonate' && !f.dead) {
       const c = f.cross || (f.cross = {me: -9, sh: -9, a: 0, b: 0, at: -9}); if (o.shade) { c.sh = this.t; c.b = real; } else { c.me = this.t; c.a = real; }
       if (this.t - c.me < N.crossfire && this.t - c.sh < N.crossfire && this.t - c.at > N.crossGap) { c.at = this.t; const d = Math.max(c.a, c.b); c.me = c.sh = -9; this.fire('crossfire'); this.fxn('cross', f.x, f.y, {r: f.r}); if (f.hp > 0) this.hit(f, d, {src: o.src, kw: 'shadow', echo: true}); }
@@ -27,24 +49,28 @@ export function installNight(W) {
   P.nightKill = function (f, o, gen) {
     if (!(f.markT > 0)) return; const held = f.markDmg, src = f.markSrc, A = this.aug;
     if (o.kw === 'detonate') this.twoMore(f, gen);
-    if (A.massgrave && gen <= N.genMax) { this.fire('massgrave'); this.detonate(f, gen - 1, 1, {dead: true}); return; }
+    if (A.silentwitness && this.t >= this.seenT) { this.seenT = this.t + N.witness; if (this.shade({x: f.x, y: f.y, dmg: this.knifeDmg() * N.shadeShare * 1.4, src, by: 'boon'})) this.fire('silentwitness'); }
+    if (A.massgrave && gen <= N.genMax && this.graves()) { this.fire('massgrave'); this.detonate(f, gen - 1, N.grave, {dead: true}); return; }
     this.jump(f, held, f.markT, src); f.markT = 0; if (held < 1 || gen > N.genMax) return;
     // it died with the Mark still on: the nearest foe takes what was in it
     const q = this.nearestTo(f.x, f.y, N.passOn, q => q !== f && !q.dead); if (!q) return; this.paid.mark++; this.fxArc(f, q, 'mark'); this.later(.07, () => { if (!q.dead) this.hit(q, held, {src, kw: 'mark', gen: gen + 1}); });
   };
+  // Mass Grave has a limit a second, or a packed street that keeps filling up never stops blowing itself up. Past it a Mark passes on as usual
+  P.graves = function () { if (!(this.t - this.graveT < 1)) { this.graveT = this.t; this.graveN = 0; } return ++this.graveN <= N.graveRate; };
   // Word Gets Round: the Mark itself goes on to somebody without one
   P.jump = function (f, held, left, src) { if (!this.has('wordgetsround') || !(left > .3)) return; const q = this.nearestTo(f.x, f.y, 280, q => q !== f && !q.dead && !(q.markT > 0)); if (!q) return; this.addMark(q, held * .5, {src, holds: true}); q.markT = left; this.fxArc(f, q, 'mark'); };
 
   // ── Slash: every cut goes through here, yours and theirs
   P.cut = function (list, dmg, o) {
-    const A = this.aug, opt = {...o, cut: !o.shade || this.keys.has('slash')}; list = list.slice(); let n = 0; this.made.slash++;
-    if (opt.cut && list.filter(f => !f.dead).length >= N.wideAt) { opt.wide = true; this.paid.slash++; }
+    const A = this.aug, opt = {...o, cut: !o.shade || this.keys.has('slash')}; list = list.slice(); let n = 0, killed = 0; this.made.slash++; if (A.closework) dmg *= N.close;
+    if (opt.cut && list.filter(f => !f.dead).length >= N.wideAt) { opt.wide = true; this.paid.slash++; if (A.crowdwork) this.fire('crowdwork'); if (A.followthrough && this.t >= this.sharpT) { this.sharpT = this.t + N.sharpGap; this.sharp = N.sharp; this.fire('followthrough'); } }
     for (const f of list) {
       if (f.dead) continue; n++;
       if (A.fuse && f.markT > 0 && this.t - f.markAt > .3 && this.detonate(f, 0)) this.fire('fuse'); if (f.dead) continue;
       if (A.cutdeep && this.touch(f, 'cutdeep', N.cutGap)) { this.fire('cutdeep'); this.addMark(f, dmg, o); }          // the Mark goes on first, so whoever the cut kills died Marked
-      this.hit(f, dmg, opt);
+      this.hit(f, dmg, opt); if (f.dead) killed++; else if (opt.wide && A.crowdwork) this.push(f, this.aim(f), 200);
     }
+    if (A.andagain && opt.cut && killed >= 3 && !o.again) { const left = list.filter(f => !f.dead); if (left.length) { this.fire('andagain'); this.later(.16, () => { for (const f of left) if (!f.dead) this.fxn('nick', f.x, f.y - f.z, {ang: this.rnd() * TAU}); this.cut(left, dmg / (A.closework ? N.close : 1), {...o, again: true}); }); } }
     return n;
   };
 
@@ -60,7 +86,8 @@ export function installNight(W) {
     f.markK = Math.max(f.markK, o.store || 1); f.markDmg = Math.min(this.markCap(f), f.markDmg + dmg * (o.holds ? 1 : N.markSeed) * f.markK); if (o.src) f.markSrc = o.src; return fresh;
   };
   P.stepMark = function (f, dt) {
-    if (f.markHold) return; f.markT -= dt; if (f.markT > 0) return; if (f.markDet) { f.markT = .01; if (this.detonate(f, 0)) return; }
+    const A = this.aug; if (A.interest) f.markDmg = Math.min(this.markCap(f), f.markDmg * (1 + N.interest * dt)); if (A.heavyconscience && !f.final) { f.slow = Math.min(f.slow, f.boss ? .85 : N.slow); f.slowT = Math.max(f.slowT, .2); }
+    if (f.markHold || A.openaccount && !f.markDet) return; f.markT -= dt; if (f.markT > 0) return; if (A.countdown && !f.markDet) { f.markT = .01; if (this.detonate(f, 0, .5)) { this.fire('countdown'); return; } } if (f.markDet) { f.markT = .01; if (this.detonate(f, 0)) return; }
     const d = f.markDmg; f.markT = 0; f.markDmg = 0; this.paid.mark++; this.fxn('markend', f.x, f.y - f.z, {r: f.r}); this.hit(f, d, {src: f.markSrc, kw: 'mark'});
   };
 
@@ -68,12 +95,15 @@ export function installNight(W) {
   // one blast. main: the foe it came out of, who takes all of it; everyone else shares it once there are more than eight
   P.blast = function (x, y, dmg, r, o) {
     const list = this.near(x, y, r).slice(), thin = Math.min(1, N.packed / list.length); this.fxn('det', x, y, {r, gen: o.gen - 1, small: o.small});
-    for (const q of list) if (!q.dead) this.hit(q, q === o.main ? dmg : dmg * N.detSplash * thin, {src: o.src, kw: 'detonate', gen: o.gen}); this.strikeLamps(x, y, r * .7);
+    for (const q of list) if (!q.dead) { this.hit(q, q === o.main ? dmg : dmg * N.detSplash * thin * this.soaked(q), {src: o.src, kw: 'detonate', gen: o.gen}); if (this.aug.shellshock && !q.dead && !q.boss && !q.final && this.touch(q, 'shell', N.shellGap)) { q.stunT = Math.max(q.stunT, N.shell); this.fire('shellshock'); } } this.strikeLamps(x, y, r * .7);
   };
+  // a foe in the middle of many blasts at once: each one after the first within a second does less to it. Without this, Marks on a whole street that all go off together multiply each other
+  P.soaked = function (f) { if (!(f.blastT > this.t)) { f.blastT = this.t + 1; f.blastN = 0; } return 1 / (1 + N.soak * f.blastN++); };
   P.detonate = function (f, gen = 0, mul = 1, o = {}) {
     if (!(f.markT > 0) || (!o.dead && f.detAt > this.t)) return false;
-    const A = this.aug, x = f.x, y = f.y, src = f.markSrc, held = f.markDmg, left = f.markT, dmg = (held * N.detMul + N.detFlat * this.mul.dmg) * mul, r = N.detR * this.mul.area * (this.res.detonate >= 2 ? 1.3 : 1) * (A.pyre ? 1.3 : 1);
+    const A = this.aug, x = f.x, y = f.y, src = f.markSrc, held = f.markDmg, left = f.markT, old = A.patience ? 1 + N.patience * Math.min(N.patienceMax, this.t - (f.markAt || this.t)) : 1, dmg = (held * N.detMul + N.detFlat * this.mul.dmg) * mul * old, r = N.detR * this.mul.area * (this.res.detonate >= 2 ? 1.3 : 1) * (A.pyre ? 1.3 : 1);
     f.detAt = this.t + N.detGap; if (o.keep) f.markT = Math.max(f.markT, 1.5); else { f.markT = 0; f.markDmg = 0; f.markHold = false; } this.paid.detonate++; this.made.detonate++;
+    if (old > 1.2) this.fire('patience'); if (A.flinch) for (const s of this.shades) if (!s.dash && !(s.jumpT > this.t) && (s.x - x) ** 2 + (s.y - y) ** 2 < 170 ** 2) { s.jumpT = this.t + 1; this.fire('flinch'); this.later(.1, () => { if (this.shades.includes(s)) this.shadeCut(s); }); }
     const was = !f.dead; this.blast(x, y, dmg, r, {main: f, src, gen: gen + 1});
     if (was && f.dead) this.twoMore(f, gen + 1); if (f.dead) this.jump(f, held, left, src);
     if (A.pyre) this.pyre(x, y, r * .62, dmg, src); return true;
@@ -89,14 +119,14 @@ export function installNight(W) {
   };
 
   // ── Shadow
-  P.shadeCap = function () { return Math.min(N.shadeMax, N.shadeCap + (this.res.shadow >= 2 ? 1 : 0) + (this.aug.legion ? 2 : 0)); };
+  P.shadeCap = function () { return this.aug.onlyone ? 1 : Math.min(N.shadeMax, N.shadeCap + (this.res.shadow >= 2 ? 1 : 0) + (this.aug.legion ? 2 : 0)); };
   // o: x, y, dmg (of one of its cuts), src · life, by 'boon' (it never pushes out one that an ability left), free (does not need room), throws {dmg, rate, n, fan, pierce}, lure, follow, ang, onGo
   P.shade = function (o) {
     if (o.by === 'boon' && this.t < this.boonAt) return null;
     if (this.aug.legion && o.by !== 'boon' && !o.free && !o.twin) { this.fire('legion'); const a = (o.ang ?? this.p.face) + Math.PI / 2; this.shade({...o, x: o.x + Math.cos(a) * 46, y: o.y + Math.sin(a) * 46, twin: true}); }
     // a full street: the oldest goes. One from a boon never pushes out one from an ability, but there is always one place more for it
     if (!o.free) { const l = this.shades.filter(s => !s.free), b = l.filter(s => s.by === 'boon'), cap = this.shadeCap(), full = l.length >= cap, old = o.by === 'boon' ? full && b[0] : l.length - b.length >= cap ? l.find(s => s.by !== 'boon') : full && b.length > 1 && b[0]; if (old) this.dropShade(old, true); }
-    if (o.by === 'boon') this.boonAt = this.t + N.shadeGapAll;
+    if (o.by === 'boon') this.boonAt = this.t + N.shadeGapAll; if (this.aug.onlyone && !o.free && o.by !== 'boon') o = {...o, dmg: o.dmg * N.lone, life: 1e9};
     const s = {id: ++this.ids, t: 0, k: this.res.shadow >= 3 ? .06 : .5, kk: .25, pk: .5 + (this.shades.length % 3) * .3, r: N.shadeR, ang: this.p.face, face: this.p.look || this.p.side, hitT: -9, ...o, life: (o.life || N.shadeLife) + (this.aug.thelongdark && !o.follow ? 3 : 0)};
     this.shades.push(s); while (this.shades.length > N.shadeMax + 1) { const q = this.shades.find(q => !q.follow && q !== s); if (!q) break; this.dropShade(q, true); }          // the end of it, whatever left them
     this.made.shadow++; this.paid.shadow++; if (s.lure) this.lures.push(s); this.fxn('shade', s.x, s.y, {id: s.id}); return s;
@@ -110,11 +140,13 @@ export function installNight(W) {
     go(false); if (A.afterimageedge) { this.fire('afterimageedge'); this.later(.16, () => go(true)); }
   };
   P.stepNight = function (dt) {
-    const p = this.p, fast = this.mul.tempo;
+    const p = this.p, fast = this.mul.tempo, A = this.aug;
+    if (A.setup || A.exitstrategy) for (const a of this.abilities) { if (a.casts === a.sawn) continue; a.sawn = a.casts; if (A.setup && a.def.type === 'trap') { this.hotT = this.t + N.hotFor; this.fire('setup'); } if (A.exitstrategy && a.def.type === 'cover') { this.fire('exitstrategy'); for (const b of this.abilities) if (b !== a && b.def.type !== 'cover') b.cd -= N.sooner; } }
     for (const s of this.shades.slice()) {
       s.t += dt; if (s.t >= s.life) { this.dropShade(s); continue; }
       if (s.follow) { const a = p.face + Math.PI + s.follow, x = p.x + Math.cos(a) * 46, y = p.y + Math.sin(a) * 46, k = 1 - Math.exp(-7 * dt); s.x += (x - s.x) * k; s.y += (y - s.y) * k; s.face = p.look || p.side; }
       if (s.dash) { const d = s.dash; d.t -= dt; s.x += d.vx * dt; s.y += d.vy * dt; for (const f of this.near(s.x, s.y, d.w * .5).slice()) if (this.touch(f, 'dash' + s.id, 9)) this.cut([f], d.dmg, {src: s.src, shade: true, kw: 'shadow'}); if (d.t <= 0) s.dash = null; continue; }
+      if (this.aug.restless && !s.follow) { if ((s.wk = (s.wk ?? 0) - dt) <= 0) { s.wk = .3; s.to = this.nearestTo(s.x, s.y, 320); } const q = s.to; if (q && !q.dead) { const dx = q.x - s.x, dy = q.y - s.y, d = hyp(dx, dy) || 1; if (d > 34) { s.x += dx / d * N.walk * dt; s.y += dy / d * N.walk * dt; } } }
       if ((s.k -= dt * fast) <= 0) { if (this.near(s.x, s.y, s.r * this.slashReach() * .9).length) { this.shadeCut(s); s.k = N.shadeRate; } else s.k = .1; }
       if (s.throws && (s.kk -= dt * fast) <= 0) { const T = s.throws, f = this.nearestTo(s.x, s.y, 400); if (!f) s.kk = .12; else { s.kk = T.rate; const a = atan(f.y - s.y, f.x - s.x); s.ang = a; s.hitT = this.t; s.act = 'throw'; for (let i = 0; i < T.n; i++) this.knife({x: s.x, y: s.y, ang: a + (i - (T.n - 1) / 2) * .24, dmg: T.dmg, src: s.src, pierce: T.pierce, shade: true}); } }
       if (this.aug.pressganged && (s.pk -= dt * fast) <= 0) { const f = this.nearestTo(s.x, s.y, 360); if (!f) s.pk = .15; else { s.pk = 1; this.fire('pressganged'); s.hitT = this.t; s.act = 'throw'; s.ang = atan(f.y - s.y, f.x - s.x); this.knife({x: s.x, y: s.y, ang: s.ang, dmg: this.knifeDmg() * .5, src: s.src, pierce: 2, shade: true}); } }
@@ -127,16 +159,20 @@ export function installNight(W) {
   // ── Knife. Every one thrown is counted; the 6th is keen
   P.knifeDmg = function () { return this.sOf('razorknife').dmg; };
   P.keenAt = function () { const r = this.abilities.find(a => a.id === 'razorknife'); return r?.ult && otherKey(r.id, r.with) === 'mark' ? 3 : this.res.knife >= 2 ? 5 : N.keen; };
-  P.count = function (shade) { this.thrown += shade ? N.shadeKnife : 1; if (this.thrown < this.keenAt()) return false; this.thrown -= this.keenAt(); this.paid.knife++; return true; };
+  P.count = function (shade) { if (this.sharp > 0 && !shade) { this.sharp--; this.paid.knife++; return true; } this.thrown += shade ? N.shadeKnife : 1; if (this.thrown < this.keenAt()) return false; this.thrown -= this.keenAt(); this.paid.knife++; return true; };
   P.keenHit = function (f, h, x, y) {          // what a keen Knife does: x, y is where the first foe was
     if (!h.struck) { h.struck = true; if (this.aug.conjurersedge) { const a = atan(h.vy || 0, h.vx || 0), s = this.shade({x: x - Math.cos(a) * 30, y: y - Math.sin(a) * 30, dmg: this.knifeDmg() * N.shadeShare * 1.4, src: h.src, by: 'boon', ang: a}); if (s) this.fire('conjurersedge'); } }
-    if (this.aug.brandingthrow) { this.fire('brandingthrow'); this.addMark(f, h.dmg, {src: h.src}); }
+    if (this.aug.pinpulled && f.markT > 0 && this.detonate(f, 0)) this.fire('pinpulled');
+    if (this.aug.openedup && !h.opened && this.t >= this.openT) { h.opened = true; this.openT = this.t + N.openGap; this.fire('openedup'); const r = N.openR * this.slashReach(); this.fxn('cut', x, y, {r, ang: atan(h.vy || 0, h.vx || 0), arc: TAU}); this.cut(this.near(x, y, r).slice(), h.dmg * N.open, {src: h.src}); }
+    if (f.dead) return; if (this.aug.brandingthrow) { this.fire('brandingthrow'); this.addMark(f, h.dmg, {src: h.src}); }
   };
-  // o: x, y, ang, dmg, src, pierce · speed, range, r, kind, shade, kid (a splinter: not counted, not copied), grow (+share per foe passed), seek, hits, after
+  P.keenMul = function () { return (this.aug.honed ? N.honed : N.keenMul) * (1 + (this.knack.whetstone || 0) / 100); };
+  P.goodArm = function (shade) { if (this.aug.goodarm && !shade && !this.sharp) { this.sharp = 1; this.fire('goodarm'); } };
+  // o: x, y, ang, dmg, src, pierce · det (it Detonates whoever is Marked) · speed, range, r, kind, shade, kid (a splinter: not counted, not copied), grow (+share per foe passed), seek, hits, after
   P.knife = function (o) {
-    const keen = !o.kid && this.count(o.shade), dmg = o.dmg * (keen ? N.keenMul : 1), speed = o.speed || 430; this.made.knife++;
-    const s = this.shoot({x: o.x + Math.cos(o.ang) * 16, y: o.y + Math.sin(o.ang) * 16, ang: o.ang, speed, life: o.life || (o.range || 400) / speed, r: (o.r || 11) * this.mul.area, pierce: o.pierce || 1, src: o.src, kind: o.kind || 'knife', keen, shade: !!o.shade, dmg, seek: o.seek, love: false, wants: o.wants, end: o.end,
-      on: (f, h) => { const x = f.x, y = f.y, first = keen && !h.struck; if (keen) this.keenHit(f, h, x, y); if (o.mark) this.addMark(f, h.dmg, {src: o.src}); this.hit(f, h.dmg, {src: o.src, shade: o.shade, kw: o.shade ? 'shadow' : null}); this.push(f, atan(h.vy, h.vx), 40); this.fxn('tick', x, y - f.z, {keen, ang: atan(h.vy, h.vx), shade: o.shade}); if (first && this.res.knife >= 3) for (const q of [-.5, .5]) this.knife({x, y, ang: atan(h.vy, h.vx) + q, dmg: o.dmg, src: o.src, pierce: 3, range: 260, kid: true, shade: o.shade}); if (o.grow) h.dmg *= 1 + o.grow; h.target = null; }});
+    const A = this.aug, stop = A.deadstop, keen = !o.kid && this.count(o.shade), dmg = o.dmg * (keen ? this.keenMul() : 1) * (stop ? N.stop : 1), speed = o.speed || 430; this.made.knife++;
+    const s = this.shoot({x: o.x + Math.cos(o.ang) * 16, y: o.y + Math.sin(o.ang) * 16, ang: o.ang, speed, life: o.life || (o.range || 400) / speed, r: (o.r || 11) * this.mul.area, pierce: stop ? 1 : o.pierce || 1, src: o.src, kind: o.kind || 'knife', keen, shade: !!o.shade, dmg, seek: o.seek, love: false, wants: o.wants, end: o.end,
+      on: (f, h) => { const x = f.x, y = f.y, first = keen && !h.struck; if (keen) this.keenHit(f, h, x, y); if (o.det && f.markT > 0) this.detonate(f, 0); if (o.mark) this.addMark(f, h.dmg, {src: o.src}); this.hit(f, h.dmg, {src: o.src, shade: o.shade, kw: o.shade ? 'shadow' : null}); if (keen && f.dead) this.goodArm(o.shade); this.push(f, atan(h.vy, h.vx), 40); this.fxn('tick', x, y - f.z, {keen, ang: atan(h.vy, h.vx), shade: o.shade}); if (first && this.res.knife >= 3) for (const q of [-.5, .5]) this.knife({x, y, ang: atan(h.vy, h.vx) + q, dmg: o.dmg, src: o.src, pierce: 3, range: 260, kid: true, shade: o.shade}); if (o.grow) h.dmg *= 1 + o.grow; h.target = null; }});
     return s;
   };
   // Mirror Blades: one Knife from every Shadow for each throw of yours, however many Knives were in it, all at the foe you threw at. They are not counted,
@@ -145,7 +181,7 @@ export function installNight(W) {
   // the big blade: out, a stop, and back to your hand. home() says where that is
   P.moon = function (o) {
     const w = this, keen = this.count(), T = o.range / 330, s = o.s; this.made.knife++;
-    const z = this.zone({x: o.x, y: o.y, r: s.r * this.mul.area, life: 12, every: .04, k: 0, kind: 'moon', leg: 0, ang: o.ang, keen, dmg: o.dmg * (keen ? N.keenMul : 1), src: 'batblade', spin: 0,
+    const z = this.zone({x: o.x, y: o.y, r: s.r * this.mul.area, life: 12, every: .04, k: 0, kind: 'moon', leg: 0, ang: o.ang, keen, dmg: o.dmg * (keen ? this.keenMul() : 1), src: 'batblade', spin: 0,
       move(z, dt) {
         z.spin += dt * 15; const h = o.home(), v = 330;
         if (z.leg === 0) { const k = Math.max(.25, 1 - z.t / T * .7); z.x += Math.cos(o.ang) * v * 1.35 * k * dt; z.y += Math.sin(o.ang) * v * 1.35 * k * dt; if (z.t >= T) { z.leg = 1; z.at = z.t + (s.hang || 0) + .06; z.round = o.round ? atan(z.y - h.y, z.x - h.x) : null; z.turned = 0; } }
@@ -154,7 +190,7 @@ export function installNight(W) {
         else if (z.leg >= 10) { let q = z.to; if (!q || !w.shades.includes(q)) { z.seen ||= new Set(); q = null; let bd = 1e12; for (const c of w.shades) if (!z.seen.has(c.id)) { const d = (c.x - z.x) ** 2 + (c.y - z.y) ** 2; if (d < bd) { bd = d; q = c; } } z.to = q; } if (!q) { z.leg = 3; z.v = 400; } else { const dx = q.x - z.x, dy = q.y - z.y, d = hyp(dx, dy) || 1, go = 560 * dt; if (d < go + 10) { z.seen.add(q.id); z.to = null; z.leg++; q.hitT = w.t; } else { z.x += dx / d * go; z.y += dy / d * go; } } }          // New Moon: from Shadow to Shadow, and only then home
         else { const dx = h.x - z.x, dy = h.y - z.y, d = hyp(dx, dy) || 1; z.v = Math.min(620, (z.v || 200) + 700 * dt); if (d < z.v * dt + 14) { z.gone = true; o.caught?.(z); return; } z.x += dx / d * z.v * dt; z.y += dy / d * z.v * dt; }
       },
-      tick(z) { const key = 'moon' + z.id + '.' + z.leg + '.' + (z.go || 0); for (const f of w.near(z.x, z.y, z.r).slice()) if (w.touch(f, key, 9)) { const x = f.x, y = f.y, first = keen && !z.struck; if (keen) { z.vx = Math.cos(o.ang); z.vy = Math.sin(o.ang); w.keenHit(f, z, x, y); } w.hit(f, z.dmg, {src: 'batblade'}); w.fxn('tick', x, y, {keen, ang: z.ang, big: true}); if (first && w.res.knife >= 3) for (const q of [-.5, .5]) w.knife({x, y, ang: o.ang + q, dmg: o.dmg, src: 'batblade', pierce: 3, range: 260, kid: true}); } w.strikeLamps(z.x, z.y, z.r); }});
+      tick(z) { const key = 'moon' + z.id + '.' + z.leg + '.' + (z.go || 0); for (const f of w.near(z.x, z.y, z.r).slice()) if (w.touch(f, key, 9)) { const x = f.x, y = f.y, first = keen && !z.struck; if (keen) { z.vx = Math.cos(o.ang); z.vy = Math.sin(o.ang); w.keenHit(f, z, x, y); } w.hit(f, z.dmg, {src: 'batblade'}); if (keen && f.dead) w.goodArm(); w.fxn('tick', x, y, {keen, ang: z.ang, big: true}); if (first && w.res.knife >= 3) for (const q of [-.5, .5]) w.knife({x, y, ang: o.ang + q, dmg: o.dmg, src: 'batblade', pierce: 3, range: 260, kid: true}); } w.strikeLamps(z.x, z.y, z.r); }});
     return z;
   };
 }
@@ -166,7 +202,8 @@ export const NK = {
   razorknife: {cast(w, ab, s) {
     const seek = w.forkIs(ab, 'heartseeker'), f0 = seek ? w.toughest(s.range) : w.nearest(s.range); if (!f0) return false; const seen = new Set(), gap = ab.ult ? .125 : .07; w.act('throw', w.aim(f0), ab.ult ? .5 : .26);
     if (ab.ult && otherKey(ab.id, ab.with) === 'shadow' && !w.shades.includes(ab.st.twin)) ab.st.twin = w.shade({x: w.p.x, y: w.p.y, dmg: s.dmg * N.shadeShare, src: ab.id, life: 1e9, free: true, follow: .7});
-    const toss = i => { const p = w.p, f = seek ? w.toughest(s.range) : w.nearest(s.range, q => !seen.has(q.id)) || w.nearest(s.range); if (!f) return; seen.add(f.id); if (!i) w.mirror(f, s.dmg, ab.id); const a = w.aim(f), k = {x: p.x, y: p.y, dmg: s.dmg, src: ab.id, pierce: s.pierce, speed: s.speed, range: s.range * 1.1, grow: seek ? .25 : 0};
+    if (ab.ult && otherKey(ab.id, ab.with) === 'slash') { const p = w.p, r = 104 * w.slashReach(); w.fxn('cut', p.x, p.y, {r, ang: w.aim(f0), arc: TAU}); w.cut(w.near(p.x, p.y, r), s.dmg, src(ab.id)); }
+    const toss = i => { const p = w.p, f = seek ? w.toughest(s.range) : w.nearest(s.range, q => !seen.has(q.id)) || w.nearest(s.range); if (!f) return; seen.add(f.id); if (!i) w.mirror(f, s.dmg, ab.id); const a = w.aim(f), k = {x: p.x, y: p.y, dmg: s.dmg, src: ab.id, pierce: s.pierce, speed: s.speed, range: s.range * 1.1, grow: seek ? .25 : 0, det: ab.ult && otherKey(ab.id, ab.with) === 'detonate'};
       w.knife({...k, ang: a}); if (w.forkIs(ab, 'bothways')) w.knife({...k, ang: a + Math.PI}); w.fxn('flick', p.x, p.y, {ang: a});
       if (ab.st.twin && w.shades.includes(ab.st.twin) && i % 2 === 0) { const t = ab.st.twin, g = w.nearestTo(t.x, t.y, s.range); if (g) { t.ang = atan(g.y - t.y, g.x - t.x); t.hitT = w.t; t.act = 'throw'; w.knife({...k, x: t.x, y: t.y, ang: t.ang, shade: true}); } } };
     for (let i = 0; i < s.n; i++) if (i) w.later(i * gap, () => toss(i)); else toss(0);

@@ -1,61 +1,119 @@
-import {AUGMENTS as NIGHT} from './nightveil.js';
-// Augments. Three kinds:
-//   link    joins two keywords: the payoff of one starts the other. There is one for every pair (15).
-//   deep    changes the rule of one keyword (2 each, 12).
-//   temper  one per run. Bends the whole kit and costs something real (7).
-// You are only ever offered augments that do something for the abilities you hold (offers.js, works).
-const link = (id, name, keys, text) => ({id, name, kind: 'link', keys, text});
-const deep = (id, name, key, text, cost) => ({id, name, kind: 'deep', keys: [key], text, cost});
-const temper = (id, name, key, text, cost) => ({id, name, kind: 'temper', keys: key ? [key] : [], text, cost});
+import {AUGMENTS as NIGHT, FIGHT as NIGHT_FIGHT} from './nightveil.js';
+// Talus's 69 Augments, from "Talus: keywords and Augments". An Augment belongs to the first keyword in `keys`.
+//   change  changes a tag or a rule for the whole build, and costs something (14)
+//   deep    works on one keyword        link    joins two keywords: one's payoff starts the other
+//   tag     works on everything that is a Projectile, Melee, a Cleave, Physical or Shock, whatever it is
+//   master  the reward for four Augments of one keyword. One a run (6)
+// keys   the keywords it belongs to, first one first         tags   the other tags in its line of the design
+// tier   how rare it is, see RARE below
+// feeds  it puts this keyword on foes by itself, so it can also be how he gets that keyword
+// need   he must have something with each of these tags for it to do anything (offers.js, works). `stops`: a Projectile that stops at a foe
+const C = (id, name, kind, keys, tags, text, o) => ({id, name, kind, keys, tags, text, need: [], ...o});
+export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands', ...NIGHT_FIGHT};          // they undo each other: with one, the other is never offered
 
 export const AUGMENTS = [
-  link('livewound', 'Live Wound', ['crack', 'charge'], 'When a Charged foe Shatters, everyone the Shatter hits catches all its Charge.'),
-  link('brittle', 'Brittle Landing', ['crack', 'launch'], 'Crashes leave 2 Cracks on everything under them.'),
-  link('shakenloose', 'Shaken Loose', ['crack', 'tremor'], 'Shattering a foe with a Tremor makes it Quake at once, and that Quake Cracks whatever it reaches.'),
-  link('packedtight', 'Packed Tight', ['crack', 'pile'], 'Crack one Piled foe and the whole Pile Cracks.'),
-  link('stressfracture', 'Stress Fracture', ['crack', 'force'], 'Burst Slams Shatter every Cracked foe they hit, whatever its count. Each Shatter gives 2 Force.'),
-  link('comet', 'Comet', ['charge', 'launch'], 'Charged foes Overload where they land.'),
-  link('carrierwave', 'Carrier Wave', ['charge', 'tremor'], 'When a Charged foe Quakes, its Charge rides the wave to everyone it reaches.'),
-  link('livepile', 'Live Pile', ['charge', 'pile'], 'Charge burns the whole Pile: every tick also hits everyone else in it for 60%.'),
-  link('powersurge', 'Power Surge', ['charge', 'force'], 'Burst Slams Overload every Charged foe they hit. Each Overload gives 3 Force.'),
-  link('hardlanding', 'Hard Landing', ['launch', 'tremor'], 'A foe with a Tremor Quakes when it lands, 40% wider.'),
-  link('heave', 'Heave', ['launch', 'pile'], 'Launch one Piled foe and the whole Pile goes up with it.'),
-  link('hangtime', 'Hang Time', ['launch', 'force'], 'At 50 Force or more, Launched foes stay up twice as long and Crash 60% harder. Each Crash gives 1 Force.'),
-  link('domino', 'Domino', ['tremor', 'pile'], 'When a Piled foe Quakes, every Tremor in its Pile Quakes too.'),
-  link('rollingthunder', 'Rolling Thunder', ['tremor', 'force'], 'Burst Slams leave a Tremor in everything they hit. Each Quake gives 2 Force.'),
-  link('deadlift', 'Dead Lift', ['pile', 'force'], 'A Burst Slam first drags every Piled foe into it, then Piles up everything it hits.'),
+  // ── cards that change everything
+  C('throwstreet', 'Throw the Street', 'change', ['crack'], ['melee', 'proj'], 'Pile Driver, Crater and Beatdown *throw slabs of street from a distance* instead of hitting up close. They count as Projectiles instead of Melee.', {cost: "Your Melee Augments don't work with them, they no longer fill your Force bar, and Pile Driver deals 30% less damage.", costBare: "Your Melee Augments don't work with them, and Pile Driver deals 30% less damage."}),
+  C('linedrive', 'Line Drive', 'change', ['launch'], ['proj'], 'Foes you Launch *fly into the biggest crowd nearby and Crash there*, instead of going up. They count as Projectiles.', {cost: "Foes never go up in the air, so anything that needs a foe in the air doesn't work."}),
+  C('blunt', 'Blunt Instrument', 'change', [], ['proj', 'melee', 'cleave'], 'Your Projectile abilities *swing around you and hit every foe close to you* instead of being thrown. They deal triple damage and count as Melee and Cleave.', {cost: "They can't reach foes far away, and your Projectile Augments don't work with them."}),
+  C('tunnelvision', 'Tunnel Vision', 'change', [], ['cleave'], 'Your Cleave abilities *hit only the highest-HP foe in range* instead of an area, for 5 times the damage.', {need: ['ab:cleave'], cost: 'They no longer count as Cleave, and they clear crowds much more slowly.'}),
+  C('thunderhands', 'Thunder Hands', 'change', [], ['phys', 'shock'], '*All your Physical damage becomes Shock*, which ignores armor. It also deals 15% more damage.', {need: ['phys'], cost: "Doesn't work with these Augments: Bad Bones, Can Opener."}),
+  C('bareknuckles', 'Bare Knuckles', 'change', [], ['shock', 'phys'], '*All your Shock damage becomes Physical* and deals 80% more damage.', {need: ['shock'], cost: "Armor blocks 60% of it. Doesn't work with these Augments: Live Wire, Ringing Ears, Carry Through."}),
+  C('stonebreaker', 'Stonebreaker', 'change', ['crack'], [], '*Foes no longer Shatter at 5 Cracks.* Cracks keep stacking up to 40, and each one makes the Shatter deal 10% more damage. Bosses Shatter at 10.', {cost: 'Other foes only Shatter when they die, up to 20 every second, or when one of your cards Shatters them.'}),
+  C('meltdown', 'Meltdown', 'change', ['charge'], [], '*Foes can hold 30 Charge instead of 10*, so they burn much harder. Your attacks also apply 50% more Charge.', {cost: 'You also burn while a burning foe is near you, but never below a quarter of your HP.'}),
+  C('raincheck', 'Rain Check', 'change', ['launch'], [], 'Foes you Launch *stay in the air as long as you keep walking*. When you stop, they all Crash around you for double damage.', {cost: "Foes in the air don't Crash until you stop or 8 seconds pass. Bosses only stay up for 1 second."}),
+  C('slowboil', 'Slow Boil', 'change', ['tremor'], [], 'Tremors *store 100% of the damage a foe takes instead of 30%*, so Quakes hit much harder.', {also: {charge: "Overload damage isn't stored."}, cost: 'Foes no longer Quake after 3 seconds, only when they die or when one of your cards makes them Quake.'}),
+  C('rollingstone', 'Rolling Stone', 'change', ['pile'], ['cleave', 'phys'], 'Your Pile *becomes a ball of foes that rolls after you*. It damages every foe it rolls over and adds them to your Pile.', {cost: "Hitting one foe no longer Crushes the rest, and the ball can't pick up bosses."}),
+  C('mountain', 'Mountain', 'change', ['force'], [], '*You take half damage from every hit*, and your Force bar fills twice as fast.', {cost: 'You move a third slower.'}),
+  C('holditin', 'Hold It In', 'change', ['force'], [], '*Your attacks deal more damage the fuller your Force bar is*, up to double. Effects your attacks set off get no bonus.', {cost: 'You never Burst, and Burst Augments no longer come up.'}),
+  C('onefist', 'One Fist', 'change', [], [], 'Choose one of your abilities. *It goes off twice every time.*', {cost: 'You then choose two other abilities that stop working for the rest of the run.'}),
 
-  deep('hairline', 'Hairline', 'crack', 'Foes Shatter at 3 Cracks instead of 5.', 'Each Shatter deals 20% less.'),
-  deep('cascade', 'Cascade', 'crack', 'A Shatter leaves 2 Cracks on everyone it hits, so one can set off the next.', ''),
-  deep('nevercools', 'Never Cools', 'charge', 'Charge never burns out on its own.', ''),
-  deep('spillover', 'Spillover', 'charge', 'A foe that dies Charged passes its Charge to the 2 nearest.', ''),
-  deep('carom', 'Carom', 'launch', 'A Crash throws everyone it hits into the air for a smaller Crash of their own.', ''),
-  deep('heavyweight', 'Heavyweight', 'launch', 'Heavy foes are Launched like anyone else, bosses for half as long and half as far, and airborne foes take 35% more damage.', ''),
-  deep('deeptremor', 'Deep Tremor', 'tremor', 'Tremors store 60% instead of 30%.', 'They take twice as long to Quake.'),
-  deep('rumble', 'Rumble', 'tremor', 'Every Quake comes again a moment later at half strength.', ''),
-  deep('bigpile', 'Big Pile', 'pile', 'A Pile holds up to 24 foes and shares 45%.', ''),
-  deep('deadweight', 'Dead Weight', 'pile', 'When a Piled foe dies, a quarter of its full health hits everyone else in the Pile. For a boss, 3%.', ''),
-  deep('overflow', 'Overflow', 'force', 'Force banks up to 200: two Bursts in a row.', ''),
-  deep('handsup', 'Hands Up', 'force', 'Above 60 Force he raises a Guard every 4 seconds.', ''),
+  // ── Crack
+  C('sorespot', 'Sore Spot', 'deep', ['crack'], [], 'Each time a foe Shatters, *it needs 1 Crack less for its next Shatter*, down to 2.'),
+  C('cascade', 'Cascade', 'deep', ['crack'], [], "When a foe Shatters, *every foe near it gets 4 Cracks*. These Cracks can't cause a Shatter by themselves."),
+  C('looseteeth', 'Loose Teeth', 'deep', ['crack'], ['proj', 'phys'], "When a foe Shatters, *5 pieces fly at the nearest foes* for half the Shatter's damage each. They count as Projectiles."),
+  C('seeingstars', 'Seeing Stars', 'deep', ['crack'], [], 'Shatters *stun every foe near them* for 1 second, bosses for half as long. Those foes also take 30% more damage from everything for 3 seconds.'),
+  C('packedtight', 'Packed Tight', 'link', ['crack', 'pile'], [], 'When you Crack a foe in your Pile, *every other foe in the Pile gets the same number of Cracks*. Works once per attack.'),
+  C('shakenloose', 'Shaken Loose', 'link', ['crack', 'tremor'], [], 'When a foe with a Tremor Shatters, *it also Quakes* for 3 times the damage. That Quake applies 1 Crack to every other foe it hits.'),
+  // ── Charge
+  C('wildfire', 'Wildfire', 'deep', ['charge'], [], "Every second, each burning foe *spreads 1 Charge to the 2 nearest foes that haven't burned yet*."),
+  C('whitehot', 'White Hot', 'deep', ['charge'], [], 'Foes *Overload as soon as they reach 10 Charge*, instead of only when they die.'),
+  C('backdraft', 'Backdraft', 'deep', ['charge'], [], 'When an Overload kills 3 or more foes, *it goes off again in the same place, twice as wide*.'),
+  C('toohot', 'Too Hot to Touch', 'deep', ['charge'], [], 'When a burning foe hits you, *you take half damage and it gets 3 Charge*.'),
+  C('livewound', 'Live Wound', 'link', ['charge', 'crack'], [], 'When a burning foe Shatters, *it also Overloads* for double damage.'),
+  C('livepile', 'Live Pile', 'link', ['charge', 'pile'], [], 'When you Charge a foe in your Pile, *every other foe in the Pile gets the same Charge*. Works once per attack.'),
+  // ── Launch
+  C('personalspace', 'Personal Space', 'deep', ['launch'], [], 'When a foe hits you up close, *you Launch every foe near you*.'),
+  C('carom', 'Carom', 'deep', ['launch'], [], "Crashes *Launch every other foe they hit*. Those foes don't Launch anyone when they Crash."),
+  C('jugglingact', 'Juggling Act', 'deep', ['launch'], [], 'Each hit on a foe in the air *makes its Crash much stronger*: 200% more damage per hit, up to 3 hits.'),
+  C('heavyweight', 'Heavyweight', 'deep', ['launch'], [], '*You can Launch Armored foes and bosses into the air.* Their Crash deals double damage.'),
+  C('comet', 'Comet', 'link', ['launch', 'charge'], [], 'When a burning foe Crashes, *it also Overloads* for 50% more damage.'),
+  C('hardlanding', 'Hard Landing', 'link', ['launch', 'tremor'], [], "When a foe with a Tremor Crashes, *it also Quakes*. The foe itself takes 4 times the damage. A Tremor from the same attack that made it Crash doesn't count."),
+  // ── Tremor
+  C('domino', 'Domino', 'deep', ['tremor'], [], 'When a Quake hits another foe with a Tremor, *that foe Quakes too* for 2.5 times the damage.'),
+  C('onetoomany', 'One Too Many', 'deep', ['tremor'], [], 'Applying Tremor to a foe that already has one *makes it Quake at once* for double damage. It keeps the new Tremor.'),
+  C('walkaway', 'Walk Away', 'deep', ['tremor'], [], '*Quakes far away from you deal double damage.* Far means about half a screen or more.'),
+  C('rumble', 'Rumble', 'deep', ['tremor'], [], 'Every Quake *happens a second time* for half the damage.'),
+  C('wobblyknees', 'Wobbly Knees', 'deep', ['tremor'], [], 'Foes with a Tremor *move at half speed until they Quake*.'),
+  // ── Pile
+  C('nextinline', 'Next in Line', 'deep', ['pile'], [], 'When a foe in your Pile dies, *the farthest foe on screen is pulled into the Pile*, up to 12 every second.'),
+  C('squeezein', 'Squeeze In', 'deep', ['pile'], [], 'When a foe is pulled into your Pile, *every foe in the Pile takes heavy damage*. At most once every second.'),
+  C('deadweight', 'Dead Weight', 'deep', ['pile'], [], 'When a foe in your Pile dies, *every other foe in the Pile loses a quarter of its max HP*. Much less if it was a boss.'),
+  C('humanshield', 'Human Shield', 'deep', ['pile'], [], 'Your Pile *blocks enemy shots*. A foe in the Pile takes the damage instead of you.', {shots: true}),
+  C('heave', 'Heave', 'link', ['pile', 'launch'], [], 'When you Launch one foe in your Pile, *you Launch the whole Pile*. The other foes Crash for double damage.'),
+  // ── Force
+  C('shorttemper', 'Short Temper', 'deep', ['force'], [], 'Your Bursts deal 50% more damage. If one hits 5 or more foes, *your Force bar starts three quarters full instead of empty*.', {burst: true}),
+  C('secondwind', 'Second Wind', 'deep', ['force'], [], 'When you Burst, *you heal half the HP you lost since your last Burst*.', {burst: true}),
+  C('handsup', 'Hands Up', 'deep', ['force'], [], 'While your Force bar is more than half full, *you get a Guard every 4 seconds*.'),
+  C('stressfracture', 'Stress Fracture', 'link', ['force', 'crack'], [], 'Your Burst *Shatters every foe it hits that has at least 1 Crack*.', {burst: true}),
+  C('rollingthunder', 'Rolling Thunder', 'link', ['force', 'tremor'], [], 'Your Burst *makes every foe it hits that has a Tremor Quake* for 3 times the damage, even if the Burst kills it.', {burst: true}),
+  C('deadlift', 'Dead Lift', 'link', ['force', 'pile'], [], 'Just before you Burst, *your whole Pile is pulled to you*.', {burst: true}),
+  // ── Projectile, Melee and Cleave: a fist, a slab, a flying foe or a Quake, it is all the same to them
+  C('ricochet', 'Ricochet', 'tag', [], ['proj'], 'Projectiles that stop at the foe they hit *bounce to one more foe*.', {need: ['proj', 'stops']}),
+  C('sweepup', 'Sweep Up', 'tag', ['pile'], ['proj'], 'Projectiles *pull foes into your Pile instead of dealing damage*. They deal damage as usual to foes already in the Pile, and when the Pile is full.', {need: ['proj'], feeds: 'pile'}),
+  C('wastenothing', 'Waste Nothing', 'tag', [], ['proj', 'phys'], "Projectiles leave a chunk of street where they stop, for 3 seconds. *Walk over it to throw it at the nearest foe.* Thrown chunks don't leave another one.", {need: ['proj']}),
+  C('upyougo', 'Up You Go', 'tag', ['launch'], ['melee'], 'Every 3rd Melee attack *also Launches every foe it hits*.', {need: ['melee'], feeds: 'launch'}),
+  C('onetwo', 'One-Two', 'tag', [], ['melee'], "Melee attacks that hit only one foe *hit it a second time*. Doesn't work with Pile Driver.", {need: ['melee']}),
+  C('outofmyway', 'Out of My Way', 'tag', [], ['melee', 'proj', 'phys'], 'Foes killed by your Melee attacks *fly at the nearest foe and damage up to 6 foes in their path*. They deal at least 2.5 times the damage of the hit that killed them.', {need: ['melee']}),
+  C('returntosender', 'Return to Sender', 'tag', [], ['melee', 'proj'], 'Your Melee attacks *send nearby enemy shots back at the foe that fired them*. They count as your Projectiles.', {need: ['melee'], shots: true}),
+  C('unsteady', 'Unsteady', 'tag', ['tremor'], ['cleave'], 'Every 2 seconds, your Cleave attacks *also apply Tremor to every foe they hit*. Your Cleaves deal 25% less damage, except Quakes.', {need: ['ab:cleave'], feeds: 'tremor'}),
+  C('packedhouse', 'Packed House', 'tag', [], ['cleave'], 'When a Cleave hits 5 or more foes, *it hits the same area a second time*. At most once every second.', {need: ['cleave']}),
+  C('standback', 'Stand Back', 'tag', [], ['cleave'], 'Your Cleave attacks *knock back every foe they hit* and deal 20% more damage.', {need: ['cleave'], also: {pile: "Your Pile isn't knocked back."}}),
+  // ── Physical and Shock
+  C('badbones', 'Bad Bones', 'tag', ['crack'], ['phys'], 'Every Physical hit *also applies 1 Crack*, but deals a third less damage.', {need: ['phys'], feeds: 'crack'}),
+  C('canopener', 'Can Opener', 'tag', [], ['phys', 'cleave'], 'Your 3rd Physical hit on an Armored foe *permanently breaks its armor* and damages every foe around it.', {need: ['phys'], armored: true}),
+  C('livewire', 'Live Wire', 'tag', ['charge'], ['shock'], "Shock attacks *apply 2 Charge instead of damage to foes that aren't burning*. Effects your attacks set off don't count.", {need: ['ab:shock'], feeds: 'charge'}),
+  C('ringingears', 'Ringing Ears', 'tag', [], ['shock'], 'Shock hits *stop foes from shooting or running for 1 second*, bosses for half as long. Those foes also deal half damage to you for 3 seconds.', {need: ['shock']}),
+  C('carrythrough', 'Carry Through', 'tag', [], ['shock', 'cleave'], 'Shock hits on an Armored foe *also hit every foe in a line behind it* for 70% of the damage.', {need: ['shock'], armored: true}),
 
-  temper('tempercrack', 'Stonebreaker', 'crack', 'Cracks stack to 20, and each one makes a foe take 6% more damage.', 'They never Shatter by themselves. Something has to break them.'),
-  temper('tempercharge', 'Meltdown', 'charge', 'Charge has no limit and burns twice as fast.', 'It burns you too: 1.2 health a second, down to a quarter.'),
-  temper('temperlaunch', 'Sky High', 'launch', 'Crashes deal double, and foes you Launch hang in the air twice as long.', 'Foes with both feet on the ground take 20% less from you.'),
-  temper('tempertremor', 'Slow Boil', 'tremor', 'Tremors store everything: 100% of the damage.', 'They no longer Quake with time. The foe must die, or something must set it off.'),
-  temper('temperpile', 'Crowd Crusher', 'pile', 'Piles share 80% of the damage.', 'Foes outside a Pile take 25% less from you.'),
-  temper('temperforce', 'Mountain', 'force', 'Slams are 40% wider and each one raises a Guard, once every 3 seconds.', 'You move 25% slower.'),
-  temper('temperonefist', 'One Fist', null, 'Your strongest ability fires twice, or hits twice as hard if it cannot.', 'The two abilities furthest from their Unleashed form fall silent for good.'),
+  // ── Masters
+  C('allfalldown', 'All Fall Down', 'master', ['crack'], [], 'When a boss or an Armored foe Shatters, *every Cracked foe on screen Shatters too*. At most once every 3 seconds.'),
+  C('nevercools', 'Never Cools', 'master', ['charge'], [], 'Burning foes *never stop burning, and gain 1 Charge every 2 seconds* until they die or Overload.'),
+  C('everybodyup', 'Everybody Up', 'master', ['launch'], [], "Every 20th foe you Launch *Launches every foe on screen with it*. Those foes come straight back down and don't count toward the next 20."),
+  C('shakyground', 'Shaky Ground', 'master', ['tremor'], [], 'Every Quake *leaves the ground shaking for 4 seconds*, which damages every foe that walks over it.'),
+  C('bigpile', 'Big Pile', 'master', ['pile'], [], 'Your Pile *can hold any number of foes instead of 12*.'),
+  C('seeingred', 'Seeing Red', 'master', ['force'], [], '*Every Burst is 50% wider and stronger than the last one*, up to 2.5 times. Resets when no foe has been near you for 5 seconds.', {burst: true}),
   ...NIGHT,
 ];
-// A link does two jobs: its own rule, and the last piece of two abilities' unleashed forms (unleashed.js).
+// How rare each Augment is, one fixed rarity as a relic has (0 Common to 3 Legendary, `tier` on the card): the more it changes a run, the rarer. Cards that change a rule for the whole build are Rare or
+// Legendary, and so is what added most damage over 20 seconds against a full street, with against without it, in 12 random builds. Masters come by themselves. How much less often a rare one comes up is in DEAL.aug (knacks.js).
+const RARE = ['sorespot seeingstars toohot personalspace jugglingact onetoomany wobblyknees squeezein humanshield shorttemper secondwind handsup ricochet wastenothing outofmyway unsteady standback ringingears',
+  'cascade looseteeth packedtight shakenloose wildfire whitehot backdraft livewound livepile carom heavyweight comet hardlanding domino rumble heave stressfracture rollingthunder deadlift upyougo onetwo returntosender packedhouse canopener livewire',
+  'throwstreet linedrive blunt tunnelvision thunderhands bareknuckles stonebreaker meltdown raincheck walkaway deadweight sweepup badbones carrythrough',
+  'slowboil rollingstone mountain holditin onefist nextinline allfalldown nevercools everybodyup shakyground bigpile seeingred'];
+RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.id === id).tier = tier; });
 export const AUG = Object.fromEntries(AUGMENTS.map(a => [a.id, a]));
-// Abilities come first. The first augment waits until he carries a few of them, so there is something for it to change.
-export const AUGMENT_LEVELS = [8, 13, 18, 26, 30, 34], TEMPER_LEVEL = 22;
+export const MASTER = Object.fromEntries(AUGMENTS.filter(a => a.kind === 'master').map(a => [a.keys[0], a]));
+// Abilities come first. The first Augment waits until he carries a few of them, so there is something for it to change.
+export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30, 34];          // Nightveil's Boons come at the same levels
 
-// Conditioning: plain numbers, for when there is nothing better to take (VS-OPM's stat options do the same job).
+// Conditioning: plain numbers (VS-OPM's stat options do the same job).
+// rarity   how often it comes up, 100 being as often as an ability. Each has the value of the passive item in Vampire Survivors that does the same thing:
+//          Spinach 100, Candelabrador 100, Empty Tome 50, Hollow Heart 90, Armor 100, Wings 50, Attractorb 100, Pummarola 90 (vampire.survivors.wiki/w/Passive_items,
+//          read on 24 December 2026). Weapons there are mostly 50 to 100 as well, so a stat and a weapon turn up about equally often.
 export const BODY = [
-  {id: 'might', name: 'Heavier Hands', text: '+8% damage', max: 8}, {id: 'reach', name: 'Longer Reach', text: '+6% area', max: 5},
-  {id: 'tempo', name: 'Quicker Hands', text: '5% faster abilities', max: 5}, {id: 'health', name: 'More of Him', text: '+20 health, and heals 20', max: 6},
-  {id: 'armor', name: 'Wrapped Arms', text: 'Every hit hurts 1.5 less', max: 4}, {id: 'speed', name: 'Lighter Feet', text: '+6% move speed', max: 4},
-  {id: 'magnet', name: 'Long Coat', text: 'Picks up from 30% further', max: 4}, {id: 'mend', name: 'Second Breath', text: 'Heals 0.4 health a second', max: 5},
+  {id: 'might', name: 'Heavier Hands', text: '+8% damage', max: 8, rarity: 100}, {id: 'reach', name: 'Longer Reach', text: '+6% area', max: 5, rarity: 100},
+  {id: 'tempo', name: 'Quicker Hands', text: '5% faster abilities', max: 5, rarity: 50}, {id: 'health', name: 'More of Him', text: '+20 health, and heals 20', max: 6, rarity: 90},
+  {id: 'armor', name: 'Wrapped Arms', text: 'Every hit hurts 1.5 less', max: 4, rarity: 100}, {id: 'speed', name: 'Lighter Feet', text: '+6% move speed', max: 4, rarity: 50},
+  {id: 'magnet', name: 'Long Coat', text: 'Picks up from 30% further', max: 4, rarity: 100}, {id: 'mend', name: 'Second Breath', text: 'Heals 0.4 health a second', max: 5, rarity: 90},
 ];

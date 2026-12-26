@@ -87,7 +87,7 @@ export class Scene {
       if (!o.T) { this.spr('lamp', o.x, o.y, 34, 42); if (Math.floor(t * 9 + o.ph) % 9 !== 0) this.fx(K.light, o.x, o.y, 46, 64, 64, 0, 0, 0, 0, 0, PAL.tremor, .3, 0); continue; }
       const f = o, A = this.fm.foes[f.art], ice = w.frozen > 0 && !f.boss, fr = w.frozen > 0 && !f.final ? 0 : Math.floor(f.ph * A.fps * (f.fixed ? 2 : 1) + (f.fixed || f.wall ? t * A.fps : 0)), m = f.T.tint; let c = m ? m.map(v => v * 1.15) : WHITE; if (dim < 1) c = c.map(v => v * dim); if (ice) c = [c[0] * .6, c[1] * .85, c[2] * 1.3];
       const rot = f.air > 0 ? (1 - f.air / f.airT) * TAU * (f.kx > 0 ? 1 : -1) * (f.boss ? 0 : f.weight >= 1 ? .06 : 1) : f.kx * .0009, bob = f.T.float ? Math.sin(t * 5 + f.id) * 3 + 6 : 0;
-      this.foe(f.art, f.T.scale * f.size, f.x + (f.stunT > 0 ? Math.sin(t * 70 + f.id) * 1.6 : 0), f.y - f.z - bob, fr, f.face, rot, c, f.flash > 0 ? (f.flash > .055 ? .9 : .4) : f.breaking ? .6 : 0, f.flash > 0 ? 1 + f.flash * 1.4 : 1);
+      this.foe(f.art, f.T.scale * f.size, f.x + (f.stunT > 0 ? Math.sin(t * 70 + f.id) * 1.6 : 0), f.y - f.z - bob, fr, f.face, rot, c, f.flash > 0 ? (f.flash > .055 ? .9 : .4) : f.breaking ? .6 : 0, f.flash > 0 ? 1 + f.flash * 2.4 : 1);
       if (f.charge > 0 && lit++ < 80) stage.drawCharge(this, f);
     }
     g.flushSprites(); g.flushShapes();

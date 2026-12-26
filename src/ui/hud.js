@@ -1,6 +1,7 @@
 import {icon, sign, time, big, mark, esc, KW, RESONANCE, speak} from './words.js';
 import {state, meter} from './cards.js';
-import {AUG} from '../data/augments.js';
+import {AUG, MASTER} from '../data/augments.js';
+import {R} from '../data/keywords.js';
 import {SLOTS} from '../data/abilities.js';
 import {WAVES} from '../data/waves.js';
 // The numbers around the fight. Only touches the page when something it shows has changed.
@@ -18,6 +19,7 @@ export class Hud {
   // nothing is said while cards are up, and what they covered at once is said again afterwards
   tell(w) {
     const now = performance.now(); if (w.choice || w.over) { const l = this.last; this.last = null; if (l && now - l.at < 1500) { l.sound = null; this.wait.unshift(l); this.q.toasts.replaceChildren(); this.busy = 0; } return; }
+    if (w.litter.length && !this.was.litter) { this.was.litter = true; this.news('Waste Nothing', 'Walk over the chunks on the ground to throw them.'); }
     while (this.wait.length && now > this.busy) { const n = this.wait.shift(); if (n.of && state(w, n.of) !== 'is-ready') continue; n.at = now; this.last = n; this.toast(n.big, n.small, n.of ? 'news gold' : 'news'); if (n.sound) this.onNews?.(n.sound); }
   }
   // what has just come together since the last look: a keyword at 2 or 4, an ability that only needs a chest now
@@ -33,14 +35,14 @@ export class Hud {
     const q = this.q, p = w.p, pct = v => Math.round(v * 200) / 200;
     this.on('xp', pct(Math.min(1, w.xp / w.xpNeed)), v => q.xp.style.transform = `scaleX(${v})`); this.on('t', time(w.t), v => q.clock.textContent = v); this.on('wave', w.finale ? 'Goliath' : `Wave ${Math.max(1, w.wave + 1)} of ${WAVES}`, v => q.wave.textContent = v); this.on('lv', w.level + '|' + w.kills, () => q.lv.innerHTML = `Level ${w.level} <small>${w.kills.toLocaleString('en')} down</small>`);
     this.on('hp', pct(Math.max(0, p.hp / p.maxHp)), v => { q.hpi.style.transform = q.hpu.style.transform = `scaleX(${v})`; q.hp.classList.toggle('low', v < .3); }); this.on('hpt', Math.ceil(p.hp) + ' / ' + p.maxHp, v => q.hpt.textContent = v);
-    const top = w.aug.overflow ? 200 : 100, fr = w.force >= 100 ? 1 : w.force / 100; q.a.forEach((e, i) => this.on('a' + i, pct(Math.min(1, Math.max(0, fr * 3 - i))), v => e.style.transform = `rotate(-45deg) scaleY(${v})`)); this.on('full', w.force >= 100, v => q.arms.classList.toggle('full', v)); this.on('fl', Math.floor(w.force / 25), () => q.arms.setAttribute('aria-label', `Force ${Math.round(w.force)} of ${top}`));
+    const fr = w.force >= 100 ? 1 : w.force / 100; q.a.forEach((e, i) => this.on('a' + i, pct(Math.min(1, Math.max(0, fr * 3 - i))), v => e.style.transform = `rotate(-45deg) scaleY(${v})`)); this.on('full', w.force >= 100, v => q.arms.classList.toggle('full', v)); this.on('fl', Math.floor(w.force / 25), () => q.arms.setAttribute('aria-label', `Force ${Math.round(w.force)} of 100`));
     this.on('arms', w.keys.has('force'), v => q.arms.hidden = !v); this.on('g', p.guards, n => q.guards.innerHTML = '<i></i>'.repeat(n));
     if ((this.n = (this.n || 0) + 1) % 5 === 0 || !this.know) this.watch(w); this.tell(w);
     this.on('lead', this.mooded(w), v => { q.lead.hidden = v < 0; q.lead.dataset.v = v; q.leadT.textContent = ['Swamped', 'Holding', 'On top', 'Rampage'][v] || ''; });
-    this.on('kws', [...w.keys].map(k => k + w.res[k]).join(), () => q.kws.innerHTML = [...w.keys].map(k => `<span title="${KW[k].name}">${sign(k)}${Array.from({length: Math.max(...Object.keys(RESONANCE[k]))}, (_, i) => `<i class="${i < w.res[k] ? 'on' : ''} ${RESONANCE[k][i + 1] ? 'gate' : ''}"></i>`).join('')}</span>`).join(''));
+    this.on('kws', [...w.keys].map(k => k + (w.night ? w.res[k] : (w.belong[k] || 0) + '' + !!w.aug[MASTER[k].id])).join(), () => q.kws.innerHTML = [...w.keys].map(k => !w.night ? `<span data-kw="${k}">${sign(k)}${w.mastered() && !w.aug[MASTER[k].id] ? '' : Array.from({length: R.master}, (_, i) => `<i class="${i < (w.belong[k] || 0) ? 'on' : ''} ${i + 1 === R.master ? 'gate' : ''}"></i>`).join('')}</span>` /* four Augments of a keyword bring its Master */ : `<span data-kw="${k}">${sign(k)}${Array.from({length: Math.max(...Object.keys(RESONANCE[k]))}, (_, i) => `<i class="${i < w.res[k] ? 'on' : ''} ${RESONANCE[k][i + 1] ? 'gate' : ''}"></i>`).join('')}</span>`).join(''));
     this.on('kit', w.abilities.map(a => a.id + a.rank + state(w, a) + w.path(a).got).join(), () => { q.kit.innerHTML = Array.from({length: SLOTS}, (_, i) => { const a = w.abilities[i]; return a ? `<div class="slot ${state(w, a)}">${icon(a.id)}<div class="cool"></div>${meter(w, a)}</div>` : '<div class="slot empty"><span class="icon" style="background-image:none"></span></div>'; }).join(''); this.cool = [...q.kit.querySelectorAll('.cool')]; });
     w.abilities.forEach((a, i) => { const m = a.s.cd ? Math.min(1, Math.max(0, a.cd / a.s.cd)) : 0; this.on('c' + i, a.st.on > 0 ? 0 : Math.round(m * 24) / 24, v => { if (this.cool[i]) this.cool[i].style.transform = `scaleY(${v})`; }); });
-    this.on('augs', w.augs.length, () => q.augs.innerHTML = w.augs.map(id => { const a = AUG[id]; return `<span data-id="${id}">${a.keys.map(k => sign(k)).join('') || '◆'} ${a.name}</span>`; }).join('')); if (this.linksN !== w.augs.length || !w.augs.length) { this.linksN = w.augs.length; this.links = Object.fromEntries([...q.augs.children].map(e => [e.dataset.id, e])); } this.on('boss', !!w.giant, v => q.giant.hidden = !v); if (w.giant) this.on('gi', pct(Math.max(0, w.giant.hp / w.giant.maxHp)), v => q.gi.style.transform = `scaleX(${v})`);
+    this.on('augs', w.augs.length, () => q.augs.innerHTML = w.augs.map(id => { const a = AUG[id]; return `<span data-id="${id}">${a.keys.map(k => sign(k)).join('') || '◆'} ${esc(a.name)}</span>`; }).join('')); if (this.linksN !== w.augs.length || !w.augs.length) { this.linksN = w.augs.length; this.links = Object.fromEntries([...q.augs.children].map(e => [e.dataset.id, e])); } this.on('boss', !!w.giant, v => q.giant.hidden = !v); if (w.giant) this.on('gi', pct(Math.max(0, w.giant.hp / w.giant.maxHp)), v => q.gi.style.transform = `scaleX(${v})`);
   }
 }
 export {big};
