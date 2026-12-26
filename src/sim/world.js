@@ -138,7 +138,7 @@ export class World {
       if (f.charge > 0) {          // burning only does damage: it is not a hit
         f.chargeK -= dt; if (!A.nevercools) f.chargeT -= dt;
         if (f.chargeK <= 0) {
-          f.chargeK += R.chargeTick; this.hit(f, f.burn * R.chargeTick, {src: f.burnSrc, kw: 'burn'}); if (f.dead) continue;
+          f.chargeK += R.chargeTick; this.hit(f, f.burn * R.chargeTick, {src: f.burnSrc, kw: 'burn'}); if (f.dead) continue; if (A.nevercools) this.stoke(f);
           if (wild && (f.spreadN = (f.spreadN || 0) + 1) % 2 === 0) for (let k = 0; k < 2; k++) { const q = this.nearestFrom(f, 200, q => q !== f && !q.burnt); if (q) { this.fire('wildfire'); this.addCharge(q, 1, 0, {perStack: f.burn / f.charge, src: f.burnSrc}); this.fxArc(f, q, 'charge'); } }
         }
         if (f.chargeT <= 0) { f.charge = 0; f.burn = 0; }

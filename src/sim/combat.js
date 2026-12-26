@@ -163,6 +163,11 @@ export function installCombat(W) {
     if (A.livepile && f.pile && !o.mirror && !o.at?.live) { if (o.at) o.at.live = true; this.fire('livepile'); for (const q of f.pile.m.slice()) if (q !== f) this.addCharge(q, n, dmg, {...o, mirror: true}); }
     if (A.whitehot && !hold && f.charge >= R.chargeMax && !f.hot) { f.hot = true; this.later(.05, () => { f.hot = false; if (!f.dead && this.overload(f)) this.fire('whitehot'); }); }
   };
+  // Never Cools: one Charge more every 2 seconds, up to what a foe can hold. With White Hot it stops one short of the Overload, so a fire never sets itself off
+  P.stoke = function (f) {
+    if ((f.stoked = (f.stoked || 0) + 1) % 4 || f.charge >= (this.aug.whitehot ? R.chargeMax - 1 : this.chargeCap())) return;
+    f.burn *= (f.charge + 1) / f.charge; f.charge++; this.fire('nevercools');
+  };
   // on a living foe it hurts that foe too. Returns how much Charge it spent
   P.overload = function (f, o = {}) {
     if (!f.charge || !(o.died || f.dead) && f.overT > this.t) return 0;
