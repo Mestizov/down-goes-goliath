@@ -27,9 +27,9 @@ const own = who => {
 };
 // On Hard: how many times the health foes have (hp) and how many times as hard they hit (hit), what changes in their `street`, and what changes in the cards (deal). Everything else is as on Normal, and Goliath's share is in world.js (GIANT)
 export const HARD = {
-  talus: {hp: 1.25, hit: 1.25, deal: HARD_DEAL},
-  nightveil: {hp: 1.35, hit: 1.3},
-  oathless: {hp: 1.2, hit: 1.2},
+  talus: {hp: 1.2, hit: 1.2, deal: HARD_DEAL},
+  nightveil: {hp: 1.3, hit: 1.25},
+  oathless: {hp: 1.3, hit: 1.3},
 };
 // The second half of a run, the same for all of them, so that cards keep coming and keep changing the build
 //   flat, gap    after level `flat` levels stop getting dearer, and every one brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels)
