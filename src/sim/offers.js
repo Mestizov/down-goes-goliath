@@ -22,7 +22,7 @@ import {otherSide} from './kit.js';
 //                         comes at the rank of his best one, up to 4; with none it takes the place, and the rank, of one he gives up. On Normal the
 //                         source's own check for owned abilities works a third as often from his third ability on (`ownedLess`), so a plan made before the run is not enough
 //   stats                 from the first level-up (heroes.js, `statsFrom`)
-export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3, own: 1.5, ownMore: 2};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
+export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3, own: 1.5, ownMore: 2, fitDeck: 3.5, lateFrom: 420, needy: 3.5};          // the last three: Nightveil's. own: a Boon made for one ability · fitDeck: a link that Unleashes one, which is harder to meet among a hundred Boons          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
 export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
@@ -35,10 +35,12 @@ export function installOffers(W) {
     for (const kind of ['link', 'deep', 'tag', 'change']) drop(H.augments.filter(a => a.kind === kind), wakes); for (const a of H.augments) if (a.own && this.out.has(a.own)) this.out.add(a.id); drop(H.knacks);
   };
   P.openChoice = function (q) {
-    if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
+    if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment || this.done()) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
     else if (q.kind === 'augment') { this.choice = this.augmentChoice({...q, level: this.level}); this.choice.level = this.level; } else if (q.kind === 'lean') this.choice = this.leanChoice(); else if (q.kind === 'master') this.choice = this.masterChoice(q); else if (q.kind === 'chest') this.choice = this.chest(q); else if (q.kind === 'fork') { if (q.ab.rank !== 2) return; this.choice = this.forkChoice(q.ab); }
     if (this.choice && !this.choice.options.length) this.choice = null;
   };
+  // Nightveil: with a full build that can hardly rank up any more, a level-up brings a Boon, not one more stat
+  P.done = function () { return !!this.H.deck && this.t > ODDS.lateFrom && this.abilities.length >= 5 && this.abilities.filter(a => a.rank < RANKS && this.sound(a)).length < 2; };
   P.forkChoice = function (ab) { return {kind: 'fork', ab, options: ['a', 'b'].map(k => ({type: 'fork', ab, fork: k, id: ab.id + ':' + k, starts: (ab.def[k].makes || []).find(x => !this.keys.has(x))}))}; };
   // Normal: a kind of card for each slot, then a card of that kind, then its rarity (`tier`). The numbers are the character's own (heroes.js, `deal`)
   // Two abilities at rank 5: from then on a new ability comes at rank 3 or more, and screens hold more of what changes the build and less of what only adds to it (heroes.js, `grown`)
@@ -55,7 +57,8 @@ export function installOffers(W) {
       rank: (a, t) => ({type: 'rank', id: a.id, ab: a, tier: t, boost: D.boost[t], rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + D.ranks[t])}),
       fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: G ? Math.max(G.start, D.start[t] + 1) : D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
       stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t}), art: a => this.show(a), both: a => ({type: 'both', id: a.id, ab: a, fork: otherSide(a), tier: 2})};
-    const likes = {art: a => this.artOdds(a), fresh: d => (this.H.focus ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => a.id === this.H.first ? D.first ?? this.H.firstLess ?? 1 : 1}, w = {}, got = new Set();
+    const needy = d => this.H.deck && d.needs.length ? ODDS.needy : 1;          // one that needs a keyword can only turn up once he has it, so it comes up more often then
+    const likes = {far: needy, art: a => this.artOdds(a), fresh: d => needy(d) * (this.H.focus ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => a.id === this.H.first ? D.first ?? this.H.firstLess ?? 1 : 1}, w = {}, got = new Set();
     for (const k in make) w[k] = (k === 'rank' && D.each ? Math.min(D.kinds.rank, D.each * lists.rank.reduce((n, a) => n + likes.rank(a), 0)) : G?.kinds[k] ?? D.kinds[k] ?? 0) * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
     // what he leaned into at the start: until he has an ability that grows from it, the first card is one
     const L0 = this.lean && ATTR[this.lean].key, lean = L0 && few && !this.abilities.some(a => a.id !== this.H.first && a.def.home === L0) ? lists.fresh.filter(d => d.home === L0) : []; if (lean.length) { const d = this.rnd.pick(lean); used.add(d.id); got.add('fresh'); out.push(make.fresh(d, tier(D.own))); w.fresh *= D.again; }
@@ -161,10 +164,12 @@ export function installOffers(W) {
   };
   // a card about an ability he has comes up more often, and more often again once he holds another one about the same ability: whatever he found, he can make it the build (heroes.js, `funnel`)
   P.funnel = function (a) { const F = this.H.funnel; if (!F || !a.needs) return 1; const same = this.augs.some(id => AUG[id].needs?.some(n => a.needs.includes(n))); return F.own * (same ? F.more : 1); };
-  P.artOdds = function (a) { return a.own && !this.ways ? this.ownOdds(a) : this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.kinds ? ODDS.fit : ODDS.wake : (this.deal?.aug?.[a.tier] ?? 1) * (this.ways ? this.ownK(a) : this.funnel(a)); };
+  P.artOdds = function (a) { return a.own && !this.ways ? this.ownOdds(a) : this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.H.deck ? ODDS.fitDeck : this.kinds ? ODDS.fit : ODDS.wake : this.rarely(a) * (this.ways ? this.ownK(a) : this.funnel(a)); };
   P.show = function (a) { return {type: 'augment', id: a.id, aug: a, tier: this.deal ? a.tier : undefined, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
   // a card made for one ability he has: more often than its rarity says, and twice as often again once he has another one for it
-  P.ownOdds = function (a) { return ODDS.own * (this.deal?.aug?.[a.tier] ?? 1) * (this.augs.some(id => AUG[id].own === a.own) ? ODDS.ownMore : 1) * (1 + (this.knack.trademark || 0) / 100); };
+  P.ownOdds = function (a) { return ODDS.own * this.rarely(a) * (this.augs.some(id => AUG[id].own === a.own) ? ODDS.ownMore : 1) * (1 + (this.knack.trademark || 0) / 100); };
+  // how often a card of its rarity comes up. With a deck, the rare ones come up as often as the rest once the main abilities are done (`lateFrom`)
+  P.rarely = function (a) { return this.H.deck && this.t > ODDS.lateFrom ? 1 : this.deal?.aug?.[a.tier] ?? 1; };
   P.augmentChoice = function (q) {
     // Nightveil and Oathless: while there is a free slot, one of the three opens a new keyword. The manifesto wants a way to turn in every offer, and it brings more Boons
     const l = this.kinds && this.abilities.length < SLOTS ? this.H.abilities.filter(d => d.first && !this.abilities.some(a => a.id === d.id) && this.open(d) && d.makes.some(k => !this.keys.has(k))) : [];

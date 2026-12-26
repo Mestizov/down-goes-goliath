@@ -2,7 +2,7 @@ import {World} from '../src/sim/world.js'; import {listHtml, choiceHtml} from '.
 // What Nightveil's cards promise, one check for each promise that was once broken. node test/night.mjs
 let bad = 0, n = 0; const check = (ok, what) => { n++; if (!ok) { bad++; console.log('  FAIL', what); } };
 function make(ids, {boons = [], ult = [], seed = 3} = {}) {          // 'smoke5b': rank 5, second fork
-  const w = new World({seed, hero: 'nightveil'}); w.stepSpawner = () => {}; w.abilities = []; w.recount(); w.xpNeed = 1e12;
+  const w = new World({seed, hero: 'nightveil'}); w.stepSpawner = () => {}; w.abilities = []; w.banned.clear(); w.recount(); w.xpNeed = 1e12;
   for (const s of ids) { const [, id, r, f] = /^([a-z]+)(\d)([ab]?)$/.exec(s), a = w.gain(id); while (a.rank < +r) w.rankUp(a, f || 'a'); } for (const b of boons) w.takeAugment(b); for (const id of ult) w.unleash(w.abilities.find(a => a.id === id)); return w;
 }
 const put = (w, x, y, hp = 1e6, type = 'husk') => { const f = w.spawn(type, x, y); f.maxHp = f.hp = hp; f.dmg = 0; f.speed = 0; f.xp = 0; return f; };
