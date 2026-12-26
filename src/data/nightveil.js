@@ -64,7 +64,7 @@ export const N = {
 
 // Nightveil on Normal, so that good picks show from the first minutes and the last ones still matter. The names are explained at STREET in sim/world.js
 // 2026-12-26: about 55% wins for good play and 10% or less for any card at all, with the deaths spread from minute 2 to the end. Tougher foes from 0:30 and harder hits from 1:00, because the start was too easy, and a gentler climb after that than before
-export const STREET = {weak: .62, slow: .65, worth: 2, early: 2, late: 2.7, form: 2.2, forms: 3, end: 3.4, hit: 1.8, blow: 1.2};
+export const STREET = {weak: .62, slow: .65, worth: 2, form: 2.2, forms: 3, hps: [[30, 1], [90, 2], [270, 2], [600, 5.4], [900, 18.4]], hits: [[60, 1], [240, 1.2], [600, 1.2], [900, 2.16]]};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'nightveil', makes: [], uses: [], needs: [], first: false, vs: null, ...o});
 export const ABILITIES = [
@@ -170,7 +170,7 @@ export const ABILITIES = [
     r2: ['20% wider, +30% damage', {r: 1.2, dmg: 1.3}], r4: ['Twice the damage', {dmg: 2}], r5: ['The dark stays 2 seconds longer', {life: '+2'}],
     a: {id: 'blindfold', name: 'Blind', text: '*Foes in the dark are 40% slower and deal half damage to you.* Bosses are 15% slower.'},
     b: {id: 'spreadingdark', name: 'It Spreads', text: '*The dark gets a little wider with every foe that dies in it*, up to twice as wide.'}}),
-  A('lastbreath', 'Last Breath', 'veil', 'trap', 'when a Veil ends', {makes: [], uses: ['veil'], needs: ['veil'], scale: {veil: 1},
+  A('lastbreath', 'Last Breath', 'veil', 'trap', 'when a Veil ends', {makes: [], uses: ['veil'], needs: ['veil'], scarce: 3, scale: {veil: 1},
     text: '*When a Veil ends, strikes the highest-HP foe near you.* Deals 20% more damage for each foe you Ambushed during that Veil, up to 10 foes.',
     base: {cd: 3, dmg: 170, n: 1, range: 300},
     r2: ['+40% damage', {dmg: 1.4}], r4: ['Twice the damage', {dmg: 2}], r5: ['Strikes 2 foes', {n: '+1'}],
@@ -197,7 +197,7 @@ export const ABILITIES = [
     b: {id: 'meetinthemiddle', name: 'Meet in the Middle', scale: {slash: .6, best: .5}, text: '*The Slashes then come back to you* from the far end, for 60% damage. It also grows from your highest power.'}}),
   A('sameplacetwice', 'Same Place Twice', 'slash', 'blade', 'the same foe again', {scale: {slash: 1}, first: true, makes: ['slash'],
     text: 'Slashes the nearest foe and every foe right beside it. *Each Slash in a row on the same foe deals 15% more damage*, up to {most} times. It starts over when that foe dies.',
-    base: {cd: .8, dmg: 29, r: 58, range: 128, most: 5},
+    base: {cd: .8, dmg: 26, r: 58, range: 128, most: 5},
     r2: ['+30% damage', {dmg: 1.3}], r4: ['+60% damage', {dmg: 1.6}], r5: ['The bonus adds up 10 times instead of 5', {most: '+5'}],
     a: {id: 'takeitwithyou', name: 'Take It With You', text: '*When the foe dies, half the bonus goes on to the next foe.*'},
     b: {id: 'learnedthepattern', name: 'Learned the Pattern', text: 'While the bonus is at its highest, *that foe deals half damage to you*.'}}),
@@ -420,7 +420,7 @@ export const ULT = {
   sameplacetwice: {link: 'reopened', scale: {mark: .5}, name: 'Down to the Bone', text: '40% faster. The bonus adds up 15 times, and *a new foe no longer starts it over*. You only lose it after 2 seconds without hitting anything.', set: {most: '+5', r: 1.15, cd: .6}},
   tradingplaces: {link: 'whichone', scale: {veil: .5}, name: 'Musical Chairs', text: '*You swap with every Shadow you have, one after another*, and both of you Slash each time.', set: {dmg: 1.4, r: 1.2}},
   alltogether: {link: 'sameenemy', scale: {mark: .5}, name: 'The Whole Neighborhood', text: '*Brings 3 more Shadows each time*, and each attack also hits every foe right beside the target.', set: {dmg: 1.3}},
-  redstring: {link: 'followthestring', scale: {knife: .5}, name: 'The Whole Wall', text: '*Connects every Marked foe near you to the next one*, for as long as they are Marked. The strings deal damage 4 times a second.', set: {dmg: 2, w: 1.4}},
+  redstring: {link: 'followthestring', scale: {knife: .5}, name: 'The Whole Wall', text: '*Connects every Marked foe near you to the next one*, for as long as they are Marked. The strings deal damage 4 times a second.', set: {dmg: 2.6, w: 1.4}},
   pinned: {link: 'holdstill', scale: {slash: .5}, name: 'The Whole Gang', text: '*Pins the 8 highest-HP foes near you*, one after another.', set: {n: '+6', dmg: 1.2}},
   badfeeling: {link: 'paranoia', scale: {veil: .5}, name: 'Nobody Is Safe', text: '*Reaches the whole screen.* Foes near you are Marked at once, the others after 3 seconds.', set: {dmg: 1.5}},
   wireddoor: {link: 'hairtrigger', scale: {knife: .5}, name: 'Booby-Trapped Block', text: '*Leaves a wire every second while you walk*, and you can have up to 12.', set: {n: '+7', cd: .5, dmg: 1.2}},
