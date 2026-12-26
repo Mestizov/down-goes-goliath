@@ -80,9 +80,9 @@ export const BK = {
   // ═════════ CHARGE
   loosecable: {step(w, ab, s, dt) {          // each cable is a line that wants to be behind him, and swings past it when he turns
     const p = w.p, st = ab.st, tip = w.forkIs(ab, 'crackthewhip'), tie = w.forkIs(ab, 'tangledup'); st.c ||= []; while (st.c.length < s.n) st.c.push({a: p.face + Math.PI, v: 0}); st.len = s.len; st.k = (st.k || 0) - dt;
-    st.c.forEach((c, i) => { const want = p.face + Math.PI + (i - (s.n - 1) / 2) * .55, off = Math.atan2(Math.sin(want - c.a), Math.cos(want - c.a)); c.v += (p.moving ? off * 46 : 0) * dt; c.v *= Math.exp(-(p.moving ? 2.6 : 4) * dt); c.a += c.v * dt; });
+    st.c.forEach((c, i) => { const want = p.face + Math.PI + (i - (s.n - 1) / 2) * .55, off = Math.atan2(Math.sin(want - c.a), Math.cos(want - c.a)); if (i === 0 && p.moving) { if (Math.abs(Math.atan2(Math.sin(p.face - (st.face ?? p.face)), Math.cos(p.face - (st.face ?? p.face)))) >= Math.PI / 4) { st.whip = w.t + .6; st.face = p.face; } else if ((st.faceT = (st.faceT || 0) - dt) <= 0) { st.faceT = .25; st.face = p.face; } } c.v += (p.moving ? off * 46 : 0) * dt; c.v *= Math.exp(-(p.moving ? 2.6 : 4) * dt); c.a += c.v * dt; });
     if (st.k > 0) return; st.k = .08; st.f = (st.f || 0) + 1;
-    st.c.forEach((c, i) => { const fast = Math.abs(c.v) * s.len > 260, ex = p.x + Math.cos(c.a) * s.len, ey = p.y + Math.sin(c.a) * s.len, l = w.grid.line(p.x, p.y, c.a, s.len, 26 * w.mul.area, []).filter(f => !f.held && !(f.air > 0) && w.touch(f, 'cable', s.gap)); if ((st.f + i) % 2 === 0) w.fxArc(p, {x: ex, y: ey}, 'charge'); if (!l.length) return;
+    st.c.forEach((c, i) => { const fast = st.whip > w.t, ex = p.x + Math.cos(c.a) * s.len, ey = p.y + Math.sin(c.a) * s.len, l = w.grid.line(p.x, p.y, c.a, s.len, 26 * w.mul.area, []).filter(f => !f.held && !(f.air > 0) && w.touch(f, 'cable', s.gap)); if ((st.f + i) % 2 === 0) w.fxArc(p, {x: ex, y: ey}, 'charge'); if (!l.length) return;
       w.blow(l, f => s.dmg * (tip && fast && dist(f.x - p.x, f.y - p.y) > s.len * .7 ? 3 : 1), {src: ab.id, charges: 1, tremors: ab.ult, ang: c.a, on: tie ? f => { if (!f.dead && !f.boss) w.drag(f, p.x + Math.cos(c.a) * 60, p.y + Math.sin(c.a) * 60, 1, 30); } : null}); });
   }},
   fusebox: {cast(w, ab, s) {
