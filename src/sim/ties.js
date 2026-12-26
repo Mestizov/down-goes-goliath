@@ -8,7 +8,7 @@ import {AUG} from '../data/augments.js';
 // w.tied      {card: ability}, both ids      tiesOn(ability)   the cards on it, Talus's Signature Move with them
 // tie(card, ability)   puts one on, or moves it, and then calls onTie(card, ability, the one it was on), where a fighter has that
 // Several can go on the same ability: that is the build. The ability he starts with never gets one. When he gives the ability up, he chooses again where they go.
-export const TIES = {odds: 1.6, more: 2, rank: 1.5};          // how much more often: a card like this · once an ability has one · the ranks of an ability that has one
+export const TIES = {odds: 1, more: 2, rank: 2.2};          // how much more often: a card like this · once an ability has one · the ranks of an ability that has one
 
 export function installTies(W) {
   const P = W.prototype;
