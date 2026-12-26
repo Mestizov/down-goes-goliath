@@ -91,8 +91,8 @@ export function finish(b, cloth, tie) {
 
 // ───────────────────────────────────────── movement
 // A pose. y: hips up/down · hx/hz hips pitch and roll · cx/cy/cz chest pitch, twist, roll · dx/dy head · L/R: where each fist is, measured
-// from the belt (x, up, forward) · fL/fR: feet (x, forward, lift) · g: how much bigger the fists look (blows are drawn larger than life)
-const BASE = {y: -4, hx: 2, hz: 0, cx: 4, cy: 0, cz: 0, dx: -4, dy: 0, L: [-60, -30, 10], R: [60, -30, 10], fL: [-27, 7, 0], fR: [27, -6, 0], g: 1}, P = o => ({...BASE, ...o}), both = (x, y, z, o) => P({L: [-x, y, z], R: [x, y, z], ...o});
+// u: off the ground · f: a lunge toward what he hits, both only drawn · from the belt (x, up, forward) · fL/fR: feet (x, forward, lift) · g: how much bigger the fists look (blows are drawn larger than life)
+const BASE = {y: -4, hx: 2, hz: 0, cx: 4, cy: 0, cz: 0, dx: -4, dy: 0, L: [-60, -30, 10], R: [60, -30, 10], fL: [-27, 7, 0], fR: [27, -6, 0], g: 1, u: 0, f: 0}, P = o => ({...BASE, ...o}), both = (x, y, z, o) => P({L: [-x, y, z], R: [x, y, z], ...o});
 const flip = p => ({...p, hz: -p.hz, cy: -p.cy, cz: -p.cz, dy: -p.dy, L: [-p.R[0], p.R[1], p.R[2]], R: [-p.L[0], p.L[1], p.L[2]], fL: [-p.fR[0], p.fR[1], p.fR[2]], fR: [-p.fL[0], p.fL[1], p.fL[2]]});
 const wind = P({cy: -50, cx: -2, y: -9, L: [-46, 22, -44], R: [38, 30, 38], fL: [-28, -16, 0], fR: [26, 20, 0]}), hit = P({cy: 54, cx: 14, hx: 8, y: -12, L: [6, 36, 122], R: [54, 6, -22], fL: [-20, 36, 0], fR: [30, -34, 0], dy: -30, g: 1.34}), over = {...hit, cy: 62, L: [14, 32, 126], g: 1.42};
 const rise = both(13, 106, -10, {cx: -18, hx: -6, y: 3, fL: [-22, 6, 0], fR: [22, -8, 6], dx: 12}), slam = both(17, -52, 66, {cx: 46, hx: 18, y: -40, fL: [-40, 24, 0], fR: [40, -22, 0], dx: -34, g: 1.36});
@@ -109,9 +109,39 @@ const MOVES = {
   guard: [[0, both(14, 36, 46, {cx: 12, y: -14, fL: [-34, 14, 0], fR: [34, -12, 0], g: 1.12})], [.85, both(12, 40, 46, {cx: 10, y: -12, fL: [-34, 14, 0], fR: [34, -12, 0], g: 1.12})], [1, BASE]],
   land: [[0, slam], [.5, P({y: -58, cx: 40, hx: 22, R: [16, -84, 50], L: [-80, 22, -30], fL: [-44, 30, 0], fR: [40, -30, 0], dx: -36, g: 1.3})], [1, BASE]],
 }; MOVES.right = MOVES.left.map(([t, p]) => [t, flip(p)]); MOVES.dive = MOVES.hammer;
+// The poses that belong to one ability each, so that it can be told by his outline alone. From above, that means arms far out, a body thrown one way, feet wide.
+// A move under `left`/`right` is mirrored for the left hand. [share of the time, pose]: a short wind-up, then the held picture.
+const low = {fL: [-46, 30, 0], fR: [46, -28, 0]}, deep = {fL: [-26, 52, 0], fR: [30, -56, 4]}, hold = (a, b, k = .14, e = .8, c = b) => [[0, a], [k, b], [e, c], [1, BASE]];
+export const SIG = {
+  crater: hold(both(16, 104, -16, {cx: -24, u: 34, y: 0, fL: [-22, -20, 30], fR: [22, -26, 34]}), both(46, -86, 44, {cx: 58, hx: 24, y: -62, ...low, dx: -10, g: 1.45})),
+  faultline: hold(REAR, P({cy: 40, cx: 54, hx: 22, y: -58, R: [2, -84, 60], L: [-96, 58, -30], ...deep, dx: -34, g: 1.45, f: 12}), .12),
+  rubble: hold(P({cy: 60, cx: 34, y: -34, R: [70, -70, -34], L: [-30, 10, 44], ...low}), P({cy: -58, cx: -12, y: -6, R: [-8, 84, 74], L: [-74, -10, -40], ...deep, g: 1.35, dy: 30}), .18),
+  liveground: hold(both(24, 70, 24, {cx: 0, y: -10}), both(20, -88, 66, {cx: 62, hx: 26, y: -66, ...low, dx: -40, g: 1.3}), .16, .86),
+  flashpoint: hold(both(10, 44, 52, {cx: 18, y: -22, cy: 0}), P({cy: -66, cx: -10, y: -4, R: [98, 78, 10], L: [-30, -8, 20], fL: [-34, 14, 0], fR: [34, -14, 0], dy: 62, g: 1.2}), .22, .86),
+  debris: hold(both(30, -60, 40, {cx: 38, y: -44, ...low}), both(82, 74, -6, {cx: -20, y: 2, u: 16, dx: 16, fL: [-20, 0, -10], fR: [20, -6, -14]}), .3, .9),
+  thunderclap: hold(both(100, 30, -30, {cx: -20, y: -10, ...low}), both(7, 30, 90, {cx: 24, hx: 10, y: -30, ...deep, g: 1.45, f: 14}), .12),
+  skyhook: hold(P({cy: 64, cx: 30, y: -44, R: [54, -50, -30], L: [-20, 30, 50], ...low}), P({cy: -44, cx: -20, y: 4, u: 44, f: 14, R: [8, 112, 26], L: [-66, -30, -40], fL: [-16, -30, -20], fR: [20, 34, 44], g: 1.5, dx: 20}), .16, .74),
+  upheaval: hold(both(34, -70, 48, {cx: 52, hx: 20, y: -56, ...low}), both(60, 94, 22, {cx: -22, hx: -6, y: 0, ...low, dx: 18, g: 1.35}), .2, .86),
+  swat: hold(P({cy: -24, cx: -20, y: 0, u: 26, R: [40, 108, -20], L: [-70, 40, 20], fR: [20, -30, 26]}), P({cy: 48, cx: 40, hx: 16, y: -40, R: [-6, -40, 92], L: [-88, 44, -34], ...deep, g: 1.5, f: 10}), .16),
+  groundpound: hold(P({cy: -40, cx: -14, y: 0, u: 26, R: [40, 104, -20], L: [-60, 20, 30], fL: [-16, 20, 34], fR: [20, -30, 20]}), P({cy: 26, cx: 56, hx: 24, y: -68, R: [12, -84, 48], L: [-100, 26, 0], fL: [-50, 40, 0], fR: [34, -50, 0], dx: -20, g: 1.5}), .13, .84),
+  hammerblow: hold(both(70, 60, 10, {cx: -16, y: -2, dx: 20}), both(9, 34, 26, {cx: -12, y: 2, u: 40, dx: -8, fL: [-9, -8, 0], fR: [9, 4, 0]}), .2, .9),          // he hangs in the air with his arms crossed: the fists do the work
+  epicenter: hold(P({cx: -12, y: 2, L: [-84, 40, 0], R: [84, 40, 0], fR: [30, 20, 60]}), both(92, -6, 0, {cx: 20, y: -56, fL: [-50, 0, 0], fR: [50, 4, 0], dx: -10}), .2, .86),
+  pinball: hold(wind, P({cy: 76, cx: 8, hx: 6, y: -22, L: [22, 22, 128], R: [80, 40, -50], ...deep, dy: -46, g: 1.45, f: 22}), .12),
+  earthquake: hold(both(70, 104, -10, {cx: -26, u: 50, y: 4, dx: 20, fL: [-34, -20, 30], fR: [34, -20, 30]}), both(34, -92, 58, {cx: 66, hx: 28, y: -80, fL: [-58, 34, 0], fR: [58, -30, 0], dx: -30, g: 1.6}), .16, .88),
+  clothesline: hold(P({cy: 84, cx: 6, y: -20, L: [-60, 34, 40], R: [60, 0, -30], ...low}), P({cy: -44, cx: 10, y: -22, L: [-108, 40, 26], R: [40, 10, 40], ...deep, dy: 30, g: 1.4}), .1, .74, P({cy: -84, cx: 8, y: -22, L: [-108, 40, 0], R: [36, 10, 44], ...deep, dy: 50, g: 1.4})),
+  undertow: hold(both(74, 40, 82, {cx: 26, y: -18, ...deep, g: 1.3}), both(34, -4, -34, {cx: -26, hx: -8, y: -30, fL: [-34, 40, 0], fR: [36, 30, 0], dx: 14, g: 1.15}), .3, .84),
+  fastball: hold(P({cy: 78, cx: -18, y: 0, R: [66, 70, -60], L: [-10, 50, 74], fL: [-20, 44, 56], fR: [24, -20, 0]}), P({cy: -62, cx: 48, hx: 18, y: -34, R: [-30, -10, 92], L: [-70, 26, -44], fL: [-22, 58, 0], fR: [26, -50, 34], g: 1.35, f: 18}), .2),
+  breakapart: hold(both(-16, 40, 56, {cx: 26, y: -24, ...low}), both(104, 52, -16, {cx: -22, y: -16, ...low, dx: 20, g: 1.3}), .2, .84),
+  immovable: hold(both(60, 20, 30, {y: -10}), both(-14, 28, 34, {cx: -4, y: -26, fL: [-52, 6, 0], fR: [52, -4, 0], dx: -18, g: 1.15}), .14, .9),
+  haymaker: hold(P({cy: 92, cx: -10, y: -26, R: [58, 34, -84], L: [-40, 40, 56], fL: [-30, 40, 0], fR: [34, -46, 0]}), P({cy: -72, cx: 26, hx: 10, y: -38, R: [-16, 30, 132], L: [-66, 26, -70], fL: [-28, 66, 0], fR: [32, -72, 6], dy: 34, g: 1.8, f: 34}), .14, .86),
+  payback: hold(both(24, 30, 34, {cx: 40, hx: 14, y: -46, ...low}), both(96, 20, -36, {cx: -30, hx: -8, y: -20, fL: [-54, 14, 0], fR: [54, -10, 0], dx: -36, g: 1.3}), .14, .88),
+  kineticburst: hold(both(16, 0, 34, {cx: 66, hx: 40, y: -40, u: 30, fL: [-12, 26, 50], fR: [12, 26, 50]}), both(98, 78, 0, {cx: -26, u: 54, y: 0, fL: [-54, -20, 10], fR: [54, -20, 10], dx: 24, g: 1.5}), .2, .86),
+};
+export const held = a => a.dur * (a.ult ? 1.5 : a.rk >= 4 ? 1.35 : a.rk >= 3 ? 1.15 : 1);          // further along, a blow is held for longer
+const sigOf = (S, M, a, mirror) => { const s = S[a.src]; if (!s || a.name === 'leap' || a.name === 'land' || a.src === 'roar' || a.src === 'debris' && a.name !== 'hammer') return M[a.name]; return mirror && a.name === mirror ? s.flip ||= s.map(([t, p]) => [t, flip(p)]) : s; };
 const CROUCH = both(52, -20, -30, {y: -46, cx: 34, hx: 14, dx: -20}), LEAP = P({R: [26, 104, 12], L: [-62, -20, -24], cy: -20, cx: -6, y: 0, fL: [-16, -22, -34], fR: [18, 24, 34]}), APEX = both(14, 108, -12, {cx: -22, fL: [-20, 12, 40], fR: [20, -14, 30], dx: 14, g: 1.15}), DIVE = both(16, -8, 92, {cx: 40, hx: 20, fL: [-18, -34, 34], fR: [18, -40, 24], dx: -24, g: 1.4});
 const FALLEN = [[0, both(60, -10, -20, {cx: -24, y: -10, dx: -30})], [.35, both(50, -60, 20, {cx: 24, y: -66, fL: [-20, -40, 0], fR: [22, -34, 0], dx: 24})], [1, both(46, -40, 60, {cx: 66, hx: 34, y: -112, fL: [-24, -70, 0], fR: [24, -64, 0], dx: 10})]];
-export {B, PIV, WHITE, hex, at, mix, sat, smooth, T, RX, RY, RZ, S, mul, ap, turnTo};
+export {sigOf, B, PIV, WHITE, hex, at, mix, sat, smooth, T, RX, RY, RZ, S, mul, ap, turnTo};
 const lerpP = (a, b, k) => { const o = {}; for (const q in BASE) o[q] = Array.isArray(BASE[q]) ? [0, 1, 2].map(i => mix(a[q][i], b[q][i], k)) : mix(a[q], b[q], k); return o; };
 const keyed = (K, k) => { for (let i = 1; i < K.length; i++) if (k <= K[i][0]) { const u = (k - K[i - 1][0]) / (K[i][0] - K[i - 1][0] || 1); return lerpP(K[i - 1][1], K[i][1], 1 - (1 - sat(u)) ** 2.6); } return K[K.length - 1][1]; };
 // 3×4 matrices, row by row
@@ -133,13 +163,13 @@ export class Hero {
     let pose = BASE, rate = 14; const b = sin(this.t * 2.3); pose = P({y: -4 + b * .9, cx: 4 + b * 1.4, L: [-60, -30 + b * 1.6, 10], R: [60, -30 + b * 1.6, 10], dy: sin(this.t * .9) * 10});
     if (p.moving) { const f = p.walked / 21, s = sin(f), c = cos(f); pose = P({y: -9 + 5 * abs(c), hx: 9, cx: 13, cy: -s * 17, hz: s * 3, dx: -14, L: [-50, -8 + 14 * max(0, s), 10 + 46 * s], R: [50, -8 + 14 * max(0, -s), 10 - 46 * s], fL: [-17, 0, 0], fR: [17, 0, 0]}); pose.run = f; rate = 22; }
     let soon = null; for (const ab of w.abilities) { const n = NEXT[ab.id]; if (!n || ab.silent) continue; if (ab.cd > .6) this.armed.add(ab.id); if (this.armed.has(ab.id) && !ab.idle && ab.cd < .26) { soon = n; if (ab.cd <= 0) this.armed.delete(ab.id); } }
-    const a = p.anim, M = a && MOVES[a.name]; if (M && t < a.t + a.dur) { const q = keyed(M, (t - a.t) / a.dur); if (p.moving && a.name !== 'land') { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -22); q.hx = q.hx * .5 + 4; } pose = q; rate = a.dur < .16 ? 80 : 58; } else if (soon) { const q = lerpP(pose, WIND[soon], .85); q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; pose = q; rate = 34; }
+    const a = p.anim, M = a && sigOf(SIG, MOVES, a, a.src === 'pinball' || a.src === 'clothesline' ? 'right' : 'left'), dur = a ? held(a) : 0; if (M && t < a.t + dur) { const q = keyed(M, (t - a.t) / dur); if (p.moving && a.name !== 'land') { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -22); q.hx = q.hx * .5 + 4; q.f *= .5; } pose = q; rate = a.dur < .16 ? 80 : 58; } else if (soon) { const q = lerpP(pose, WIND[soon], .85); q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; pose = q; rate = 34; }
     return [pose, rate, 0];
   }
   update(w, dt) {
     const p = w.p, h = min(dt, 1 / 20); this.t += h; const [goal, rate, z] = this.target(w), e = 1 - Math.exp(-h * rate), c = this.cur = lerpP(this.cur, goal, e); this.z = z;
     // which way he faces: along his run, or squarely at what he is hitting. While running he twists at the waist first.
-    const a = p.anim, busy = a && w.t < a.t + a.dur && a.ang !== undefined && MOVES[a.name], run = atan2(p.vx, p.vy), face = busy ? PI / 2 - a.ang : PI / 2 - p.face; let body = p.moving ? run : face, tw = 0;
+    const a = p.anim, busy = a && w.t < a.t + held(a) && a.ang !== undefined && MOVES[a.name], run = atan2(p.vx, p.vy), face = busy ? PI / 2 - a.ang : PI / 2 - p.face; let body = p.moving ? run : face, tw = 0;
     if (busy && p.moving) { tw = turnTo(body, face); if (abs(tw) > 1.25) { body += tw - Math.sign(tw) * 1.25; tw = Math.sign(tw) * 1.25; } } let spin = 0; for (const ab of w.abilities) if (ab.id === 'flywheel' && ab.st.on > 0 && (!ab.ult || w.t % 1.7 < .5)) spin = 1; else if (ab.id === 'ragdoll' && ab.st.on > 0 && ab.st.a !== undefined) { body = PI / 2 - ab.st.a; tw = 0; spin = 2; }
     if (spin === 1) this.yaw += h * 19; else this.yaw += turnTo(this.yaw, body) * (1 - Math.exp(-h * (spin ? 40 : busy ? 30 : 13))); this.twist = mix(this.twist, tw, 1 - Math.exp(-h * 28));
     if (spin === 2) { c.L = [-13, 18, 78]; c.R = [13, 18, 78]; c.cx = -10; c.hx = -6; }
@@ -147,7 +177,7 @@ export class Hero {
   }
   // lays out the bones, then every corner
   pose(c, run, p, dt) {
-    const k = this.k, root = mul(T(p.x, this.z, p.y), mul(this.tip ? mul(RX(-this.tip), RY(this.yaw)) : RY(this.yaw), S(k))), hips = mul(T(0, 150 + c.y, 0), mul(RX(c.hx * D), RZ(c.hz * D))), chest = mul(mul(hips, T(0, 2, 0)), mul(RY(this.twist + c.cy * D), mul(RX(c.cx * D), RZ(c.cz * D)))), head = mul(mul(chest, T(0, 60, 1)), mul(RY(-c.cy * D * .7 + c.dy * D), mul(RX(c.dx * D), S(1.1)))), loc = []; loc[0] = hips; loc[1] = chest; loc[2] = head;
+    const k = this.k, lift = c.f || 0, root = mul(T(p.x + sin(this.yaw + this.twist) * lift, this.z + (c.u || 0), p.y + cos(this.yaw + this.twist) * lift), mul(this.tip ? mul(RX(-this.tip), RY(this.yaw)) : RY(this.yaw), S(k))), hips = mul(T(0, 150 + c.y, 0), mul(RX(c.hx * D), RZ(c.hz * D))), chest = mul(mul(hips, T(0, 2, 0)), mul(RY(this.twist + c.cy * D), mul(RX(c.cx * D), RZ(c.cz * D)))), head = mul(mul(chest, T(0, 60, 1)), mul(RY(-c.cy * D * .7 + c.dy * D), mul(RX(c.dx * D), S(1.1)))), loc = []; loc[0] = hips; loc[1] = chest; loc[2] = head;
     const c0 = cos(this.twist), s0 = sin(this.twist), waist = [0, 152 + c.y, 0], out = (x, z) => [x * c0 + z * s0, -x * s0 + z * c0];
     for (const [i, s, H] of [[3, -1, c.L], [5, 1, c.R]]) { const a = ap(chest, [s * this.sh, 45, -2]), [hx, hz] = out(H[0], H[2]), t = [hx, waist[1] + H[1], hz], pole = out(s * .9, H[2] > 60 ? -.2 : -.8), [el, end] = ik(a, t, 38, 43, [pole[0], H[1] > 60 ? .1 : -.55, pole[1]]), ax = [end[0] - a[0], end[1] - a[1], end[2] - a[2]], f = [cos(this.twist) * 0 + s0, .15, c0], bend = abs(ax[1]) > abs(ax[2]) * 1.3 ? f : [0, 1, 0]; loc[i] = hang(a, el, bend); loc[i + 1] = mul(hang(el, end, bend), S(1)); const g = c.g; if (g !== 1) loc[i + 1] = mul(loc[i + 1], [g, 0, 0, 0, 0, 1 + (g - 1) * .35, 0, 0, 0, 0, g, 0]); this.hands[s < 0 ? 0 : 1] = ap(mul(root, loc[i + 1]), [0, -46, 0]); }
     // feet: planted, or running. The stride follows the ground he covers, whichever way his body points

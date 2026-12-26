@@ -16,7 +16,7 @@ uniform vec4 cam;out vec2 u;flat out vec4 A;flat out vec4 B;flat out vec4 C;flat
 void main(){vec2 l=q*2.-1.;vec2 p=l*a0.zw;p=vec2(p.x*a1.x-p.y*a1.y,p.x*a1.y+p.y*a1.x)+a0.xy;gl_Position=vec4((p.x-cam.x)*cam.z,-(p.y-cam.y)*cam.w,0,1);u=l;A=vec4(a1.zw,a2.xy);B=vec4(a2.zw,a3.xy);C=a3;H=a0.zw;}`;
 // A: kind, t, seed, p0 · B: p1, palette, alpha, p2 · H: half size in world units
 export const SFS = `#version 300 es
-precision highp float;in vec2 u;flat in vec4 A;flat in vec4 B;flat in vec4 C;flat in vec2 H;out vec4 o;uniform sampler2D N;uniform vec3 P[76];uniform float time;
+precision highp float;in vec2 u;flat in vec4 A;flat in vec4 B;flat in vec4 C;flat in vec2 H;out vec4 o;uniform sampler2D N;uniform vec3 P[84];uniform float time;
 const float PI=3.14159265;
 vec2 nz(vec2 p){return texture(N,p).rg;}
 float tri(float x){return abs(fract(x)-.5)*2.;}
@@ -106,14 +106,29 @@ void main(){
  }else if(k==24){                                                                      // EMBERS: ground that burns dark, with yellow in the seams
   float st=floor(time*12.)*.09,n=nz(u*.5+vec2(sd,st*.5)).r,g=nz(u*1.1+vec2(sd,-st)).g,E=1.-smoothstep(.7,1.,t),R=E*(.9+.3*(n-.5))-r;if(R>0.){float f=n*.7+g*.5-r*.35;c=f>.62?ink(hot,1.):f>.5?ink(mid,1.):f>.38?ink(rim,.85):ink(dk,.55);}
  }
+ else if(k==25||k==29){                                                                // INK: the frame a heavy blow lands on. A black star with a white one in it, turned inside out, then torn into drops. CLASH: the same, half in one power's colours and half in the other's
+  float n=p0,v=nz(vec2(a/PI*n*.23+sd,.37)).r,sp=pow(tri(a/PI*n*.5+sd),2.6),L4=mix(.30,1.,sp*(.45+v*.85));vec3 h2=hot,m2=mid,d2=dk;
+  if(k==29){float cutl=u.x+(tri(u.y*2.6+sd)-.5)*.34;if(cutl>0.){int q=int(p1+.5)*4;h2=P[q];m2=P[q+1];}if(abs(cutl)<.035&&t<.7&&r<L4)c=ink(d2,1.);}
+  if(c.a<.5){if(dr<1.){if(r<L4*.60)c=ink(h2,1.);else if(r<L4)c=ink(d2,1.);}
+  else if(dr<3.){float q=L4*(dr<2.?1.:.94);if(r<q*.44)c=ink(k==29?h2:d2,1.);else if(r<q*.76)c=ink(k==29?m2:h2,1.);else if(r<q)c=ink(d2,1.);}
+  else{float er=nz(vec2(a/PI*n*.6+sd,r*2.2-tq*.6)).g,in2=.12+tq*.72;if(r<L4*(1.02-tq*.12)&&r>in2*L4&&er>.18+tq*.5)c=ink(k==29&&er>.3+tq*.5?m2:d2,1.);}}
+ }else if(k==26){                                                                      // SMEAR: one stroke of a loaded brush, along x. Hairs part at the tail and at the edges
+  float X=(u.x+1.)*.5,hair=nz(vec2(u.y*1.15+sd,X*.10+sd)).r,h3=nz(vec2(u.y*3.1-sd,X*.06)).g,tail=smoothstep(.12,1.,t)*1.15,W=(.30+.70*smoothstep(0.,.75,X))*sqrt(max(.02,1.-pow(max(0.,X-.72)/.29,2.))),y=abs(u.y)/max(.01,W);
+  float dry=(1.-X)*.62+y*y*.22+tail*(1.15-X*.55);if(y<1.&&hair*.75+h3*.45>dry){float l=u.y/W+(h3-.5)*.5;vec3 q=l<-.35?hot:l<.25?mid:rim;if(hair*.75+h3*.45<dry+.045||y>.93)q=dk;c=ink(q,1.);}
+ }else if(k==27){                                                                      // DENT: what a fist leaves in the street. Four knuckles and the flat of the fingers
+  float d=9.;for(int i=0;i<4;i++){vec2 q=u-vec2(-.45+.30*float(i),-.26-.07*sin(float(i)*1.05));d=min(d,length(q)-.20);}vec2 b=abs(u-vec2(0.,.16))-vec2(.50,.34);d=min(d,length(max(b,0.))+min(max(b.x,b.y),0.)-.08);if(p0>.5)d=r-.55;
+  d+=(nz(u*.9+sd).r-.5)*.16;float die=smoothstep(.72,1.,t)*.7;if(d<-die){float w=d+die;c=ink(w>-.055?(u.y>.05?hot:dk):w>-.15&&u.y>-.1?rim*.8:dk,.9);if(t<.10)c=ink(w>-.09?dk:hot,1.);}else if(d<.10-die*2.&&nz(vec2(a*1.4+sd,.2)).g>.45)c=ink(rim,.9);
+ }else if(k==28){                                                                      // FOCUS: ink lines that point at where it happens
+  float n=p0,q=a/(2.*PI)*n+sd*3.+dr*.37,id=floor(q),h=fract(sin(id*41.3+sd*9.7+dr*3.1)*7351.3),f=abs(fract(q)-.5)*2.,in3=.50+.34*h+tq*.2;if(h>.28&&r>in3&&r<1.&&f<(r-in3)*(.55+h*.5)*smoothstep(1.,.86,r))c=ink(dk,.95);
+ }
  o=c*al;if(o.a<=0.&&dot(o.rgb,vec3(1))<=0.)discard;}`;
-export const SHAPE = {slam: 0, swipe: 1, fault: 2, cone: 3, spark: 4, puff: 5, seismic: 6, cracks: 7, swirl: 8, tellRound: 9, tellLine: 10, light: 11, punch: 12, lines: 13, live: 14, wheel: 15, ground: 16, aura: 17, blast: 18, glass: 19, tie: 20, wave: 21, cut: 22, cloud: 23, embers: 24};
+export const SHAPE = {slam: 0, swipe: 1, fault: 2, cone: 3, spark: 4, puff: 5, seismic: 6, cracks: 7, swirl: 8, tellRound: 9, tellLine: 10, light: 11, punch: 12, lines: 13, live: 14, wheel: 15, ground: 16, aura: 17, blast: 18, glass: 19, tie: 20, wave: 21, cut: 22, cloud: 23, embers: 24, ink: 25, smear: 26, dent: 27, focus: 28, clash: 29};
 // core, mid, rim, ink: ivory, orange, charcoal and navy are the design sheet's own swatches (section 10)
 export const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-export const PAL = {force: 0, crack: 1, charge: 2, launch: 3, tremor: 4, pile: 5, danger: 6, dust: 7, night: 8, slash: 9, shade: 10, det: 11, smoke: 12, steel: 13, eye: 14, blade: 15, maw: 16, haste: 17, veil: 18};          // the last six are Nightveil's: the sheet's coal, plum and lilac, and the yellow of the eyes, which nothing but a Mark and what sets it off may use. After them Oathless's: the edge of the sword, what is inside it, and speed. The very last is Nightveil's again: moonlight, for the Veil
+export const PAL = {force: 0, crack: 1, charge: 2, launch: 3, tremor: 4, pile: 5, danger: 6, dust: 7, night: 8, slash: 9, shade: 10, det: 11, smoke: 12, steel: 13, eye: 14, blade: 15, maw: 16, haste: 17, veil: 18, ink: 19, gild: 20};          // the last six are Nightveil's: the sheet's coal, plum and lilac, and the yellow of the eyes, which nothing but a Mark and what sets it off may use. After them Oathless's: the edge of the sword, what is inside it, and speed. The very last is Nightveil's again: moonlight, for the Veil
 export const PALS = [['#fff3dc', '#ff9a2e', '#c24e00', '#1a1a24'], ['#f6f1ff', '#bda6f2', '#5e4a96', '#1c1830'], ['#ffe07a', '#ff6330', '#b0221c', '#2a0d14'], ['#ffffff', '#93e2ff', '#3a7fb4', '#14202e'], ['#fff6cf', '#ffd257', '#b57d14', '#2a1d0a'], ['#f0f3fa', '#aab5cc', '#59638a', '#1a1a24'], ['#ffdfe8', '#ff3f72', '#8f1446', '#2b0718'], ['#e6dcea', '#a394b3', '#665980', '#231d33'], ['#4b4470', '#2b2f5e', '#1f2046', '#12101c'],
   ['#ffffff', '#cdb2ff', '#7a5fc0', '#14101f'], ['#a58ad4', '#604e8c', '#2b2240', '#0b0b11'], ['#fffce0', '#f5e25a', '#7a5fc0', '#0b0b11'], ['#75669f', '#4a3f6c', '#2b2240', '#0f0c18'], ['#ffffff', '#dfe3f2', '#8f8bb0', '#14101f'], ['#fffce0', '#f5e25a', '#8a7a1c', '#0b0b11'],
-  ['#ffffff', '#dfe6fb', '#7f8db8', '#10121c'], ['#ffffff', '#e8384a', '#6d1022', '#14060a'], ['#ffffff', '#86c6ff', '#2f62c0', '#0a1024'], ['#eaf4ff', '#8fc8ff', '#33406f', '#0b0c16']];
+  ['#ffffff', '#dfe6fb', '#7f8db8', '#10121c'], ['#ffffff', '#e8384a', '#6d1022', '#14060a'], ['#ffffff', '#86c6ff', '#2f62c0', '#0a1024'], ['#eaf4ff', '#8fc8ff', '#33406f', '#0b0c16'], ['#ffffff', '#ffffff', '#14101f', '#14101f'], ['#fff6cf', '#ffd257', '#14101f', '#14101f']];
 
 export class GL {
   constructor(canvas) {

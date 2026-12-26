@@ -1,5 +1,5 @@
 import {Build, finish, B, PIV, WHITE, hex, at, mix, sat, smooth, T, RX, RZ, S, mul, ap} from './hero3d.js';
-import {Night, BASE as REST, lerpP, keyed} from './night3d.js';
+import {Night, BASE as REST, lerpP, keyed, hold as holdN, held} from './night3d.js';
 // Oathless in three dimensions, on the same bones as the other two (one unit is a 244th of their height). White hair in a high tail, a wolf's
 // jaw for a mask, a charcoal coat with a red lining and teeth along its hem, one lacquered shoulder plate, and the sword, which is longer than
 // any real one so that it can be read from up there. Face, coat and crest are painted by tools/oathless-art.html; the rest is flat colour.
@@ -73,14 +73,26 @@ export const MOVES = {
 };
 const FALLEN = [[0, P({cx: -20, y: -8, R: [50, 10, -20], L: [-50, 10, -10], dx: -20, fl: .3})], [.4, P({cx: 34, hx: 8, y: -74, R: [30, -58, 34], L: [-14, -30, 40], b: 1.1, fL: [-22, -40, 0], fR: [24, 30, 0], dx: 26})], [1, P({cx: 40, hx: 10, y: -80, R: [24, -60, 44], L: [16, -44, 48], b: 1.2, fL: [-22, -46, 0], fR: [24, 30, 0], dx: 34})]];
 
+// the poses of one ability each (see SIG in hero3d.js). Theirs are kenjutsu: a long still wait, one stroke, and the end of the stroke held
+const far = {fL: [-24, 62, 0], fR: [30, -66, 6]}, low = {fL: [-48, 28, 0], fR: [48, -24, 0]}, still = (a, b, k = .2, e = .84, c = b) => { const l = holdN(a, b, k, e, c); l[3] = [1, IDLE]; return l; };
+export const SIG = {
+  flyingcut: still(P({cy: 80, cx: 14, y: -26, R: [70, -20, -50], L: [20, 0, 40], b: 1.4, fl: .1, ...low}), P({cy: -86, cx: -6, y: -10, R: [-70, 78, 24], L: [-70, 20, -30], b: 1.5, fl: .7, ...far, dy: 56, f: 8}), .14),
+  onestroke: [[0, SHEATH], [.2, {...SHEATH, y: -52, cx: 40}], [.28, mid], [.36, P({cy: 88, cx: 34, hx: 14, y: -46, R: [96, 6, -6], L: [-44, 20, 20], b: 1.5, fl: .6, ...far, dy: -60, f: 40})], [.9, P({cy: 88, cx: 34, hx: 14, y: -46, R: [96, 6, -6], L: [-44, 20, 20], b: 1.5, fl: .3, ...far, dy: -60, f: 40})], [1, IDLE]],
+  thousandcuts: still(P({cy: -70, R: [-50, 40, 40], b: 1.4, ...low, y: -20, fl: .4}), P({cy: 10, cx: 30, y: -58, R: [-20, 0, 34], L: [-34, -6, 16], b: -2.4, dx: 30, fL: [-26, 40, 0], fR: [26, -50, -10], fl: .15}), .3, .92),
+  giveitback: still(P({cx: -26, y: 4, u: 30, R: [20, 106, -20], L: [4, 100, -22], b: 1.6, fl: .4, fL: [-18, 20, 30], fR: [22, -30, 26]}), P({cx: 58, hx: 24, y: -62, R: [10, -70, 80], L: [-6, -62, 72], b: 1.3, fl: .7, dx: -20, ...far, f: 16}), .26, .88),
+  comecloser: still(P({cx: 20, y: -20, R: [30, -10, 20]}), P({cy: 50, cx: -10, y: -10, L: [-20, 40, 92], R: [70, -30, -50], b: 1.5, dy: -44, fl: .4, ...low}), .24, .88),
+  wolftrap: still(P({cx: -10, y: 4, u: 20, R: [20, 96, 10], L: [0, 92, 8], b: -1.2}), P({cx: 54, hx: 22, y: -62, R: [12, -34, 60], L: [-6, -28, 56], b: -.9, fl: .5, ...low, dx: 10}), .24, .88),
+  loosethepack: still(P({cx: 30, y: -40, R: [30, -10, 30], ...low}), P({cx: -30, y: -30, hx: -4, R: [84, 10, 20], L: [-80, 20, 0], b: 1.5, dx: -34, fl: .8, ...low}), .24, .86),
+  afterimage: still(P({cy: 40, cx: 40, y: -40, R: [40, 0, -50], b: 1.5, ...low}), P({cy: -40, cx: 20, y: -30, R: [-10, 20, 84], L: [-60, 10, -30], b: 1.5, fl: .5, ...far, f: 24}), .16, .8),
+};
 export class Oath extends Night {
-  constructor(scale = .66, tip = 0) { super(scale, tip, buildOath(), MOVES); this.carries = 'dash'; }
+  constructor(scale = .66, tip = 0) { super(scale, tip, buildOath(), MOVES, SIG); this.carries = 'dash'; }
   target(w) {
     const p = w.p, t = w.t; if (p.dead) { this.deadT ??= this.t; return [keyed(FALLEN, sat((this.t - this.deadT) / 1.1)), 30]; }
     const br = sin(this.t * 2), quick = w.rushing?.(); let rate = 14, pose = P({y: -4 + br * .8, cx: 4 + br * 1.2, R: [44, -30 + br, 12], dy: sin(this.t * .6) * 12});
     // running: low, the sword carried behind. While they Rush, lower still
     if (p.moving) { const f = p.walked / 21, s = sin(f), c = cos(f), q = quick ? 1 : 0; pose = P({y: -13 - q * 9 + 4 * abs(c), hx: 11 + q * 6, cx: 20 + q * 12, cy: 16 - s * 9, hz: s * 2, dx: 8 + q * 14, dy: -10, L: [-36, 0 + 8 * max(0, s), 8 + 34 * s], R: [50, 2, -34], b: 1.25, fl: q * .22, fL: [-15, 0, 0], fR: [15, 0, 0]}); pose.run = f; rate = 20; }
-    const a = p.anim, M = a && MOVES[a.name]; if (M && t < a.t + a.dur) { const q = keyed(M, (t - a.t) / a.dur); if (p.moving && a.name !== 'dash') { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -24); q.hx = q.hx * .5 + 5; } pose = q; rate = 60; }
+    const a = p.anim, M = a && (SIG[a.src] && a.name !== 'devour' ? SIG[a.src] : MOVES[a.name]); if (M && t < a.t + held(a)) { const q = keyed(M, (t - a.t) / held(a)); if (p.moving && a.name !== 'dash') { q.fL = pose.fL; q.fR = pose.fR; q.run = pose.run; q.y = max(q.y, -24); q.hx = q.hx * .5 + 5; } pose = q; rate = 60; }
     return [pose, rate];
   }
   more(loc, c) { loc[2] = mul(loc[2], S(1.14)); loc[BLADE] = mul(loc[B.foreR], mul(T(0, 111 - 159, 5), RX(c.b))); }

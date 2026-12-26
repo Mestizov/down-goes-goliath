@@ -14,8 +14,8 @@ const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2;
 
 export function installNight(W) {
   const P = W.prototype; installPool(W);
-  P.initNight = function () { this.initPool(); this.shades = []; this.lures = []; this.thrown = 0; this.boonAt = -9; this.hidT = 0; this.sharp = 0; this.sharpT = this.openT = this.standT = this.seenT = this.hotT = 0; this.nearN = this.markN = this.streak = this.lookT = 0; this.shadeAt = 1; this.stepT = 0; this.veilT = -9; this.veilId = 0; this.veiled = false; this.veilAt = {x: 0, y: 0}; this.ambushed = this.longer = 0; };
-  P.fxn = function (k, x, y, o) { if (this.view) this.fx.push({k, x, y, ...o}); };
+  P.initNight = function () { this.initPool(); this.shades = []; this.lures = []; this.thrown = 0; this.boonAt = -9; this.hidT = 0; this.sharp = 0; this.sharpT = this.openT = this.standT = this.seenT = this.hotT = 0; this.nearN = this.markN = this.streak = this.lookT = 0; this.shadeAt = 1; this.stepT = 0; this.veilT = -9; this.veilId = 0; this.veiled = false; this.veilAt = {x: 0, y: 0}; this.ambushed = this.longer = 0; this.dealDeck(this.H.deck); };
+  P.fxn = function (k, x, y, o) { if (this.view) this.fx.push({k, x, y, ...this.whose(), ...o}); };
   P.slashReach = function () { return this.mul.area * (this.res.slash >= 2 ? 1.25 : 1) * (this.aug.closework ? N.closeR : 1) * (1 + POWER.reach * (this.have.slash || 0)) * (this.veiled && this.aug.cutandrun ? 1.3 : 1) * (1 + this.carpet / 100); };
   // what the Boons that sell something for a power take away
   P.trades = function (m) { const A = this.aug; m.dmg *= N.raw; if (A.nothingelse) m.area *= N.thin; if (A.halfhere) m.speed *= N.heavy; if (A.obsession) m.tempo *= N.late; };

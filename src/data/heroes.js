@@ -18,6 +18,7 @@ import {DEAL, TALUS_DEAL, HARD_DEAL, NIGHT_DEAL, KNACKS, NIGHT_KNACKS, OATH_KNAC
 //   hard       what makes the street harder on Hard (HARD)      innate   all the keywords are there from the start
 //   attrs      the powers his abilities grow from (attrs.js)      firstLess   how much less often the ability he starts with comes up for a rank, on Normal, so it is not the heart of every build
 //   focus      his cards keep to a few keywords: one he has picked before comes up more often, one that spreads him over too many is not offered, and a Boon that fits only his first ability is not pushed
+//   deck       the share of the cards that can turn up in one run: another part of them each time (nightpool.js, dealDeck)
 //   levels     the levels that bring an Augment             words     how the screens talk about this character
 const own = who => {
   const abilities = ABILITIES.filter(a => (a.who || 'talus') === who), keys = Object.keys(KW).filter(k => (KW[k].who || 'talus') === who);
@@ -35,7 +36,7 @@ export const HEROES = {
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',
     forms: 'Not every ability can get there with the three keywords you have, so pick the ones that can.', links: 'Links between two keywords'}},
-  nightveil: {id: 'nightveil', name: 'Nightveil', ...own('nightveil'), first: 'razorknife', keywords: 3, attrs: NIGHT_ATTRS, firstLess: .5, focus: true, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), street: NIGHT_STREET, hard: HARD.nightveil, deal: NIGHT_DEAL, knacks: NIGHT_KNACKS, boon: 'Boon', boons: 'Boons',
+  nightveil: {id: 'nightveil', name: 'Nightveil', ...own('nightveil'), first: 'razorknife', keywords: 3, attrs: NIGHT_ATTRS, firstLess: .5, focus: true, deck: .6, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), street: NIGHT_STREET, hard: HARD.nightveil, deal: NIGHT_DEAL, knacks: NIGHT_KNACKS, boon: 'Boon', boons: 'Boons',
     body: [...attrStats(NIGHT_ATTRS), ...BODY.filter(b => b.id !== 'might').map(b => ({...b, name: {reach: 'Longer Reach', tempo: 'Quicker Hands', health: 'Hard to Kill', armor: 'Armor Shell', speed: 'Lighter Feet', magnet: 'Long Cloak', mend: 'Second Wind'}[b.id]}))], words: {
     line: 'Nothing here is a fair fight. You walk; the Knives, the Shadows, the Marks and the dark do the rest. Pick five abilities to go with the Razor Knife, let their keywords set each other off, then Unleash them.',
     can: 'What Nightveil can do', loose: 'Into the dark', won: 'Goliath never saw it coming', wonHard: 'Goliath never saw it coming, the hard way', lost: 'Found in the light',

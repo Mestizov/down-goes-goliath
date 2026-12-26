@@ -3,6 +3,8 @@ import {KW} from '../data/keywords.js';
 import {LENS} from './stage.js';
 import {nightEvent} from './fxnight.js';
 import {oathEvent} from './fxoath.js';
+import {stage, grow, kwOf} from './anime.js';
+import {BY_ID} from '../data/abilities.js';
 // Turns what the simulation says happened into drawings, for the flat view and the 3D one alike: everything has a real height (z).
 // House rules, from the references: the brightest moment sits in the first quarter of an effect; it dies by breaking up, not by
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
@@ -14,7 +16,7 @@ const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
 const bright = c => { const m = 1 / Math.max(c[0], c[1], c[2], .01); return m > 1 ? c.map(v => v * m) : c; };
 export class FX {
   constructor(r) { this.r = r; this.set = {shake: 1, flash: 1, nums: true}; this.clear(); }
-  clear() { this.ground = []; this.air = []; this.top = []; this.parts = []; this.nums = []; this.props = []; this.wait = []; this.trauma = 0; this.kx = this.ky = 0; this.zoom = 0; this.freeze = 0; this.rest = 0; this.red = 0; this.lum = 0; this.t = 0; this.gilt = 0; this.dark = 0; this.images = []; this.sound = []; }
+  clear() { this.ground = []; this.air = []; this.top = []; this.parts = []; this.nums = []; this.props = []; this.wait = []; this.trauma = 0; this.kx = this.ky = 0; this.zoom = 0; this.freeze = 0; this.rest = 0; this.red = 0; this.lum = 0; this.t = 0; this.gilt = 0; this.dark = 0; this.images = []; this.sound = []; this.giants = []; this.stepT = {}; this.stageT = {}; this.clashT = 0; this.recent = []; }
   // ── building blocks
   s(layer, kind, x, y, z, hw, hh, o) { const L = this[layer]; if (L.length > (layer === 'ground' ? 150 : 130)) { if (o.minor) return null; L.splice(0, 8); } let a = o.alpha ?? 1, t0 = o.t0 || 0; const area = hw * hh * 3 / (1000 * 563); if (layer !== 'ground' && !o.key) { if (this.lum > .32) { a *= .62; t0 = Math.max(t0, .2); } if (this.lum > .7 && o.minor) return null; this.lum += area * a; } const e = {kind, x, y, z, hw, hh, rot: o.rot || 0, t: t0 * o.life, life: o.life, seed: o.seed ?? R() * 40, p0: o.p0 || 0, p1: o.p1 || 0, p2: o.p2 || 0, pal: o.pal ?? 0, alpha: a, follow: o.follow || null, grow: o.grow || 0, rev: !!o.rev}; L.push(e); return e; }
   after(d, fn) { this.wait.push({t: this.t + d, fn}); }
@@ -31,7 +33,7 @@ export class FX {
     const pal = o.pal ?? PAL.force, big = Math.min(1.6, r / 130), heavy = !o.small;
     this.s('ground', K.cracks, x, y, 0, r * .92, r * .92, {life: heavy ? 4.5 : 1.4, pal, p0: 7 + Math.floor(R() * 4), minor: !heavy});
     this.s('ground', K.slam, x, y, 0, r * 1.06, r * 1.06, {life: heavy ? .46 : .3, pal, key: heavy});
-    this.rocks(x, y, Math.round((heavy ? 9 : 3) * big * (o.burst ? 1.7 : 1)), r * .7, heavy ? 1 : .7, heavy ? 1.1 : .8); this.dust(x, y, heavy ? 7 : 3, r * .85, PAL.dust, heavy ? 26 * big : 16);
+    this.rocks(x, y, Math.round((heavy ? 9 : 3) * big * (o.burst ? 1.7 : 1)), r * .7, heavy ? 1 : .7, heavy ? 1.1 : .8); this.dust(x, y, heavy ? 5 : 2, r * .95, PAL.dust, heavy ? 17 * big : 13);
     if (heavy) { this.shake(.2 + .16 * big + (o.burst ? .22 : 0), 0, 5 + 5 * big); this.zoom += .012 * big * (o.burst ? 2 : 1); }
     if (o.burst) { this.after(.07, () => this.s('ground', K.slam, x, y, 0, r * 1.32, r * 1.32, {life: .5, pal: PAL.force, key: true})); this.sparks(x, y, 14, 16, 620, [1, .72, .3]); this.s('ground', K.light, x, y, 0, r * 1.7, r * 1.7, {life: .3, pal: PAL.force, alpha: .7}); this.hold(.085); }
     else if (heavy && r > 95) this.hold(.04);
@@ -41,9 +43,10 @@ export class FX {
   bigFist(e, lv, o) { const c = Math.cos(e.ang), s = Math.sin(e.ang), k = c < 0 ? -1 : 1; this.p('fist' + lv, e.x + c * 34, e.y + s * 34, {z: CH, vx: c * e.r * 5.2, vy: s * e.r * 5.2, drag: 5, rot: e.ang, size: o.size, life: .2, end: 1.15, k}); for (let i = 1; i <= o.ghosts; i++) this.after(i * .024, () => this.p('ghost', e.x + c * 26, e.y + s * 26, {z: CH, vx: c * e.r * 4.6, vy: s * e.r * 4.6, drag: 5, rot: e.ang, size: o.size * .92, life: .2, a: 0, c: [.62, .62, .62], k})); }
 
   // whatever an Unleashed ability does has a gold edge to it
-  gild(e) { if (this.t < (this.gilt || 0)) return; this.gilt = this.t + .09; const r = Math.min(e.r, 460); this.s('ground', K.seismic, e.x, e.y, 0, r * 1.14, r * 1.14, {life: .4, pal: PAL.tremor, p0: 1, minor: true}); this.s('ground', K.light, e.x, e.y, 0, r * 1.25, r * 1.25, {life: .3, pal: PAL.tremor, alpha: .45, minor: true}); this.sparks(e.x, e.y, 14, 7, 560, [1, .86, .4]); }
+  gild(e) { if (this.t < (this.gilt || 0)) return; this.gilt = this.t + .09; const r = Math.min(e.r, 460); this.s('ground', K.light, e.x, e.y, 0, r * 1.25, r * 1.25, {life: .3, pal: PAL.tremor, alpha: .3, minor: true}); this.sparks(e.x, e.y, 14, 7, 560, [1, .86, .4]); }
   // ── one event from the simulation
-  event(e, w) {
+  event(e, w) { if (e.src && !kwOf.has(e.src)) kwOf.set(e.src, BY_ID[e.src]?.home); if (!stage(this, e, w)) this.draw(e, w); grow(this, e, w); }
+  draw(e, w) {
     const p = w.p, pal = kwPal[e.kw] ?? PAL.force, S = this.sound, lv = w.force >= 100 ? 2 : w.force >= 45 ? 1 : 0;
     if (e.ult && e.r && !e.small) this.gild(e); if (w.night ? nightEvent(this, e, w) : w.oath && oathEvent(this, e, w)) return;
     switch (e.k) {
@@ -65,7 +68,7 @@ export class FX {
       case 'fastball': this.s('ground', K.tellRound, e.x, e.y, 0, e.r, e.r, {life: e.t, pal: PAL.pile, alpha: .5, p1: 1}); this.props.push({spr: 'slab', art: e.art, asize: e.size, x: e.x, y: e.y, x0: e.x0, y0: e.y0, arc: 150, t: 0, life: e.t, size: 62, stay: 0, side: 0}); S.push(['whoosh', 1]); return;
       case 'line': { const c = Math.cos(e.ang), s = Math.sin(e.ang), big = e.fault; this.s('ground', K.fault, e.x + c * e.r / 2, e.y + s * e.r / 2, 0, e.r / 2 * 1.04, e.w * .78, {life: big ? 1.15 : .7, rot: e.ang, pal: e.burst ? PAL.force : PAL.crack, key: true}); const n = Math.round(e.r / 55); for (let i = 1; i <= n; i++) this.after(i / n * .16, () => { const d = i / n * e.r; this.rocks(e.x + c * d, e.y + s * d, big ? 2 : 1, e.w * .4, .8, .9); if (i % 2) this.dust(e.x + c * d, e.y + s * d, 2, e.w * .4, PAL.dust, 20); }); if (big) { this.shake(e.burst ? .5 : .3, c * 7, s * 7); this.hold(e.burst ? .08 : .035); S.push(['slam', 1.1]); } else S.push(['thud', .8]); return; }
       case 'upheave': this.s('ground', K.cracks, e.x, e.y, 0, e.r * 1.05, e.r * 1.05, {life: 2.4, pal: PAL.launch, p0: 7, minor: true}); this.s('ground', K.slam, e.x, e.y, 0, e.r, e.r, {life: .3, pal: PAL.launch}); this.props.push({kind: 'pillar', x: e.x, y: e.y, t: 0, life: .5, size: e.r * 1.5}); this.rocks(e.x, e.y, 4, e.r * .6, 1, .9); this.dust(e.x, e.y, 3, e.r * .7, PAL.dust, 18); this.shake(.09, 0, 3); S.push(['slam', .7]); return;
-      case 'leap': this.dust(e.x, e.y, 6, 30, PAL.dust, 24); this.s('ground', K.cracks, e.x, e.y, 0, 56, 56, {life: 1.6, pal: PAL.launch, p0: 6}); this.rocks(e.x, e.y, 4, 26); this.shake(.12); S.push(['whoosh', 1]); return;
+      case 'leap': this.dust(e.x, e.y, 5, 44, PAL.dust, 15); this.s('ground', K.cracks, e.x, e.y, 0, 56, 56, {life: 1.6, pal: PAL.launch, p0: 6}); this.rocks(e.x, e.y, 4, 26); this.shake(.12); S.push(['whoosh', 1]); return;
       // energy and air
       case 'ignite': this.s('air', K.blast, e.x, e.y, 12, e.r * 1.05, e.r * 1.05, {life: .5, pal: PAL.charge, key: true}); this.s('ground', K.light, e.x, e.y, 0, e.r * 1.4, e.r * 1.4, {life: .35, pal: PAL.charge, alpha: .55}); this.charge(e.x, e.y, Math.min(16, 4 + e.r / 14), e.r); this.shake(.12 + e.r / 900); if (e.burst) this.hold(.08); S.push(['boom', 1]); return;
       case 'live': this.s('ground', K.slam, e.x, e.y, 0, e.r, e.r, {life: .34, pal: PAL.charge}); this.s('ground', K.light, e.x, e.y, 0, e.r * 1.6, e.r * 1.6, {life: .3, pal: PAL.charge, alpha: .7}); this.charge(e.x, e.y, 5, e.r); this.rocks(e.x, e.y, 2, e.r * .5, .7, .8); this.shake(.05); S.push(['fire', .7]); return;
@@ -119,6 +122,7 @@ export class FX {
     for (const L of [this.ground, this.air, this.top]) { let n = 0; for (const s of L) { s.t += q; if (s.t >= s.life) continue; if (s.follow) { s.x = s.follow.x; s.y = s.follow.y; } L[n++] = s; } L.length = n; }
     let n = 0; for (const s of this.parts) { s.t += q; if (s.t >= s.life) continue; if (s.drag) { const d = Math.exp(-s.drag * q); s.vx *= d; s.vy *= d; } s.x += s.vx * q; s.y += s.vy * q; s.rot += s.vr * q; if (s.g) { s.vz -= s.g * q; s.z += s.vz * q; if (s.z < 0) { s.z = 0; if (s.rest && Math.abs(s.vz) > 60) { s.vz *= -s.rest * .7; s.vx *= .5; s.vy *= .5; s.vr *= .4; } else { s.vz = 0; s.vx = s.vy = s.vr = 0; s.g = s.rest ? 0 : s.g; } } } else s.z += s.vz * q; this.parts[n++] = s; } this.parts.length = n;
     n = 0; for (const s of this.nums) { s.t += q; if (s.t >= .62) continue; s.x += s.vx * q; s.z += (s.t < .1 ? 150 : 26) * q; this.nums[n++] = s; } this.nums.length = n;
+    n = 0; for (const s of this.giants) { s.t += q; if (s.t < s.life) this.giants[n++] = s; } this.giants.length = n;
     n = 0; for (const s of this.props) { s.t += q; if (s.t >= s.life + (s.stay || 0)) continue; this.props[n++] = s; } this.props.length = n;
   }
   camera() { const s = this.trauma * this.trauma * 15 * LENS.small * this.set.shake, t = this.t * 47; return [(Math.sin(t * 1.3) + Math.sin(t * 2.1 + 1)) * .5 * s - this.kx * .9 * this.set.shake, (Math.sin(t * 1.7 + 2) + Math.sin(t * 2.6)) * .5 * s - this.ky * .9 * this.set.shake]; }

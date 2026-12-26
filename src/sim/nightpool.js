@@ -1,4 +1,5 @@
 import {N} from '../data/nightveil.js';
+import {ULT} from '../data/unleashed.js';
 // Nightveil's second dozen abilities, and what the Boons that belong to one ability do (26 December 2026). night.js folds both in: NK2 has the same shape as NK there.
 // Two more moments than kit.js knows: hid(w, ab, s) when a fresh Veil starts, and `st.now`, set by a Boon that uses an ability at once, whoever is near.
 const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2, src = id => ({src: id});
@@ -101,6 +102,14 @@ function snag(w, ab, s, f, key, ang) { if (f.dead || !w.touch(f, key, ab.ult ? .
 export function installPool(W) {
   const P = W.prototype;
   P.initPool = function () { this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
+  // The deck of this run (heroes.js, `deck`: the share of his cards that is in it). With so many cards, two that belong together would hardly ever meet. The rest stays away until the next run.
+  // Every keyword keeps two abilities that can start it, and a link that Unleashes an ability of this deck is always in, and so are the cards made for one ability
+  P.dealDeck = function (part) {
+    if (!part) return; const some = l => { l = l.slice(); const out = []; for (let n = Math.ceil(l.length * part); n > 0 && l.length; n--) out.push(l.splice(this.rnd.int(l.length), 1)[0]); return out; }, H = this.H, stay = new Set([H.first]);
+    for (const k of H.keys) { const l = H.abilities.filter(a => a.home === k && a.id !== H.first), firsts = l.filter(a => a.first), two = []; while (two.length < 2 && firsts.length) two.push(firsts.splice(this.rnd.int(firsts.length), 1)[0]); for (const a of [...two, ...some(l).slice(0, Math.max(0, Math.ceil(l.length * part) - two.length))]) stay.add(a.id); }
+    const links = new Set([...stay].map(id => ULT[id]?.link)); for (const kind of new Set(H.augments.map(a => a.kind))) for (const a of some(H.augments.filter(a => a.kind === kind))) stay.add(a.id); for (const a of H.augments) if (a.own || links.has(a.id)) stay.add(a.id);
+    for (const c of [...H.abilities, ...H.augments]) if (!stay.has(c.id)) this.banned.add(c.id);
+  };
   // ── using an ability. For Nightveil this stands in for the loop in kit.js
   P.nightKit = function (ab, k, s, dt, fast) {
     const A = this.aug, blade = ab.def.type === 'blade' && ab.id !== this.H.first, real = this.p; let q = null;
