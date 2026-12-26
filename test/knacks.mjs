@@ -27,5 +27,5 @@ for (const [id, tag] of [['brass', 'melee'], ['goodarm', 'proj'], ['shoulders', 
   near(by('streetlight', {src: 'razorknife'}, w => w.closeN = 0), v('streetlight'), 'Out of the Streetlight'); near(by('streetlight', {src: 'razorknife'}), 1, 'Out of the Streetlight in a crowd');
   { const w = mk(), was = w.keenMul(); w.takeKnack('whetstone', 0); near(w.keenMul() / was, v('whetstone'), 'Whetstone'); }
   { const w = mk(), a = w.abilities.find(a => a.id === 'blackout'), was = a.s.boost; w.boost(a, .2); near(a.s.boost / was, 1.2, 'an Uncommon Blackout'); }
-  for (const k of NIGHT_KNACKS) if (k.tag || k.key && !['knife', 'slash', 'shadow', 'mark', 'detonate'].includes(k.key)) no(k.id + " leans on Talus's tags or keywords"); }
+  for (const k of NIGHT_KNACKS) if (k.tag || k.key && !['knife', 'slash', 'shadow', 'mark', 'detonate', 'veil'].includes(k.key)) no(k.id + " leans on Talus's tags or keywords"); }
 console.log(bad ? bad + ' failures' : `knacks ok: ${KNACKS.length} for Talus and ${NIGHT_KNACKS.length} for Nightveil do what they say`); if (bad) process.exitCode = 1;

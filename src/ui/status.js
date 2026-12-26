@@ -14,7 +14,10 @@ function stances(w) {
   return w.H.attrs.filter(a => w.have[a.id] >= 8).sort((a, b) => w.have[b.id] - w.have[a.id]).slice(0, 3).map(a => { const v = w.ways[a.id]; return {id: a.id, name: a.name, d: SIGN[a.key], col: KW[a.key].col, fill: v, num: Math.round(w.pts(a.id)), wait: v < .5, tip: `${Math.round(w.pts(a.id))} of your ${Math.round(w.have[a.id])} ${a.name} counts right now. ${a.text}`}; });
 }
 export function statuses(w) {
-  const out = [], p = w.p, A = w.aug, N = w.knack, add = o => out.push({fill: 1, num: '', ...o}); if (w.ways) return stances(w); if (!w.oath) return out;
+  const out = [], p = w.p, A = w.aug, N = w.knack, add = o => out.push({fill: 1, num: '', ...o});
+  if (w.ways) return stances(w);
+  if (w.night && w.veiled) { const left = w.veilT - w.t; add({id: 'veil', name: 'Veiled', d: SIGN.veil, col: BLUE, num: sec(left), fill: Math.min(1, left / 2.5), tip: 'Foes lost sight of you. Your first hit on each foe is an Ambush that deals double damage. The number is the seconds left.'}); }
+  if (!w.oath) return out;
   const max = w.jawsMax(), wait = A.starving ? D.hungryFast : D.hungry, full = p.guards >= max, soon = Math.max(0, w.hunger);
   add({id: 'devour', name: 'Devour', d: SIGN.devour, col: RED, fill: full ? 1 : p.guards ? 1 : 1 - soon / wait, num: p.guards ? max > 1 ? 'x' + p.guards : '' : Math.ceil(soon), wait: !p.guards,
     tip: p.guards ? `The sword will eat the next ${p.guards > 1 ? p.guards + ' hits' : 'hit'} on you.` : `The sword can Devour again in ${Math.ceil(soon)} seconds. Every foe you kill while you Rush makes it sooner.`});

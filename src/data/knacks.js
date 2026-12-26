@@ -16,6 +16,8 @@ export const TALUS_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3, far: 1.9}};
 //   each   rank cards come this often for every ability that can still go up, and at most as often as kinds.rank: a small build sees few of them
 //   first  and the ability he starts with, which every plan can count on, counts this much of one          start   a rarer new ability comes at a higher rank, so it can be worth changing course for
 export const HARD_DEAL = {...TALUS_DEAL, each: 1.5, first: .1, start: [1, 2, 3, 4]};
+// Nightveil's: more stats, because that is where the powers come from (attrs.js), and fewer knacks
+export const NIGHT_DEAL = {...DEAL, wants: [.4, 1.6], kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
 //   the last part of Talus's list works on his six stats (ways.js)
 //   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
@@ -80,6 +82,7 @@ const OWN = [
   N('badcompany', 'Bad Company', 'Your Shadows deal {v}% more damage.', [12, 18, 28, 45], {key: 'shadow'}),
   N('coldcase', 'Cold Case', 'Marks deal {v}% more damage when they run out or the foe dies.', [20, 30, 45, 75], {key: 'mark'}),
   N('loudgoodbye', 'Loud Goodbye', 'Your Detonations deal {v}% more damage.', [12, 18, 28, 45], {key: 'detonate'}),
+  N('surprise', 'Surprise', 'Your Ambushes deal {v}% more damage.', [15, 23, 35, 55], {key: 'veil'}),
   N('streetlight', 'Out of the Streetlight', 'You deal {v}% more damage while no foe is near you.', [12, 18, 28, 45]),
 ];
 export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abilities deal {v}% more damage for each ability you have of your most common keyword. Only the first keyword on an ability card counts.'}),
