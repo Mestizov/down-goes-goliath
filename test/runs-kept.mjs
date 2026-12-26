@@ -1,0 +1,16 @@
+import {World} from '../src/sim/world.js'; import {startLog} from '../src/sim/log.js'; import {play} from './bot.mjs';
+// The runs a player can go over: what is kept comes back, on the screens too, with no hole in it. Old and broken ones do no harm, and a full device drops the oldest.
+let bad = 0; const check = (ok, what) => { if (!ok) { bad++; console.log('  FAIL', what); } }, mem = {}; let room = Infinity;
+globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { if (v.length > room) throw new Error('full'); mem[k] = v; }, removeItem: k => { delete mem[k]; }};
+const played = (hero, seed) => { const w = new World({seed, hero}); startLog(w); play({w, plan: {aim: true}, until: 400}); return w; };
+const docs = new Map(), db = {doc: p => ({set: async d => { docs.set(p.split('/')[1], structuredClone(d)); }}), collection: () => ({orderBy: () => ({limit: () => ({get: async () => ({docs: [...docs].map(([id, d]) => ({id, data: () => d}))})})})})};
+const old = {when: '2026-12-25T10:00', felt: null, hero: 'talus', seed: 4, end: 'won', t: 900, level: 30, kills: 9, abilities: ['piledriver5a*400', 'nosuch3'], picks: [{t: 3, did: 'new:nosuch', cards: ['new:nosuch', 'rest:rest']}]};
+mem['talus.logs'] = JSON.stringify({runs: [old, null, {hero: 'nobody', when: 'x'}, {...old, end: undefined, picks: 5, abilities: null, seconds: [1, null]  , seed: 5}]});
+docs.set('far', {...old, id: 'far', when: '2026-12-24T09:00:00', end: 'lost to <b>x</b>'}); globalThis.claude = {use: async n => n === 'db' ? db : null};
+const R = await import('../src/ui/runs.js'); await R.open(); check(R.runs().length === 3, 'read back ' + R.runs().length + ' of 3'); check(docs.size === 3, 'the ones only on this device were not sent: ' + docs.size);
+for (const hero of ['talus', 'nightveil', 'oathless']) { const w = played(hero, 7), before = JSON.stringify(w.runlog.report(true)); check(JSON.stringify(w.runlog.report(true)) === before, 'looking at a run that goes on changed its log'); const r = R.keep({felt: null, ...w.runlog.report()}); check(R.runs().includes(r) && docs.has(r.id), hero + ' was not kept'); check(JSON.stringify(r).length < 250000, hero + ' is too big to keep: ' + JSON.stringify(r).length); r.felt = 'lucky'; R.changed(r); await 0; check(docs.get(r.id).felt === 'lucky' && JSON.parse(mem['talus.logs']).runs.some(x => x.id === r.id && x.felt === 'lucky'), 'the answer was not kept'); }
+const pages = [R.runsHtml(), ...R.runs().map((_, i) => R.runHtml(i))]; for (const h of pages) { const m = /undefined|NaN|\[object|<b>x<\/b>/.exec(h); check(!m, 'a hole in the page: ' + (m && h.slice(Math.max(0, m.index - 80), m.index + 40))); }
+for (const h of pages.slice(1)) check(!h.includes('data-hp') || /class="line" d="M0 0L[\d. L]+"/.test(h), 'the health line is broken');
+for (let i = 0; i < 60; i++) R.keep({...old, id: undefined, seed: 100 + i}); check(R.runs().length === R.MOST, 'keeps ' + R.runs().length); room = 4000; R.keep({...old, id: undefined, seed: 999}); check(JSON.parse(mem['talus.logs']).runs.at(-1).seed === 999, 'a full device lost the newest');
+R.hold({...old, seed: 77}); check(JSON.parse(mem['talus.open']).end === 'left', 'the run that goes on was not held');
+console.log(bad ? bad + ' failures' : 'runs kept: old, broken, far and new ones come back and can be gone over'); if (bad) process.exitCode = 1;
