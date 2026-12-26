@@ -179,6 +179,6 @@ export const SK = {
   burningsteps: {cast(w, ab, s) {
     const p = w.p, st = ab.st; if (st.x !== undefined && hyp(p.x - st.x, p.y - st.y) < 34 && w.t - (st.t || 0) < 3) return false; st.x = p.x; st.y = p.y; st.t = w.t; const a = p.face + Math.PI, flare = w.forkIs(ab, 'lastflare'), slow = w.forkIs(ab, 'coldflame') ? .35 : 0, hot = () => ab.ult || w.rushing() ? 2 : 1;
     for (let i = 0; i < s.n; i++) { const o = (i - (s.n - 1) / 2) * s.r * 1.3; w.zone({x: p.x + Math.cos(a) * 22 - Math.sin(a) * o, y: p.y + Math.sin(a) * 22 + Math.cos(a) * o, r: s.r, life: s.life, every: .5, k: .1, kind: 'fire', cold: !!slow, ult: ab.ult, tick: z => { z.hot = hot() > 1; w.strike(w.near(z.x, z.y, z.r).filter(f => !(f.air > 0) && w.touch(f, 'fire', .3)), s.dmg * hot(), {src: ab.id, slow}); },
-      end: z => { if (flare) { w.fxd('flare', z.x, z.y, {r: z.r * 1.3}); w.strike(w.near(z.x, z.y, z.r * 1.3).slice(), s.dmg * 5 * hot(), {src: ab.id}); } }}); }
+      end: z => { if (flare) { w.fxd('flare', z.x, z.y, {r: z.r * 1.3}); w.strike(w.near(z.x, z.y, z.r * 1.3).slice(), s.dmg * 3 * hot(), {src: ab.id}); } }}); }
   }},
 };

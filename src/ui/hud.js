@@ -1,6 +1,7 @@
 import {icon, sign, time, big, mark, esc, KW, RESONANCE, speak} from './words.js';
 import {state, meter} from './cards.js';
 import {AUG, MASTER} from '../data/augments.js';
+import {statuses} from './status.js';
 import {R} from '../data/keywords.js';
 import {SLOTS} from '../data/abilities.js';
 import {WAVES} from '../data/waves.js';
@@ -8,10 +9,10 @@ import {WAVES} from '../data/waves.js';
 export class Hud {
   constructor(el, onPause) {
     this.el = el; el.innerHTML = `<div class="xp"><i></i></div><div class="kit"></div><div class="left on-dark"><div class="kws"></div><div class="augs"></div></div><div class="clock"><span></span><small></small><em class="lead"><s></s><s></s><s></s><s></s><b></b></em></div><div class="lv"></div><div class="fps" hidden></div><button class="stop" aria-label="Pause">❚❚</button>
-    <div class="giant" hidden><span>Goliath</span><div><i></i></div></div><div class="body"><div class="guards"></div><div class="hp"><u></u><i></i><b></b></div><div class="arms" role="img"><span><i></i></span><span><i></i></span><span><i></i></span></div></div><div class="toasts"></div>`;
-    const q = s => el.querySelector(s); this.q = {xp: q('.xp i'), kit: q('.kit'), augs: q('.augs'), kws: q('.kws'), lead: q('.clock .lead'), leadT: q('.clock .lead b'), clock: q('.clock span'), wave: q('.clock small'), lv: q('.lv'), hp: q('.hp'), hpi: q('.hp i'), hpu: q('.hp u'), hpt: q('.hp b'), arms: q('.arms'), a: [...el.querySelectorAll('.arms i')], guards: q('.guards'), giant: q('.giant'), gi: q('.giant i'), toasts: q('.toasts'), fps: q('.fps')}; q('.stop').onclick = onPause; this.was = {};
+    <div class="giant" hidden><span>Goliath</span><div><i></i></div></div><div class="body"><div class="status"></div><div class="guards"></div><div class="hp"><u></u><i></i><b></b></div><div class="arms" role="img"><span><i></i></span><span><i></i></span><span><i></i></span></div></div><div class="toasts"></div>`;
+    const q = s => el.querySelector(s); this.q = {xp: q('.xp i'), kit: q('.kit'), augs: q('.augs'), kws: q('.kws'), lead: q('.clock .lead'), leadT: q('.clock .lead b'), clock: q('.clock span'), wave: q('.clock small'), lv: q('.lv'), hp: q('.hp'), hpi: q('.hp i'), hpu: q('.hp u'), hpt: q('.hp b'), arms: q('.arms'), a: [...el.querySelectorAll('.arms i')], guards: q('.guards'), status: q('.status'), giant: q('.giant'), gi: q('.giant i'), toasts: q('.toasts'), fps: q('.fps')}; q('.stop').onclick = onPause; this.was = {};
   }
-  reset() { this.was = {}; this.q.toasts.innerHTML = ''; this.wait = []; this.last = null; this.busy = 0; this.know = null; this.mood = {v: -1, next: -1, t: 0}; }
+  reset() { this.was = {}; this.q.status.replaceChildren(); this.chips = {}; this.q.toasts.innerHTML = ''; this.wait = []; this.last = null; this.busy = 0; this.know = null; this.mood = {v: -1, next: -1, t: 0}; }
   on(key, val, fn) { if (this.was[key] !== val) { this.was[key] = val; fn(val); } }
   toast(big, small = '', cls = '') { const d = document.createElement('div'); d.className = 'toast ' + cls; d.innerHTML = big + (small ? `<small>${small}</small>` : ''); this.q.toasts.replaceChildren(d); this.busy = performance.now() + (cls ? 2700 : 2000); setTimeout(() => d.remove(), cls ? 3000 : 2500); }
   // News about the build waits its turn, so a warning is never covered. onNews plays its sound. `of` is the ability it is about: gold, and dropped if it is no longer true
@@ -29,6 +30,15 @@ export class Hud {
     for (const a of w.abilities) { if (now.st[a.id] === was.st[a.id]) continue; if (now.st[a.id] === 'is-ready') this.news(`${esc(a.def.name)} is ready`, w.ready().length > 1 ? "A boss's chest Unleashes one of those that are ready." : "The next boss's chest will Unleash it.", 'ready', a); }
     for (const id in now.fired) if (now.fired[id] !== was.fired[id]) { const e = this.links?.[id]; if (e) { e.classList.remove('lit'); void e.offsetWidth; e.classList.add('lit'); } }
   }
+  // the icons above the health bar. One that has just come on pops, and one that ran out is gone at once
+  showStatus(w) {
+    const l = statuses(w), on = new Set(l.map(s => s.id)); for (const id in this.chips) if (!on.has(id)) { this.chips[id].el.remove(); delete this.chips[id]; }
+    l.forEach((s, i) => {
+      let c = this.chips[s.id]; if (!c) { const el = document.createElement('span'); el.dataset.st = s.id; el.style.setProperty('--c', s.col); el.innerHTML = `<em><u></u><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s.d}"/></svg><b></b></em><small></small>`; c = this.chips[s.id] = {el, u: el.querySelector('u'), b: el.querySelector('b'), n: el.querySelector('small'), was: {}}; }
+      const k = c.was, set = (key, v, fn) => { if (k[key] !== v) { k[key] = v; fn(v); } }; if (this.q.status.children[i] !== c.el) this.q.status.insertBefore(c.el, this.q.status.children[i] || null);
+      set('cls', (s.wait ? 'wait ' : 'on ') + (s.bad ? 'bad' : ''), v => c.el.className = v); set('num', String(s.num), v => c.b.textContent = v); set('name', s.name, v => c.n.textContent = v); set('fill', Math.round(Math.max(0, Math.min(1, s.fill)) * 24) / 24, v => c.u.style.transform = `scaleY(${v})`); c.el.dataset.tip = s.tip;
+    });
+  }
   // How it is going, in a word: how long he would need to put down everyone on the street (world.js, stepLead). It has to hold for two seconds before the word changes
   mooded(w) { const s = w.lead.sec, v = w.t < 40 || w.finale ? -1 : s < 8 ? 3 : s < 18 ? 2 : s < 45 ? 1 : 0, m = this.mood; if (v !== m.next) { m.next = v; m.t = w.t; } if (v !== m.v && (v < 0 || m.v < 0 || w.t - m.t > 2)) m.v = v; return m.v; }
   update(w) {
@@ -36,7 +46,7 @@ export class Hud {
     this.on('xp', pct(Math.min(1, w.xp / w.xpNeed)), v => q.xp.style.transform = `scaleX(${v})`); this.on('t', time(w.t), v => q.clock.textContent = v); this.on('wave', w.finale ? 'Goliath' : `Wave ${Math.max(1, w.wave + 1)} of ${WAVES}`, v => q.wave.textContent = v); this.on('lv', w.level + '|' + w.kills, () => q.lv.innerHTML = `Level ${w.level} <small>${w.kills.toLocaleString('en')} down</small>`);
     this.on('hp', pct(Math.max(0, p.hp / p.maxHp)), v => { q.hpi.style.transform = q.hpu.style.transform = `scaleX(${v})`; q.hp.classList.toggle('low', v < .3); }); this.on('hpt', Math.ceil(p.hp) + ' / ' + p.maxHp, v => q.hpt.textContent = v);
     const fr = w.force >= 100 ? 1 : w.force / 100; q.a.forEach((e, i) => this.on('a' + i, pct(Math.min(1, Math.max(0, fr * 3 - i))), v => e.style.transform = `rotate(-45deg) scaleY(${v})`)); this.on('full', w.force >= 100, v => q.arms.classList.toggle('full', v)); this.on('fl', Math.floor(w.force / 25), () => q.arms.setAttribute('aria-label', `Force ${Math.round(w.force)} of 100`));
-    this.on('arms', w.keys.has('force'), v => q.arms.hidden = !v); this.on('g', p.guards, n => q.guards.innerHTML = '<i></i>'.repeat(n));
+    this.on('arms', w.keys.has('force'), v => q.arms.hidden = !v); this.showStatus(w); this.on('g', w.oath ? 0 : p.guards, n => q.guards.innerHTML = '<i></i>'.repeat(n));
     if ((this.n = (this.n || 0) + 1) % 5 === 0 || !this.know) this.watch(w); this.tell(w);
     this.on('lead', this.mooded(w), v => { q.lead.hidden = v < 0; q.lead.dataset.v = v; q.leadT.textContent = ['Swamped', 'Holding', 'On top', 'Rampage'][v] || ''; });
     this.on('kws', [...w.keys].map(k => k + (w.kinds ? w.res[k] : (w.belong[k] || 0) + '' + !!w.aug[MASTER[k].id])).join(), () => q.kws.innerHTML = [...w.keys].map(k => !w.kinds ? `<span data-kw="${k}">${sign(k)}${w.mastered() && !w.aug[MASTER[k].id] ? '' : Array.from({length: R.master}, (_, i) => `<i class="${i < (w.belong[k] || 0) ? 'on' : ''} ${i + 1 === R.master ? 'gate' : ''}"></i>`).join('')}</span>` /* four Augments of a keyword bring its Master */ : `<span data-kw="${k}">${sign(k)}${Array.from({length: Math.max(...Object.keys(RESONANCE[k]))}, (_, i) => `<i class="${i < w.res[k] ? 'on' : ''} ${RESONANCE[k][i + 1] ? 'gate' : ''}"></i>`).join('')}</span>`).join(''));
