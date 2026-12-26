@@ -125,8 +125,8 @@ export const ABILITIES = [
   // ───────────── FORCE
   A('talktrash', 'Talk Trash', 'force', 'cleave shock', 'makes them come to you', {spite: 1}, {
     text: '*Every foe near you comes straight at you for {life} seconds, 30% faster.* They take {dmg} damage at once and {more}% more damage from you, and each gives you 1 Force, up to 10.',
-    base: {cd: 8, dmg: 14, r: 260, life: 4, more: 15},
-    r2: ['25% wider', {r: 1.25}], r4: ['They take 25% more damage instead of 15%. Twice the damage at once', {more: '+10', dmg: 2}], r5: ['Ready 2 seconds sooner', {cd: '-2'}],
+    base: {cd: 8, dmg: 14, r: 260, life: 4, more: 12},
+    r2: ['25% wider', {r: 1.25}], r4: ['They take 20% more damage instead of 12%. Twice the damage at once', {more: '+8', dmg: 2}], r5: ['Ready 2 seconds sooner', {cd: '-2'}],
     a: {id: 'sayittomyface', name: 'Say It to My Face', text: '*The highest-HP foe near you takes double that bonus.*', scale: {spite: .7, fists: .5}},
     b: {id: 'isthatall', name: 'Is That All You Got', text: '*Every 3rd time, you also get a Guard.* It blocks one hit.'}}),
   A('seeingdouble', 'Seeing Double', 'force', 'melee phys', 'random foes close to you', {spite: 1.1}, {
