@@ -29,7 +29,7 @@ async function useView(name) {
   if (set.view !== name) return; if (old && old !== next) { old.fxs.sound.length = 0; } scene = next; scene.wear?.(w ? w.hero : set.hero)?.catch?.(() => {}); canvases['3d'].hidden = name !== '3d'; canvases['2d'].hidden = name !== '2d'; apply(); fit(); if (w && old !== next) scene.reset();
 }
 function apply() { if (scene) Object.assign(scene.fxs.set, {shake: set.shake, flash: set.flash, nums: set.nums}); audio.volume({sound: set.sound, music: set.music}); save('talus.settings', set); }
-function fit() { if (!scene) return; const r = Math.min(devicePixelRatio || 1, set.sharp === 'full' ? 2 : 1.25); scene.quality = 1; const h = innerHeight * r, cap = set.sharp === 'full' ? 1440 : set.sharp === 'low' ? 540 : 900, k = Math.min(1, cap / h) * (set.sharp === 'auto' ? q : 1); scene.resize(innerWidth * r * k, h * k); }
+function fit() { if (!scene) return; const r = Math.min(devicePixelRatio || 1, set.sharp === 'full' ? 2 : 1.25); scene.quality = 1; const h = innerHeight * r, cap = set.sharp === 'full' ? 1440 : set.sharp === 'low' ? 540 : 900, k = Math.min(1, cap / h) * (set.sharp === 'auto' ? q : 1); scene.lean = set.sharp === 'low' || set.sharp === 'auto' && q < .75; scene.resize(innerWidth * r * k, h * k); }
 // When frames run long, draw fewer pixels; when there is room again, take one step back up. It remembers a size that was too much.
 // If fewer pixels change nothing, the screen itself is the slow part (a phone saving its battery), so it gets its pixels back.
 const pace = {n: 0, sum: 0, good: 0, top: 1, ms: 16, was: null, slow: 21.5};

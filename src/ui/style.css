@@ -132,7 +132,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 
 /* ── a phone. First what holds either way up: clear of the notch and the rounded corners, and big enough for a thumb */
 .touch .xp{height:calc(10px + var(--st));padding-top:var(--st)}.touch .kit{top:calc(20px + var(--st));left:calc(10px + var(--sl))}.touch .lv{top:calc(16px + var(--st));right:calc(12px + var(--sr))}.touch .left{left:calc(10px + var(--sl))}.touch .veil{padding:calc(10px + var(--st)) calc(12px + var(--sr)) calc(10px + var(--sb)) calc(12px + var(--sl))}
-.touch .stop{width:52px;height:52px;font-size:17px;right:calc(8px + var(--sr));top:calc(50px + var(--st))}.touch .body{bottom:calc(12px + var(--sb))}.touch .hint,.touch .card .pic .key{display:none}.touch .card:hover{transform:none}.touch .btn:hover:not(:disabled):not(.main):not(.on){background:var(--navy);color:var(--ivory);border-color:var(--ivory)}.touch .seg button{min-height:44px}
+.touch .stop{width:46px;height:46px;font-size:17px;right:calc(8px + var(--sr));top:calc(50px + var(--st))}.touch .body{bottom:calc(12px + var(--sb))}.touch .hint,.touch .card .pic .key{display:none}.touch .card:hover{transform:none}.touch .btn:hover:not(:disabled):not(.main):not(.on){background:var(--navy);color:var(--ivory);border-color:var(--ivory)}.touch .seg button{min-height:44px}
 .touch .status span{pointer-events:none}
 /* upright */
 @media (max-width:640px){.touch .clock{top:calc(84px + var(--st))}.touch .left{top:calc(78px + var(--st))}.touch .giant{top:calc(136px + var(--st))}.touch .toast.news{top:calc(160px + var(--st))}}
