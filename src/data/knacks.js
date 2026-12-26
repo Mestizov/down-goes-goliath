@@ -63,7 +63,7 @@ export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abi
 // Oathless's: the shared ones, the three about a kind of ability, and one for each power. Left out because it is always the same: Jack of All Trades
 const OWN2 = [
   N('firmgrip', 'Firm Grip', 'Your Cuts deal {v}% more damage.', [10, 15, 23, 38], {key: 'cut'}),
-  N('indigestion', 'Indigestion', 'Bites, and what the sword lets out after a Devour, deal {v}% more damage.', [20, 30, 45, 75], {key: 'devour'}),
+  N('indigestion', 'Indigestion', 'Your bites and Counters deal {v}% more damage.', [20, 30, 45, 75], {key: 'devour'}),
   N('fullspeed', 'Full Speed', 'You deal {v}% more damage while you Rush.', [10, 15, 23, 38], {key: 'rush'}),
 ];
 const nights = id => NIGHT_KNACKS.find(k => k.id === id);

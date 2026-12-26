@@ -12,17 +12,18 @@ import {TYPES} from './nightveil.js';
 // This file is plain data. The other data files fold it in, heroes.js says who owns what, and sim/oath.js makes it happen.
 
 const CUT = 'A sword attack. It kills foes it leaves below 15% HP. Bosses below 15% HP take double damage from it instead.';
-const DEVOUR = 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack lets it out as a huge extra slash. The sword is ready to Devour again after 15 seconds.';
-const RUSH = 'For 4 seconds you walk 25% faster and your cooldowns run 40% faster. You Rush each time the sword lets out a hit.';
+const DEVOUR = 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack also fires a Counter. The sword is ready to Devour again after 15 seconds.';
+const COUNTER = 'A huge slash that goes through every foe in front of you. After the sword Devours a hit, your next Cut attack fires one. You Rush when it does.';
+const RUSH = 'For 4 seconds you walk 25% faster and your cooldowns run 40% faster. You Rush each time you fire a Counter.';
 const same = (words, t) => Object.fromEntries(words.split(' ').map(w => [w, t]));
 export const KW = {
   cut: {name: 'Cut', short: CUT, col: '#eef2ff', rgb: [.93, .95, 1], pay: 'Finishing Cut', terms: same('Cut Cuts', CUT), rule: 'Sword attacks. A Cut kills foes it leaves below 15% HP. Bosses below 15% HP take double damage from Cuts instead.'},
-  devour: {name: 'Devour', short: DEVOUR, col: '#ff6b7a', rgb: [1, .42, .48], pay: 'Let out', terms: same('Devour Devours Devoured Devouring', DEVOUR), rule: 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack lets it out as a huge extra slash, and you Rush. The sword is ready to Devour again after 15 seconds. It can only hold one Devour ready at a time.'},
-  rush: {name: 'Rush', short: RUSH, col: '#7cc0ff', rgb: [.49, .75, 1], pay: 'Rush', terms: same('Rush Rushes Rushing', RUSH), rule: 'You Rush for 4 seconds each time the sword lets out a hit. While you Rush, you walk 25% faster and your cooldowns run 40% faster. Every foe you kill while you Rush makes the next Devour ready 0.4 seconds sooner.'},
+  devour: {name: 'Devour', short: DEVOUR, col: '#ff6b7a', rgb: [1, .42, .48], pay: 'Counter', terms: {...same('Devour Devours Devoured Devouring', DEVOUR), Counter: COUNTER}, rule: 'The sword eats the next hit on you, so it deals no damage. Your next Cut attack also fires a Counter, a huge slash through every foe in front of you, and you Rush. The sword is ready to Devour again after 15 seconds. It can only hold one Devour ready at a time.'},
+  rush: {name: 'Rush', short: RUSH, col: '#7cc0ff', rgb: [.49, .75, 1], pay: 'Rush', terms: same('Rush Rushes Rushing', RUSH), rule: 'You Rush for 4 seconds each time you fire a Counter. While you Rush, you walk 25% faster and your cooldowns run 40% faster. Every foe you kill while you Rush makes the next Devour ready 0.25 seconds sooner.'},
 };
 export const RESONANCE = {
   cut: {2: 'Cuts kill foes left below 20% HP instead of 15%.', 3: 'Your Cuts have 25% more range.'},
-  devour: {2: 'The sword can hold 2 Devours ready.', 3: 'What the sword lets out deals 50% more damage.'},
+  devour: {2: 'The sword can hold 2 Devours ready.', 3: 'Your Counters deal 50% more damage.'},
   rush: {2: 'You Rush for 6 seconds instead of 4.', 3: 'You deal 20% more damage while you Rush.'},
 };
 export {TYPES};
@@ -30,14 +31,14 @@ export {TYPES};
 // Tuning
 export const D = {
   line: .15, lineTwo: .05, lineMore: .1, bossLine: 2, wide: 1.25, reach: 1.2,
-  hungry: 15, hungryFast: 6, soon: .4, soonMore: .8, held: 3, outLen: 330, outW: 150, outMul: .5, outThree: 1.5, outBig: 1.5, outWeak: .6, outAgain: .6,
+  hungry: 15, hungryFast: 6, soon: .25, soonMore: .5, held: 3, outLen: 330, outW: 150, outMul: .5, outThree: 1.5, outBig: 1.5, outWeak: .6, outAgain: .6,
   rushFor: 4, rushTwo: 2, rushLong: 2, rushMost: 12, walk: 1.25, fast: 1.4, fastAlways: 1.2, rushDmg: 1.2, paws: 1.2, runOver: 2.2,
   answer: 3, answerMul: 2, twin: .5, party: 4, packed: 3, start: 3, scraps: 2, mercy: 1, fur: .5, meal: 8, wolfRange: 460,
   heavy: 1.75, low: 1.4, lowFor: 2, three: 1.2, ronin: 1.4, roninHp: .65, bare: 1.9, foot: 1.6,
 };
 
 // Oathless on Normal and on Hard. The names are explained at STREET in sim/world.js. On Hard the same rules hold, and foes have `hp` times the health and hit `hit` times as hard
-export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.4, late: 3.7, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.2};
+export const STREET = {weak: .4, slow: .5, worth: 2, early: 1.8, late: 8.5, form: 1.8, forms: 3, flat: 34, gap: 20, end: 4, hit: 2.2};
 export const HARD = {hp: 1.3, hit: 1.25};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
@@ -103,7 +104,7 @@ export const ABILITIES = [
   A('burningsteps', 'Burning Steps', 'rush', 'trap', 'where you walk', {text: 'Leaves fire behind you as you walk. It burns foes around it for {life} seconds. *While you Rush, the fire deals double damage.*',
     base: {cd: .9, dmg: 8, r: 54, life: 4, n: 1},
     r2: ['20% wider, +35% damage', {r: 1.2, dmg: 1.35}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Leaves two fires side by side*', {n: '+1'}],
-    a: {id: 'lastflare', name: 'Last Flare', text: '*Each fire also explodes when it goes out*, for 5 times its damage.'},
+    a: {id: 'lastflare', name: 'Last Flare', text: '*Each fire also explodes when it goes out*, for 3 times its damage.'},
     b: {id: 'coldflame', name: 'Cold Flame', text: '*Slows foes around it by 35%.* Bosses are slowed by 15%.'}}),
 ];
 
@@ -116,12 +117,12 @@ export const FIGHT = {bareblade: 'shortwork', shortwork: 'bareblade', neverstop:
 export const AUGMENTS = [
   link('answer', 'The Answer', ['devour', 'cut'], 'After the sword Devours a hit, *your next 3 Cut attacks deal double damage*.'),
   link('cutbothways', 'Cut Both Ways', ['devour', 'cut'], '*When the sword Devours a hit, it also Cuts every foe around you* for twice First Cut\'s damage.'),
-  link('secondhelping', 'Second Helping', ['devour', 'cut'], '*What the sword lets out comes out twice.* The second slash deals 60% damage.'),
+  link('secondhelping', 'Second Helping', ['devour', 'cut'], '*Every Counter fires a second time*, for 60% damage.'),
   link('scraps', 'Scraps', ['cut', 'devour'], 'When a Cut attack kills 3 or more foes, *the next Devour is ready 2 seconds sooner*.'),
-  link('headstart', 'Head Start', ['devour', 'rush'], '*You also Rush the moment the sword Devours a hit*, not only when it lets it out.'),
+  link('headstart', 'Head Start', ['devour', 'rush'], '*You also Rush the moment the sword Devours a hit*, not only when you Counter.'),
   link('thickfur', 'Thick Fur', ['rush', 'devour'], '*You take half damage while you Rush.*'),
   link('theycome', 'They Come Running', ['devour', 'rush'], '*When the sword Devours a hit, 5 wolves run out.* They bite the foes around you.'),
-  link('stillhungry', 'Still Hungry', ['rush', 'devour'], 'Kills while you Rush make the next Devour ready *0.8 seconds sooner* instead of 0.4.'),
+  link('stillhungry', 'Still Hungry', ['rush', 'devour'], 'Kills while you Rush make the next Devour ready *0.5 seconds sooner* instead of 0.25.'),
   link('nomercy', 'No Mercy', ['cut', 'rush'], 'When a Cut attack kills 3 or more foes, *you Rush for 1 second longer*. If you weren\'t Rushing, you Rush for 1 second.'),
   link('twinshadow', 'Twin Shadow', ['rush', 'cut'], '*While you Rush, every 2nd Cut attack happens again* in the same place, for 50% damage.'),
   link('huntingparty', 'Hunting Party', ['cut', 'rush'], 'When a Cut kills a foe while you Rush, *a wolf runs out*. At most 4 a second.'),
@@ -132,7 +133,7 @@ export const AUGMENTS = [
   deep('longreach', 'Long Reach', 'cut', 'Your Cuts have 20% more range.', {sure: true}),
   deep('twomouths', 'Two Mouths', 'devour', '*The sword can hold 1 more Devour ready.*', {sure: true}),
   deep('goodmeal', 'Good Meal', 'devour', 'You *heal 8 HP* each time the sword Devours a hit.'),
-  deep('bigbite', 'Big Bite', 'devour', 'What the sword lets out deals 50% more damage and is 30% wider.', {sure: true}),
+  deep('bigbite', 'Big Bite', 'devour', 'Your Counters deal 50% more damage and are 30% wider.', {sure: true}),
   deep('keeprunning', 'Keep Running', 'rush', 'You Rush 2 seconds longer each time.', {sure: true}),
   deep('heavypaws', 'Heavy Paws', 'rush', 'You deal 20% more damage while you Rush.', {sure: true}),
   deep('runover', 'Run Them Over', 'rush', '*While you Rush, you hurt every foe you touch* and knock it back.'),
@@ -142,7 +143,7 @@ export const AUGMENTS = [
   kind('firstfoot', 'First Foot Forward', [], 'First Cut deals 60% more damage and has 20% more range.', {sure: true}),
 
   change('bareblade', 'Bare Blade', ['cut'], 'Your Cuts deal 90% more damage.', 'Cuts no longer kill foes left below {line}% HP.', {sure: true}),
-  change('starving', 'Starving', ['devour'], '*The sword is ready to Devour again after 6 seconds* instead of 15.', 'What it lets out deals 40% less damage.', {sure: true}),
+  change('starving', 'Starving', ['devour'], '*The sword is ready to Devour again after 6 seconds* instead of 15.', 'Your Counters deal 40% less damage.', {sure: true}),
   change('neverstop', 'Never Stop', ['rush'], '*You always Rush.*', 'Rush makes your cooldowns run 20% faster instead of 40%.', {sure: true}),
   change('ronin', 'Ronin', [], 'You deal 40% more damage.', 'You have 35% less max HP.', {sure: true}),
 ];

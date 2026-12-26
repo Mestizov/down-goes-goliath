@@ -33,10 +33,10 @@ export const HEROES = {
     forms: 'The Boon you need may use a keyword you don\'t have yet, so pick an ability that brings it.', links: 'Links between two keywords'}},
   oathless: {id: 'oathless', name: 'Oathless', ...own('oathless'), first: 'firstcut', keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), street: OATH_STREET, hard: OATH_HARD, innate: true, deal: DEAL, knacks: OATH_KNACKS, boon: 'Art', boons: 'Arts',
     body: BODY.map(b => ({...b, name: {might: 'Sharper Edge', reach: 'Longer Blade', tempo: 'Faster Draw', health: 'Harder to Kill', armor: 'Lacquered Plate', speed: 'Lighter Sandals', magnet: 'Wide Sleeves', mend: 'Slow Breath'}[b.id]})), words: {
-    first: 'Your sword eats the next hit on you. Your next Cut lets it out as a huge slash, and then you Rush.',
-    line: 'One sword, always hungry. It eats the next hit on you, and your next Cut lets it out again. Pick five abilities to go with First Cut, then Unleash them.',
+    first: 'Your sword eats the next hit on you. Your next Cut fires a Counter, a huge slash, and then you Rush.',
+    line: 'One sword, always hungry. It eats the next hit on you, and your next Cut answers with a huge Counter. Pick five abilities to go with First Cut, then Unleash them.',
     can: 'What Oathless can do', loose: 'Let it eat', won: 'Goliath, eaten', wonHard: 'Goliath, eaten the hard way', lost: 'Still hungry',
-    keys: 'One sword with three powers, and you have all of them from the start. They feed each other. The sword Devours a hit. Your next Cut attack lets it out as a huge slash. That makes you Rush, and every foe you kill while you Rush makes the sword ready to Devour again sooner. For the bonuses below, an ability only counts for the first keyword on its card.',
+    keys: 'One sword with three powers, and you have all of them from the start. They feed each other. The sword Devours a hit. Your next Cut attack fires a Counter, a huge slash. That makes you Rush, and every foe you kill while you Rush makes the sword ready to Devour again sooner. For the bonuses below, an ability only counts for the first keyword on its card.',
     forms: 'Each of those links two of the three powers.', links: 'Links between two powers'}},
 };
 export const HERO_IDS = Object.keys(HEROES);
