@@ -176,14 +176,15 @@ const ABILITY_KEY = {haymaker: 'force', beatdown: 'crack', skyvault: 'launch', r
 // Cards that go on an ability he chooses (sim/ties.js, sim/brawlties.js). NO_CAST never go off by themselves, and NONSTOP never stop once they are at rank 5 or Unleashed, so nothing can make those ready
 const NO_CAST = ['immovable', 'payback', 'bobandweave', 'loosecable', 'walkitoff'], NONSTOP = ['debris', 'headlock', 'punchingbag', 'manholecover', 'drumroll'], goes = (w, ab) => !NO_CAST.includes(ab.id), quick = (w, ab) => goes(w, ab) && !NONSTOP.includes(ab.id);
 const walked = (w, ab) => ab?.id === 'walkitoff' ? 'It deals no damage itself, so all your attacks count while some of a hit is still to come.' : '';
-const tie = (id, name, tier, text, sort, o) => C(id, name, 'tie', o?.keys || [], tier, `${text} {x} and everything it sets off deal ${PUSH.tie}% more damage.`, {tie: true, sort, note: o?.note});
+const MIX = {crack: '1 Crack', charge: '1 Charge', tremor: 'a Tremor', launch: 'a Launch, 8 times a second at most', pile: 'a place in your Pile', force: 'half a Force for you'}, mixes = (w, ab) => { const k = ab && w.other1(ab.id); return [k ? `Right now that is ${MIX[k]}.` : '', walked(w, ab)].filter(Boolean).join(' '); };
+const tie = (id, name, tier, text, sort, o) => C(id, name, 'tie', o?.keys || [], tier, `${text} {x} and everything it sets off deal ${PUSH.tie}% more damage.`, {tie: true, sort, note: o?.note, also: o?.also});
 export const AUGMENTS = [
   tie('doitagain', 'Do It Again', 1, '*Every 10th foe {x} kills makes it ready again at once.* At most once every 2 seconds.', quick),
   tie('onnine', 'Saved the Best for Last', 1, '*Every 9th punch of Pile Driver makes {x} ready at once.* At most once every 2 seconds.', quick),
-  tie('personal', 'Now It\'s Personal', 1, '*{x} is ready at once when a Guard blocks a hit or a hit takes HP from you.* At most once every 3 seconds.', quick),
+  tie('personal', 'Now It\'s Personal', 1, '*{x} is ready at once when a hit takes HP from you.* At most once every 3 seconds.', quick, {also: {force: 'It is also ready when a Guard blocks a hit.'}}),
   tie('crowdpleaser', 'Crowd Pleaser', 0, '*Each time {x} goes off, you get 8 Force.* At most once a second.', goes, {keys: ['force']}),
   tie('thrownout', 'Thrown Out', 1, '*Foes {x} kills fly into the next crowd*, up to 3 a second. Each deals the damage that killed it to the foes where it lands, and half of that to those on its way.', () => true, {note: walked}),
-  tie('mixedarts', 'Mixed Martial Arts', 1, '*{x} also applies the keyword of your highest-ranked other ability*, not counting Pile Driver: 1 Crack, 1 Charge, a Tremor, a Launch, a place in your Pile or half a Force. At most once a second for each foe.', () => true, {note: walked}),
+  tie('mixedarts', 'Mixed Martial Arts', 1, '*{x} also applies the keyword of your highest-ranked other ability*, not counting Pile Driver. At most once a second for each foe.', () => true, {note: mixes}),
   tie('passiton', 'Pass It On', 0, '*Every hit from {x} also hits the 2 foes nearest to that one* for half the damage. At most twice a second for each foe.', () => true, {note: walked}),
   // ── the pairs of keywords that had no link, and a second one for some
   C('glassjaw', 'Glass Jaw', 'link', ['crack', 'launch'], 1, '*Each Crack on a foe makes it fly 15% further when you Launch it* and its Crash deal 15% more damage, up to 5 Cracks.'),

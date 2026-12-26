@@ -1,3 +1,4 @@
+import {LATE} from '../data/heroes.js';
 import {RANKS, SLOTS} from '../data/abilities.js';
 import {AUG, MASTER, FIGHT} from '../data/augments.js';
 import {MOMENT_OF, R, KW} from '../data/keywords.js';
@@ -36,18 +37,16 @@ export function installOffers(W) {
     for (const kind of ['link', 'deep', 'tag', 'change']) drop(H.augments.filter(a => a.kind === kind), wakes); for (const a of H.augments) if (a.own && this.out.has(a.own)) this.out.add(a.id); drop(H.knacks);
   };
   P.openChoice = function (q) {
-    if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment || this.done()) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
+    if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
     else if (q.kind === 'augment') { this.choice = this.augmentChoice({...q, level: this.level}); this.choice.level = this.level; } else if (q.kind === 'lean') this.choice = this.leanChoice(); else if (q.kind === 'master') this.choice = this.masterChoice(q); else if (q.kind === 'chest') this.choice = this.chest(q); else if (q.kind === 'tie') this.choice = this.tieChoice(); else if (q.kind === 'fork') { if (q.ab.rank !== 2) return; this.choice = this.forkChoice(q.ab); }
     if (this.choice && !this.choice.options.length) this.choice = null;
   };
-  // Nightveil: with a full build that can hardly rank up any more, a level-up brings a Boon, not one more stat
-  P.done = function () { return !!this.H.deck && this.t > ODDS.lateFrom && this.abilities.length >= 5 && this.abilities.filter(a => a.rank < RANKS && this.sound(a)).length < 2; };
   P.forkChoice = function (ab) { return {kind: 'fork', ab, options: ['a', 'b'].map(k => ({type: 'fork', ab, fork: k, id: ab.id + ':' + k, starts: (ab.def[k].makes || []).find(x => !this.keys.has(x))}))}; };
   // Normal: a kind of card for each slot, then a card of that kind, then its rarity (`tier`). The numbers are the character's own (heroes.js, `deal`)
-  // Two abilities at rank 5: from then on a new ability comes at rank 3 or more, and screens hold more of what changes the build and less of what only adds to it (heroes.js, `grown`)
-  P.isGrown = function () { return !!this.H.grown && this.abilities.filter(a => a.rank >= RANKS).length >= this.H.grown.at; };
+  // Two abilities at rank 5: from then on a new ability comes at rank 3 or more, and screens hold more of what changes the build and less of what only adds to it (heroes.js, LATE)
+  P.isGrown = function () { return this.abilities.filter(a => a.rank >= RANKS).length >= LATE.at; };
   P.dealt3 = function () {
-    const D = this.deal, G = this.isGrown() ? this.H.grown : null, L = this.lull, out = [], used = new Set(this.passed), held = new Set(this.abilities.map(a => a.id)), few = this.abilities.length < this.H.opening;
+    const D = this.deal, G = this.isGrown() ? LATE : null, L = this.lull, out = [], used = new Set(this.passed), held = new Set(this.abilities.map(a => a.id)), few = this.abilities.length < this.H.opening;
     const one = (l, wt = () => 1) => { l = l.filter(d => !used.has(d.id)); let s = 0; for (const d of l) s += wt(d); let r = this.rnd() * s; for (const d of l) { r -= wt(d); if (r <= 0) return d; } return l[l.length - 1]; };
     const tier = odds => { const up = 1 + this.dry * D.luck, w = odds.map((x, i) => i > 1 ? x * up : x); let r = this.rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < 3 && (r -= w[i]) > 0) i++; return i; };
     const lists = {

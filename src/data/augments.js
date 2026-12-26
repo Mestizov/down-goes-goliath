@@ -108,7 +108,7 @@ RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.
 export const AUG = Object.fromEntries(AUGMENTS.map(a => [a.id, a]));
 export const MASTER = Object.fromEntries(AUGMENTS.filter(a => a.kind === 'master').map(a => [a.keys[0], a]));
 // Abilities come first. The first Augment waits until he carries a few of them, so there is something for it to change.
-export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30, 34];          // Nightveil's Boons and Oathless's Arts come at the same levels
+export const TALUS_LEVELS = [6, 10, 14, 18, 22, 26, 30];          // Nightveil's Boons and Oathless's Arts come at the same levels. What comes after them: LATE in heroes.js
 
 // Conditioning: plain numbers (VS-OPM's stat options do the same job).
 // rarity   how often it comes up, 100 being as often as an ability. Each has the value of the passive item in Vampire Survivors that does the same thing:

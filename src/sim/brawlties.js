@@ -2,7 +2,7 @@ import {R} from '../data/keywords.js';
 import {len as dist} from './len.js';
 // What Talus's cards do that go on an ability he chose (data/more.js, `tie`; the choice itself is in ties.js). Two make it go off when something else happens (`again`), one gives something each time it
 // goes off, and three work on its hits and kills. All of them also raise what it and everything it sets off deal (PUSH.tie, in pushOf), or on a late street nobody would feel them.
-//   used(ab)               an ability went off by itself        tieHit(f, real, o)   a hit of his landed, `real` is what it took
+//   usedT(ab)              an ability went off by itself        tieHit(f, real, o)   a hit of his landed, `real` is what it took
 // What these cards send out carries `made`, and never counts for them again. Each has a longest rate, which its text names.
 const WALK = 'walkitoff';          // it deals no damage: while some of a hit is still to come, all his attacks count as its hits
 export function installBrawlTies(W) {
@@ -10,7 +10,7 @@ export function installBrawlTies(W) {
   P.tieEvery1 = function (card, sec) { const L = this.tieLast ||= {}; if (this.t - (L[card] ?? -99) < sec) return false; L[card] = this.t; this.fire(card); return true; };
   // ready at once. One that is still going starts over the moment it is done (`more`, kit.js)
   P.again = function (card, sec) { const ab = this.aug[card] && this.mine(this.tied[card]); if (!ab || ab.more || !(ab.cd > .25 || ab.st.on > 0) || !this.tieEvery1(card, sec)) return; ab.more = true; };
-  P.used = function (ab) {
+  P.usedT = function (ab) {
     if (ab.id === this.H.first && this.aug.onnine && (this.nine = (this.nine || 0) + 1) % 9 === 0) this.again('onnine', 2);
     if (this.aug.crowdpleaser && this.tied.crowdpleaser === ab.id && this.tieEvery1('crowdpleaser', 1)) this.addForce(8);
   };
@@ -36,7 +36,7 @@ export function installBrawlTies(W) {
     }
   };
   // Mixed Martial Arts: the keyword of his highest-ranked other ability, but Pile Driver
-  P.other1 = function (id) { let b = null; const own = this.abilities.find(a => a.id === id)?.def.home; for (const a of this.abilities) if (a.id !== id && a.id !== this.H.first && !a.silent && a.def.home !== own && (!b || a.rank > b.rank)) b = a; return b ? b.def.home : own === 'crack' ? null : 'crack'; };
+  P.other1 = function (id) { let b = null; const own = this.abilities.find(a => a.id === id)?.def.home; for (const a of this.abilities) if (a.id !== id && a.id !== this.H.first && !a.silent && a.def.home !== own && this.keys.has(a.def.home) && (!b || a.rank > b.rank)) b = a; return b ? b.def.home : own === 'crack' ? null : 'crack'; };
   P.mix = function (f, real, id) {
     const k = this.other1(id), by = {src: id}; if (!k) return; this.fired1('mixedarts');
     if (k === 'crack') this.addCrack(f, 1, real, by); else if (k === 'charge') this.addCharge(f, 1, real, by); else if (k === 'tremor') this.addTremor(f, real, by); else if (k === 'pile') { if (!f.pile && !f.held) this.pileAdd([f], by); } else if (k === 'force') this.addForce(.5);

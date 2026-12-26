@@ -29,7 +29,7 @@ export function installSpawner(W) {
       else for (const k of row.foes) { this.spawnRegular(k); made++; }
       this.log?.tick(this.wave, now, made);
     }
-    const J = this.finale ? null : this.street?.packs; if (J && this.t >= J.from && this.t < J.to && this.t >= (this.packT || 0)) { this.packT = this.t + J.every; const s = this.edge(0); for (let i = 0; i < Math.round(J.n[0] + (J.n[1] - J.n[0]) * (this.t - J.from) / (J.to - J.from)) && this.foes.length < SWARMED; i++) this.spawn(J.foe, s.x + (this.rnd() - .5) * 160, s.y + (this.rnd() - .5) * 160); }
+    const J = this.finale ? null : this.street?.packs; if (J && this.t >= J.from && this.t < J.to && this.t >= (this.packT || 0)) { this.packT = this.t + J.every; const s = this.edge(0); for (let i = 0; i < Math.round(J.n[0] + (J.n[1] - J.n[0]) * (this.t - J.from) / (J.to - J.from)) && this.foes.length < SWARMED; i++) this.spawn(J.foe, s.x + (this.rnd() - .5) * 160, s.y + (this.rnd() - .5) * 160).xp = 0; }
     if (this.events.length) { let n = 0; for (const e of this.events) { if (e.at > F) { this.events[n++] = e; continue; } if (this.rnd() * 100 < e.chance) this.runEvent(e); } this.events.length = n; }
     this.lampK -= dt * k; if (this.lampK <= 0) { this.lampK = 1; if (this.lamps.length < 10 && this.rnd() < .1) { const s = this.edge(.2); if (!this.lamps.some(l => dist(l.x - s.x, l.y - s.y) < 200)) this.lamps.push({x: s.x, y: s.y, hp: 1, ph: this.rnd() * 6}); } }
   };
