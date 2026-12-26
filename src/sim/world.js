@@ -34,6 +34,8 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   every        after level `flat`, every how manieth card screen brings an Augment
 //   hps, hits    how much more health the street has and how much harder it hits: [second, times] pairs, straight between them. The hits spread the danger over the whole run: they rise early, ease off around 7:00, when a build has most to catch up with, and rise again as it takes off
 //                The other fighters have them as `early` (health from 1:30 on), `late` (more of it, growing from 4:30 to 10:00), `end` and `hit` (health and hits growing from 10:00 to 15:00, or from second `hitFrom` to `hitTo`) and `blow` (hits from 4:00 on)
+//   lateFrom     `late` grows from this second instead of 4:30      least   never fewer foes than this on the street after the first minute, so no wave is a rest
+//   mid, midHit  how much more health the street has, and how much harder it hits, from about 3:00 to 5:00
 //   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
@@ -68,7 +70,7 @@ export class World {
 
   spawn(type, x, y, o = {}) {
     const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
-    if (S) hp *= S.hps ? curve(S.hps, this.t) : (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
+    if (S) hp *= S.hps ? curve(S.hps, this.t) : (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, S.lateFrom ?? 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900)) * (1 + ((S.mid || 1) - 1) * this.midway());
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
@@ -78,6 +80,8 @@ export class World {
       barbT: undefined, hot: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, imgAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined, nailT: undefined, tie: undefined, feelT: undefined, feelAt: undefined, detHit: undefined, fell: undefined, baitT: undefined, lone: undefined, loneAt: undefined, book: undefined, trashT: undefined, trash: undefined, clamp: undefined, bag: undefined, inBin: undefined, wetT: undefined, shook: undefined, settle: undefined, glass: 1, greeted: undefined};
     this.foes.push(f); if (this.ways) this.arrive(f); return f;
   }
+  // 0 to 1: from 2:30 it grows to 3:10, and from 4:40 it fades until 6:00. The street's own waves are thinnest there
+  midway() { return ramp(this.t, 150, 190) * (1 - ramp(this.t, 280, 360)); }
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
@@ -100,7 +104,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (this.oath && this.eatOnTheWay(f)) return false; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f); if (this.ways && !((dmg = this.slip(dmg, f, o)) > 0)) return false;
-    const S = this.street; if (f && !f.final && (S?.hit || S?.hits)) dmg *= S.hits ? curve(S.hits, this.t) : (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900));
+    const S = this.street; if (f && !f.final && (S?.hit || S?.hits)) dmg *= S.hits ? curve(S.hits, this.t) : (1 + ((S.blow ?? 1) - 1) * ramp(this.t, 60, 240)) * (1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900)) * (1 + ((S.midHit || 1) - 1) * this.midway());
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
