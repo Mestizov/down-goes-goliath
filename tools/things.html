@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#111;color:#fff;font:12px sans-serif"><canvas id="c" width="300" height="300"></canvas><script type="module">
+// Every giant thing of src/view/things.js, on one sheet. For looking at, never shipped. ?name=x&lean=.6&yaw=0 (needs `node server.mjs --dev`)
+import {World} from '../src/sim/world.js'; import {Scene3D} from '../src/view/scene3d.js'; import {THINGS} from '../src/view/things.js'; import {lay} from '../src/view/looks.js';
+const q = new URLSearchParams(location.search), T = 200, W = 10, only = q.get('only')?.split(','), list = THINGS.filter(t => !only || only.includes(t)), sheet = document.createElement('canvas'); sheet.width = W * T; sheet.height = Math.ceil(list.length / W) * T;
+try {
+  const cv = document.getElementById('c'), sc = new Scene3D(cv), g = sheet.getContext('2d'); await sc.load('/assets/'); sc.resize(300, 300); const w = new World({seed: 3, view: true, vw: 700, vh: 500, hero: 'talus'});
+  list.forEach((n, i) => { sc.reset(); w.p.x = w.p.y = 0; sc.tick(w, 0); sc.fxs.giants.push({t: .1, life: 9, part: n, at: () => ({m: lay(300, +(q.get('up') || 0), 40, {yaw: +(q.get('yaw') || 0), lean: +(q.get('lean') || .6), s: 1}), gone: 0})}); sc.VH = sc.VW = 260; sc.cx = 300; sc.cy = 0; sc.draw(w, 1e-6); const x = i % W * T, y = Math.floor(i / W) * T; g.drawImage(cv, 0, 0, 300, 300, x, y, T, T); g.fillStyle = '#000'; g.font = 'bold 12px sans-serif'; g.fillText(n, x + 4, y + 13); });
+  await fetch('/save/shot-' + (q.get('name') || 'things') + '.jpg', {method: 'POST', body: await new Promise(r => sheet.toBlob(r, 'image/jpeg', .85))}); document.body.append('saved');
+} catch (e) { document.body.append('ERROR saved ' + e.message + ' ' + e.stack); }
+</script>

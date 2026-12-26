@@ -71,7 +71,7 @@ export function drawFlying(r, w, t) {
   for (const s of w.shots) {
     if (s.kind === 'knife' || s.kind === 'bat' || s.kind === 'crescent' || !r.vis(s)) continue; const an = Math.atan2(s.vy, s.vx), c = Math.cos(an), q = Math.sin(an);
     if (s.kind === 'flame') r.fx(K.swipe, s.x - c * s.r, s.y - q * s.r, 26, s.r * 2, s.r * 2, an, .34 + (Math.floor(t * 14) % 2) * .06, s.id, .95, 0, PAL.charge, 1, 0);
-    else if (s.kind === 'boulder') { r.shadow(s.x, s.y + 4, s.r, .9); r.spr('boulder', s.x, s.y, s.r, s.r * 2.3, s.x * .02, WHITE, 1, 1, 0, 1); }
+    else if (s.kind === 'boulder') { r.shadow(s.x, s.y + 4, s.r, .9); if (!s.house) r.spr('boulder', s.x, s.y, s.r, s.r * 2.3, s.x * .02, WHITE, 1, 1, 0, 1); }
     else if (s.kind === 'body') { r.shadow(s.x, s.y + 3, 15, .7); r.fx(K.aura, s.x - c * 24, s.y - q * 24, 24, 17, 36, an - Math.PI / 2, 0, s.id, 0, 0, PAL[s.col || 'tremor'], 1, 1); r.body(s.art, s.size, s.x, s.y, 24, t * 17 * (c < 0 ? -1 : 1)); }
     else if (s.kind === 'chunk') { r.fx(K.aura, s.x - c * 16, s.y - q * 16, 22, 15, 30, an - Math.PI / 2, 0, s.id, 0, 0, PAL.charge, 1, 1); r.spr('chunk', s.x, s.y, 22, 36, t * 14, WHITE, 1, 1, 0, 1); }
     else if (s.kind === 'slab') { if (s.src === 'rubble') continue; r.spr('slab', s.x, s.y, 24, s.big ? 76 : 46, t * 16 + s.id, WHITE, 1, 1, 0, 1); } else r.spr('shard', s.x, s.y, 20, 30, an, WHITE, 1, 1, 0, 1);
