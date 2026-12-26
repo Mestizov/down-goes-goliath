@@ -27,19 +27,20 @@ def frame(s,mat,sel,A,cl,p,out):
     for i,(n,sp) in enumerate((('col',4),('nrm',4),('aux',6),('id',1))): sel(i); s.cycles.samples=sp; rn.shot(f'{out}-{n}.png')
 def poselist(c):
     P=poses.__dict__; m=mixp
+    if c=='move': return list(P['MOVES'].values()),20
     if c=='idle': return [m(P['IDLE'],P['IDLE2'],(1-np.cos(i/8*2*np.pi))/2) for i in range(8)],9
     if c=='run': a=[P['R1'],P['R2'],P['R3'],P['R4']]; a+=[P['flip'](q) for q in a]; return [q for i in range(8) for q in (a[i],m(a[i],a[(i+1)%8],.5))],26
     A,B,C,E,F=(P['P%d'%i] for i in range(5)); return [A,m(A,B,.6),B,m(B,C,-.08),m(C,B,.10),C,m(C,E,.5),E,m(E,F,.6),F,m(F,P['IDLE'],.45),m(F,P['IDLE'],.8)],20
 HOLD={0:3,2:1,5:2,7:2,9:4,11:5}
 if __name__=='__main__':
     clip=sys.argv[1]; part,of=(int(sys.argv[2]),int(sys.argv[3])) if len(sys.argv)>3 else (0,1)
-    os.makedirs('raw',exist_ok=True); s,mat,sel=setup(); L,fps=poselist(clip); S=[RG.solve(p)[0] for p in L]; wind={'idle':(0,.5,0),'run':(0,5.5,.6),'punch':(0,.4,0)}[clip]
+    os.makedirs('raw',exist_ok=True); s,mat,sel=setup(); L,fps=poselist(clip); S=[RG.solve(p)[0] for p in L]; wind={'idle':(0,.5,0),'run':(0,5.5,.6),'punch':(0,.4,0),'move':(0,1.2,.3)}[clip]
     sim=Sim(S[0]); t=0; 
     for k in range(20): sim.step(S[0],1/24,wind,t=t); t+=1/24
-    for rep in range(1 if clip=='punch' else 3):
+    for rep in range(1 if clip in('punch','move') else 3):
         for i,A in enumerate(S):
-            for k in range(2 if clip!='run' else 1): sim.step(S[i-1 if i or clip!='punch' else 0]*(1-(k+1)/(2 if clip!='run' else 1))+A*(k+1)/(2 if clip!='run' else 1),1/fps/(2 if clip!='run' else 1),wind,t=t,drag=3.2 if clip!='punch' else 5.); t+=1/fps/(2 if clip!='run' else 1)
-            if clip=='punch':          # a blow is held for a moment: the coat has time to come down again
-                for k in range(HOLD.get(i,0)): sim.step(A,1/24,wind,t=t,drag=5.); t+=1/24
-            if rep==(0 if clip=='punch' else 2) and i%of==part:
+            for k in range(2 if clip!='run' else 1): sim.step(S[i-1 if i or clip not in('punch','move') else 0]*(1-(k+1)/(2 if clip!='run' else 1))+A*(k+1)/(2 if clip!='run' else 1),1/fps/(2 if clip!='run' else 1),wind,t=t,drag=3.2 if clip not in('punch','move') else 5.); t+=1/fps/(2 if clip!='run' else 1)
+            if clip in('punch','move'):          # a blow is held for a moment: the coat has time to come down again
+                for k in range(4 if clip=='move' else HOLD.get(i,0)): sim.step(A,1/24,wind,t=t,drag=5.); t+=1/24
+            if rep==(0 if clip in('punch','move') else 2) and i%of==part:
                 frame(s,mat,sel,A,sim.x,L[i],f'raw/{clip}{i}')

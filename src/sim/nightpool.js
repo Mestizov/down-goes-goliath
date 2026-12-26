@@ -31,12 +31,12 @@ export const NK2 = {
   sameplacetwice: {cast(w, ab, s) {
     const st = ab.st, k = w.slashReach() / w.mul.area, p = w.p, range = s.range * w.slashReach(); if (st.f && (st.f.dead || hyp(st.f.x - p.x, st.f.y - p.y) > range * 1.25 + st.f.r)) { if (!ab.ult) st.n = st.f.dead && w.forkIs(ab, 'takeitwithyou') ? Math.floor((st.n || 0) / 2) : 0; st.f = null; } if (ab.ult && w.t - (st.at ?? w.t) > 2) st.n = 0;
     const f = st.f || w.nearest(range); if (!f) return false; st.f = f; const a = w.aim(f), r = s.r * k + f.r * .6, n = st.n || 0; w.act(ab.casts % 2 ? 'slashB' : 'slashA', a, .26); w.fxn('cut', f.x, f.y, {r, ang: a + (ab.casts % 2 ? .8 : -.8), arc: TAU, back: ab.casts % 2 === 1, src: ab.id, n}); if (n >= s.most) w.fxn('nick', f.x, f.y - f.z, {ang: a + 1});
-    const l = w.near(f.x, f.y, r); w.cut(l.includes(f) ? l : [f, ...l], s.dmg * (1 + .2 * n), src(ab.id)); st.n = Math.min(s.most, n + 1); st.at = w.t; st.top = st.n >= s.most;
+    const l = w.near(f.x, f.y, r); w.cut(l.includes(f) ? l : [f, ...l], s.dmg * (1 + .15 * n), src(ab.id)); st.n = Math.min(s.most, n + 1); st.at = w.t; st.top = st.n >= s.most;
   }},
 
   // ═════════ SHADOW
   tradingplaces: {cast(w, ab, s) {
-    const p = w.p; if (w.near(p.x, p.y, 135).length < 5) return false; const x0 = p.x, y0 = p.y, r = s.r * w.slashReach() / w.mul.area, lure = w.forkIs(ab, 'neitherherenorthere');
+    const p = w.p; { const l = w.near(p.x, p.y, 135); if (l.length < 5 && !l.some(f => f.boss || f.final)) return false; } const x0 = p.x, y0 = p.y, r = s.r * w.slashReach() / w.mul.area, lure = w.forkIs(ab, 'neitherherenorthere');
     const cut = (x, y, shade) => { w.fxn('cut', x, y, {r, ang: p.face, arc: TAU, shade, src: ab.id}); w.cut(w.near(x, y, r), s.dmg, shade ? {src: ab.id, shade: true, kw: 'shadow'} : src(ab.id)); w.strikeLamps(x, y, r); };
     const left = (x, y) => { if (w.forkIs(ab, 'badtrade')) for (const f of w.near(x, y, r * 1.2)) stun(f, 1.2, .3); };
     const swap = q => { const x = p.x, y = p.y; w.fxn('dash', x, y, {ang: atan(q.y - y, q.x - x), len: hyp(q.x - x, q.y - y), w: 40, src: ab.id}); p.x = q.x; p.y = q.y; q.x = x; q.y = y; q.hitT = w.t; q.act = 'cut'; p.inv = Math.max(p.inv, .35); left(x, y); if (lure) w.taunt(q, 2); cut(p.x, p.y); cut(x, y, true); };
@@ -57,12 +57,12 @@ export const NK2 = {
   // ═════════ MARK
   // each piece of string is a wire between two foes. A foe that dies leaves its end where it fell
   redstring: {cast(w, ab, s) {
-    if (ab.ult) return false; const p = w.p, l = w.near(p.x, p.y, s.range).filter(f => w.inView(f)); if (l.length < 2) return false; const far = c => { let b = null, bd = -1; for (const f of l) { let d = 1e12; for (const q of c) d = Math.min(d, q === f ? -1 : d2(f, q)); if (d > bd) { bd = d; b = f; } } return bd > 0 ? b : null; }, ends = [far([p])]; while (ends.length < s.n) { const f = far(ends); if (!f) break; ends.push(f); } if (ends.length < 2) return false;
-    w.act('hook', w.aim(ends[0]), .4); const at = ends.map(f => ({f, x: f.x, y: f.y})), tie = {l: ends, till: w.t + s.life}, key = 'str' + (ab.st.n = (ab.st.n || 0) + 1), on = new Set(); if (w.forkIs(ab, 'itallconnects')) for (const f of ends) f.tie = tie; for (const f of ends) w.addMark(f, s.dmg, src(ab.id));
+    if (ab.ult) return false; const p = w.p, l = w.near(p.x, p.y, s.range).filter(f => w.inView(f)); if (!l.length) return false; const far = c => { let b = null, bd = -1; for (const f of l) { let d = 1e12; for (const q of c) d = Math.min(d, q === f ? -1 : d2(f, q)); if (d > bd) { bd = d; b = f; } } return bd > 0 ? b : null; }, ends = [far([p])]; while (ends.length < s.n) { const f = far(ends); if (!f) break; ends.push(f); } const alone = ends.length < 2;          // with only one foe about, you hold the other end
+    w.act('hook', w.aim(ends[0]), .4); const at = [...(alone ? [p] : []), ...ends].map(f => ({f, x: f.x, y: f.y})), tie = {l: ends, till: w.t + s.life}, key = 'str' + (ab.st.n = (ab.st.n || 0) + 1), on = new Set(); if (w.forkIs(ab, 'itallconnects')) for (const f of ends) f.tie = tie; for (const f of ends) w.addMark(f, s.dmg, src(ab.id));
     for (let i = 1; i < at.length; i++) { const A = at[i - 1], B = at[i]; w.zone({x: A.x, y: A.y, ang: 0, len: 1, w: s.w, life: s.life, every: .1, k: .05, kind: 'wire', look: 'string', move(z) { for (const q of [A, B]) if (!q.f.dead) { q.x = q.f.x; q.y = q.f.y; } z.x = A.x; z.y = A.y; z.ang = atan(B.y - A.y, B.x - A.x); z.len = hyp(B.x - A.x, B.y - A.y); }, tick(z) { for (const f of w.grid.line(z.x, z.y, z.ang, z.len, s.w, []).slice()) { on.add(f); snag(w, ab, s, f, key, z.ang); } }}); }
     if (w.forkIs(ab, 'pullittight')) w.later(s.life, () => { let x = 0, y = 0; for (const q of at) { x += q.x / at.length; y += q.y / at.length; } for (const f of on) if (!f.dead) w.pull(f, x, y, .35, 14); w.fxn('doom', x, y, {f: {x, y, r: 20}, src: ab.id}); });
   }, step(w, ab, s, dt) {
-    if (!ab.ult || (ab.st.k = (ab.st.k || 0) - dt) > 0) return; ab.st.k = .25; const p = w.p; let left = w.near(p.x, p.y, s.range * 1.5).filter(f => f.markT > 0 && w.inView(f)).slice(0, 26); if (left.length < 2) { const l = w.near(p.x, p.y, s.range).filter(f => !(f.markT > 0)).slice(0, 2); for (const f of l) w.addMark(f, s.dmg, src(ab.id)); return; }
+    if (!ab.ult || (ab.st.k = (ab.st.k || 0) - dt) > 0) return; ab.st.k = .25; const p = w.p; let left = w.near(p.x, p.y, s.range * 1.5).filter(f => f.markT > 0 && w.inView(f)).slice(0, 26); if (left.length === 1) left.push(p); if (left.length < 2) { const l = w.near(p.x, p.y, s.range).filter(f => !(f.markT > 0)).slice(0, 2); for (const f of l) w.addMark(f, s.dmg, src(ab.id)); return; }
     let a = left.shift(); while (left.length) { let j = 0; for (let i = 1; i < left.length; i++) if (d2(left[i], a) < d2(left[j], a)) j = i; const b = left.splice(j, 1)[0], d = Math.sqrt(d2(a, b)); if (d < 330) { const ang = atan(b.y - a.y, b.x - a.x); w.zone({x: a.x, y: a.y, ang, len: d, w: s.w, life: .3, t: .1, every: 9, k: 9, kind: 'wire', look: 'string'}); for (const f of w.grid.line(a.x, a.y, ang, d, s.w, []).slice()) snag(w, ab, s, f, 'str', ang); } a = b; }
   }},
   pinned: {cast(w, ab, s) {
@@ -79,29 +79,30 @@ export const NK2 = {
   wireddoor: {cast(w, ab, s) {
     const p = w.p, l = ab.st.l = (ab.st.l || []).filter(z => !z.gone); if (ab.ult && !p.moving || !ab.ult && !w.nearest(420) || l.some(z => d2(z.at, p) < 60 ** 2)) return false; if (l.length >= s.n) { const z = l.shift(); z.gone = true; }
     if (!ab.ult) w.act('plant', undefined, .3); const at = {x: p.x, y: p.y}, held = w.forkIs(ab, 'heldatthedoor');
-    const z = w.zone({x: at.x - 30, y: at.y, at, ang: 0, len: 60, w: 14, r: s.r, life: s.stay, every: .1, k: .4, kind: 'wire', look: 'door', tick(z) { if (!z.lit && w.near(at.x, at.y, s.r * .62).length >= 3) z.trip(0); }, trip(wait) {
+    const z = w.zone({x: at.x - 30, y: at.y, at, ang: 0, len: 60, w: 14, r: s.r, life: s.stay, every: .1, k: .4, kind: 'wire', look: 'door', tick(z) { if (z.lit) return; const l = w.near(at.x, at.y, s.r * .62); if (l.length >= 3 || l.some(f => f.boss || f.final)) z.trip(0); }, trip(wait) {
       if (z.lit || z.gone) return; z.lit = true; if (held) { for (const f of w.near(at.x, at.y, s.r * 1.1)) stun(f, 1.5, .3); w.fxn('wrap', at.x, at.y, {src: ab.id}); } w.later(wait + (held ? 1 : .12), () => { if (z.gone) return; z.gone = true; const S = ab.s, o = l2 => l2.filter(q => !q.gone && !q.lit).sort((a, b) => d2(a.at, at) - d2(b.at, at))[0]; w.fxn('cloak', at.x, at.y, {r: S.r, src: ab.id}); for (const f of w.near(at.x, at.y, S.r).slice()) { if (f.dead) continue; if (f.markT > 0) w.detonate(f, 0, 1, {by: ab.id}); if (!f.dead) w.hit(f, S.dmg, src(ab.id)); } w.strikeLamps(at.x, at.y, S.r); if (w.forkIs(ab, 'onesetsoffthenext')) o(ab.st.l || [])?.trip(.33); }); }}); l.push(z);
   }},
   chainletter: {cast(w, ab, s) {
     const p = w.p, ok = f => !f.dead && f.markT > 0 && !(f.detAt > w.t); let all = w.near(p.x, p.y, s.range).filter(ok);
-    if (all.length < 3) { const l = w.near(p.x, p.y, s.range * .7).filter(f => !f.dead && !(f.markT > 0)).sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 3); if (all.length + l.length < 2) return false; for (const f of l) w.addMark(f, s.dmg, {src: ab.id, holds: true}); all = w.near(p.x, p.y, s.range).filter(ok); if (!all.length) return false; } let f = ab.rank >= 5 ? all.reduce((a, b) => b.markDmg > a.markDmg ? b : a) : w.nearest(s.range, ok), i = 0, left = s.n, again = w.forkIs(ab, 'returnaddress'), half = 1; w.act('point', w.aim(f), .5);
-    const go = () => { const x = f.x, y = f.y; if (ok(f)) { w.detonate(f, 0, s.boost * half * (1 + s.more * i), {by: ab.id}); i++; left--; } let q = left > 0 ? w.nearestTo(x, y, s.range, q => q !== f && ok(q)) : null; if (!q && again) { again = false; left = s.n; half = .5; q = w.nearestTo(x, y, s.range, ok); } if (q) { w.fxArc({x, y}, q, 'detonate'); f = q; w.later(.07, go); return; }
+    if (all.length < 3) { const l = w.near(p.x, p.y, s.range * .7).filter(f => !f.dead && !(f.markT > 0)).sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 3); if (!(all.length + l.length)) return false; for (const f of l) w.addMark(f, s.dmg, {src: ab.id, holds: true}); all = w.near(p.x, p.y, s.range).filter(ok); if (!all.length) return false; } let f = ab.rank >= 5 ? all.reduce((a, b) => b.markDmg > a.markDmg ? b : a) : w.nearest(s.range, ok), i = 0, left = s.n, again = w.forkIs(ab, 'returnaddress'), half = 1, last = 0; w.act('point', w.aim(f), .5);
+    const go = () => { const x = f.x, y = f.y; if (ok(f)) { last = (f.markDmg * N.detMul + N.detFlat * w.mul.dmg) * s.boost * w.markPay(); w.detonate(f, 0, s.boost * half * (1 + s.more * i), {by: ab.id}); i++; left--; } let q = left > 0 ? w.nearestTo(x, y, s.range, q => q !== f && ok(q)) : null; if (!q && again) { again = false; left = s.n; half = .5; q = w.nearestTo(x, y, s.range, ok); } if (q) { w.fxArc({x, y}, q, 'detonate'); f = q; w.later(.07, go); return; }
+      for (let k = 0; k < Math.min(8, left) && !f.dead; k++) w.later(.08 + k * .07, () => { if (!f.dead) { w.fxn('tick', f.x, f.y - f.z, {ang: k, src: ab.id}); w.hit(f, last * .5, {src: ab.id, kw: 'detonate', gen: 2}); } });          // nobody left to send it on to
       if (w.forkIs(ab, 'passiton') && !w.nearest(s.range, q => q.markT > 0)) for (const q of w.near(x, y, 260).filter(q => !q.dead).sort((a, b) => d2(a, {x, y}) - d2(b, {x, y})).slice(0, 5)) w.addMark(q, s.dmg, {src: ab.id, holds: true}); }; go();
   }},
 
   // ═════════ VEIL
   // who falls is off the street altogether: nothing can find it. It comes back as the same foe
   trapdoor: {cast(w, ab, s) {
-    const p = w.p, l = w.near(p.x, p.y, s.r).filter(f => !f.boss && !f.final && !f.fixed && !f.wall && !f.held && !(f.air > 0)).sort((a, b) => d2(a, p) - d2(b, p)).slice(0, s.n); if (l.length < Math.min(3, s.n)) return false; w.act('blackout', undefined, .45, true); w.fxn('lightsout', p.x, p.y, {r: s.r * .8, src: ab.id});
-    const at = l.map(f => ({x: f.x, y: f.y})); l.forEach((f, i) => { f.dead = true; w.fxn('shadego', f.x, f.y, {src: ab.id}); }); if (w.forkIs(ab, 'downwiththem')) w.vanish(1);
-    w.later(2, () => { const v = w.veilId > 0 && d2(w.veilAt, w.p) < 600 ** 2 ? w.veilAt : null; l.forEach((f, i) => { const a = i * 2.4, d = Math.sqrt(i) * (ab.ult ? 10 : 20), c = v || (ab.ult ? at[0] : at[i]); f.dead = false; f.x = c.x + (v || ab.ult ? Math.cos(a) * d : 0); f.y = c.y + (v || ab.ult ? Math.sin(a) * d : 0); f.kx = f.ky = 0; f.fell = false; w.foes.push(f); stun(f, 1, .3); w.hit(f, s.dmg, src(ab.id)); if (!f.dead && w.forkIs(ab, 'longwaydown') && f.hp < f.maxHp * .3) w.hit(f, f.hp + 1, src(ab.id)); f.fell = !f.dead; }); const c = v || at[0]; w.fxn('lightsout', c.x, c.y, {r: s.r * .6, src: ab.id}); });
+    const p = w.p, l = w.near(p.x, p.y, s.r).filter(f => !f.boss && !f.final && !f.fixed && !f.wall && !f.held && !(f.air > 0)).sort((a, b) => d2(a, p) - d2(b, p)).slice(0, s.n); if (l.length < Math.min(3, s.n)) return false; w.vanish(w.forkIs(ab, 'downwiththem') ? 2.2 : 1); w.fallen += l.length; w.act('blackout', undefined, .45, true); w.fxn('lightsout', p.x, p.y, {r: s.r * .8, src: ab.id});
+    const at = l.map(f => ({x: f.x, y: f.y})); l.forEach((f, i) => { f.dead = true; w.fxn('shadego', f.x, f.y, {src: ab.id}); });
+    w.later(2, () => { w.fallen -= l.length; const v = w.veilAt; l.forEach((f, i) => { const a = i * 2.4, d = Math.sqrt(i) * (ab.ult ? 10 : 20), c = v || (ab.ult ? at[0] : at[i]); f.dead = false; f.x = c.x + (v || ab.ult ? Math.cos(a) * d : 0); f.y = c.y + (v || ab.ult ? Math.sin(a) * d : 0); f.kx = f.ky = 0; f.fell = false; w.foes.push(f); stun(f, 1, .3); w.hit(f, s.dmg, src(ab.id)); if (!f.dead && w.forkIs(ab, 'longwaydown') && f.hp < f.maxHp * .3) w.hit(f, f.hp + 1, src(ab.id)); f.fell = !f.dead; }); const c = v || at[0]; w.fxn('lightsout', c.x, c.y, {r: s.r * .6, src: ab.id}); });
   }},
 };
 function snag(w, ab, s, f, key, ang) { if (f.dead || !w.touch(f, key, ab.ult ? .25 : .5)) return; w.addMark(f, s.dmg, src(ab.id)); w.hit(f, s.dmg, src(ab.id)); w.fxn('tick', f.x, f.y - f.z, {ang, src: ab.id}); }
 
 export function installPool(W) {
   const P = W.prototype;
-  P.initPool = function () { this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
+  P.initPool = function () { this.fallen = 0; this.host = null; this.moreT = this.overT = this.askT = this.youT = this.hereT = this.lookIn = this.lookOut = -99; this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
   // The deck of this run (heroes.js, `deck`: the share of his cards that is in it). With so many cards, two that belong together would hardly ever meet. The rest stays away until the next run.
   // Every keyword keeps two abilities that can start it, and a link that Unleashes an ability of this deck is always in, and so are the cards made for one ability
   P.dealDeck = function (part) {
@@ -113,11 +114,14 @@ export function installPool(W) {
   // ── using an ability. For Nightveil this stands in for the loop in kit.js
   P.nightKit = function (ab, k, s, dt, fast) {
     const A = this.aug, blade = ab.def.type === 'blade' && ab.id !== this.H.first, real = this.p; let q = null;
-    if (blade && A.doublelife) { q = standing(this).pop(); if (!q) return; this.p = Object.create(real, {x: {value: q.x, writable: true}, y: {value: q.y, writable: true}, anim: {value: null, writable: true}}); }
-    if (this.knack.emptystreet && this.seenN < 10) fast *= 1 + this.knack.emptystreet / 100; const S = this.primed(ab, s, blade, !!q); k.step?.(this, ab, S, dt);
+    if (blade && A.doublelife) { q = standing(this).pop(); if (!q) return; this.lend(q); }
+    if (this.knack.emptystreet && this.seenN < 10) fast *= 1 + this.knack.emptystreet / 100; const S = this.primed(ab, s, blade, !!q); const trick = this.aug.onegoodtrick && this.tied.onegoodtrick; if (trick) fast *= trick === ab.id ? 2 : .75; k.step?.(this, ab, S, trick === ab.id && this.steadyOn(ab) ? dt * 2 : dt);
     if (k.cast && !((ab.cd > 0) && (ab.cd -= dt * fast) > 0)) { const n = ab.casts; ab.idle = k.cast(this, ab, S) === false; if (ab.idle) { ab.cd = .08; ab.idleT = (ab.idleT || 0) + .08; } else { ab.casts++; ab.cd = (s.cd || 1) * (A.favoritetool && ab === this.favorite() ? .75 : 1); if (ab.casts > n) this.wentOff(ab, k, S, blade); if (q && ab.casts > n) { this.fire('doublelife'); q.hitT = this.t; q.act = this.p.anim?.name?.startsWith('slash') ? 'cut' : 'throw'; if (this.p.anim?.ang !== undefined) q.ang = this.p.anim.ang; } } }
-    this.p = real;
+    this.giveBack(real);
   };
+  // somebody else stands in for you while an ability goes off: it starts from there. What it does to you (a heal, a Guard, a moment nothing can hit you) is still yours
+  P.lend = function (q) { this.host = this.p; this.p = Object.create(this.p, {x: {value: q.x, writable: true}, y: {value: q.y, writable: true}, anim: {value: null, writable: true}, face: {value: q.ang ?? this.p.face, writable: true}}); };
+  P.giveBack = function (real) { const s = this.p; if (s === real) return; for (const k of Object.keys(s)) real[k] = s[k]; this.p = real; this.host = null; };
   // its numbers for this one use
   P.primed = function (ab, s, blade, lent) {
     let k = 1; const A = this.aug, big = A.onebigknife && s.n > 1 && (ab.id === this.H.first || ab.id === 'batblade' || ab.id === 'flock' || ab.id === 'whatgoesup' && !ab.ult); if (blade && this.alibi) k *= 2; if (lent) k *= 1.6; if (this.knack.patienthand && ab.idleT >= .95) k *= 1 + this.knack.patienthand / 100; if (ab.id === 'deathmark' && this.tally) k *= 1 + this.tally * .04; if (ab.id === 'fade' && this.calmFor) k *= 1 + this.calmFor * .1; if (ab.id === 'cutthroat' && A.onaroll) k *= this.rolling(); if (k === 1 && !big) return s;
@@ -145,12 +149,12 @@ export function installPool(W) {
   P.cutMul = function (f, one) { const A = this.aug; let k = 1; if (A.reopened && this.t - f.detHit < 2) { k *= 2; this.fire('reopened'); } if (A.holdstill && f.markT > 0) { k *= 1 + Math.min(.75, f.markDmg / 1000); this.fire('holdstill'); } if (one && this.knack.cleanedge) k *= 1 + this.knack.cleanedge / 100; return k; };
   P.afterCut = function (f, o) {
     const A = this.aug; if (f.dead) { if (A.redcarpet && this.carpet < 40) { this.carpet++; this.fire('redcarpet'); } return; } if (!A.finishit || o.src === 'cutthroat' || f.hp > f.maxHp * .2 || !this.touch(f, 'finish', f.boss ? 3 : .5) || !this.ration('finish', 2)) return;
-    const a = this.abilities.find(a => a.id === 'cutthroat'); if (a) { this.fire('finishit'); this.later(.06, () => { if (!f.dead) this.throat(a, f, a.s.dmg * (this.aug.onaroll ? this.rolling() : 1)); }); }
+    const a = this.abilities.find(a => a.id === 'cutthroat'); if (a) { this.fire('finishit'); this.later(.06, () => { if (!f.dead) this.throat(a, f, a.s.dmg * .6 * (this.aug.onaroll ? this.rolling() : 1)); }); }
   };
   P.wideCut = function (dmg, o) { const s = this.t >= this.footT && !o.shade && this.aug.samefootwork && standing(this).sort((a, b) => d2(a, this.p) - d2(b, this.p))[0]; if (!s) return; this.footT = this.t + 1; this.fire('samefootwork'); this.later(.12, () => { if (!this.shades.includes(s)) return; const r = s.r * this.slashReach() * 1.2; s.hitT = this.t; s.act = 'cut'; this.fxn('cut', s.x, s.y, {r, ang: this.p.face, arc: TAU, shade: true}); this.cut(this.near(s.x, s.y, r), dmg * .6, {src: o.src, shade: true, kw: 'shadow'}); }); };
   // Cutthroat's own blow, and what its Boons make of a kill
   P.throat = function (ab, f, dmg) {
-    const x = f.x, y = f.y, cold = this.forkIs(ab, 'frombehind') && this.t - f.meAt > 3, A = this.aug; this.fxn('kill', x, y - f.z, {ang: this.aim(f), r: f.r, big: cold}); this.cut([f], dmg * (cold ? 2 : 1), src(ab.id)); if (!f.dead) return; ab.cd = Math.min(ab.cd, .18); if (ab.ult) this.vanish(1);
+    const x = f.x, y = f.y, cold = this.forkIs(ab, 'frombehind') && this.t - f.meAt > 3, A = this.aug; this.fxn('kill', x, y - f.z, {ang: this.aim(f), r: f.r, big: cold}); this.cut([f], dmg * (cold ? 2 : 1), src(ab.id)); if (!f.dead) return; ab.cd = Math.min(ab.cd, .18); if (ab.ult && !(this.t - ab.st.hidT < 3)) { ab.st.hidT = this.t; this.vanish(1); }
     if (A.onaroll) { this.rolling(); this.roll = Math.min(10, this.roll + 1); this.rollT = this.t; this.fire('onaroll'); } if (A.nobodysaw) { const l = this.near(x, y, 260).filter(q => !q.dead).sort((a, b) => d2(a, f) - d2(b, f)).slice(0, 5); if (l.length) this.fire('nobodysaw'); for (const q of l) { this.addMark(q, dmg * .25, {src: ab.id, holds: true}); this.fxArc(f, q, 'mark'); } }
     if (this.forkIs(ab, 'nowitnesses')) { const q = 84 * this.slashReach(); this.fxn('cut', x, y, {r: q, ang: this.aim(f), arc: TAU}); this.cut(this.near(x, y, q), dmg * .6, src(ab.id)); }
   };
@@ -163,14 +167,14 @@ export function installPool(W) {
   };
   // ── a Detonation: x, y where, f the foe it came out of
   P.wentUp = function (f, x, y, src, gen) {
-    const A = this.aug, t = this.t; if (A.smallprint && !f.dead) { this.fire('smallprint'); this.hit(f, f.maxHp * (f.boss || f.final ? .002 : .04), {src, kw: 'detonate', gen: gen + 1}); }
+    const A = this.aug, t = this.t; if (A.smallprint && !f.dead && (!f.boss && !f.final || this.touch(f, 'print', 1))) { this.fire('smallprint'); this.hit(f, f.maxHp * (f.boss || f.final ? .002 : .04), {src, kw: 'detonate', gen: gen + 1}); }
     if (A.hairtrigger && this.ration('hair', 6)) { const q = this.nearestTo(x, y, 340, q => q !== f && !q.dead && !(q.markT > 0)); if (q) { this.fire('hairtrigger'); this.knife({x, y, ang: atan(q.y - y, q.x - x), dmg: this.boonDmg('knife'), src, pierce: 2, kid: true}); } }
     if (A.lightsgoout) { this.dets = this.dets.filter(d => t - d < 1); this.dets.push(t); if (this.dets.length >= 5 && t >= this.outT) { this.outT = t + 6; this.dets = []; this.fire('lightsgoout'); this.vanish(1.5, true); } }
   };
   P.longerBy = function (f) { if (!this.aug.bodydouble) return; for (const s of this.shades) if (!s.brief && !s.follow && (s.more || 0) < 5 && d2(s, f) < 170 ** 2) { s.more = (s.more || 0) + .5; s.life += .5; this.fire('bodydouble'); } };
   // ── a Veil that has just begun, and an Ambush
   P.hidden = function () {
-    const A = this.aug, p = this.p; this.calmed = this.sharedN = 0; for (const a of this.abilities) if (!a.silent) NK2[a.id]?.hid?.(this, a, a.s);
+    const A = this.aug, p = this.p; this.calmed = this.sharedN = 0; this.tieVeil(); for (const a of this.abilities) if (!a.silent) NK2[a.id]?.hid?.(this, a, a.s);
     if (A.whereiwantyou) { const l = this.near(p.x, p.y, 230 * this.mul.area).filter(f => !f.boss && !f.final); if (l.length) this.fire('whereiwantyou'); for (const f of l) { this.pull(f, p.x, p.y, .28, 46); f.stunT = Math.max(f.stunT, .5); } }
   };
   P.ambushedOne = function (f, src) {
@@ -183,13 +187,13 @@ export function installPool(W) {
   P.aged = function (s, by) { return this.aug.longershadows && !s.brief ? 1 + by * Math.min(8, s.t) : 1; };
   // ── a foe got through
   P.poolWound = function (f) {
-    const A = this.aug, t = this.t, p = this.p; this.carpet = 0;
+    const A = this.aug, t = this.t, p = this.p; this.carpet = 0; this.tieWound();
     if (A.outtheback && t >= this.backT) { const a = f ? atan(p.y - f.y, p.x - f.x) : p.face; if (this.useNow('shadowstep', a, NK2.kit.shadowstep.cast)) { this.backT = t + 6; this.fire('outtheback'); } }
     if (A.badmoment && t >= this.blinkT && p.hp < p.maxHp / 2 && this.hpWas >= p.maxHp / 2 && p.hp > 0) { if (this.useNow('fade', 2, NK2.kit.fade.cast)) { this.blinkT = t + 20; this.fire('badmoment'); } }
   };
   P.stepPool = function (dt) {
     if (this.unseen && this.t > 420) { for (const id of this.unseen) this.banned.delete(id); this.unseen = null; }          // from minute 7 the Boons this run has not seen yet join in, so there is something new to find when the main abilities are done
-    const A = this.aug, p = this.p; this.hpWas = p.hp; this.still = p.moving ? 0 : this.still + dt; if (A.slowexhale && this.veiled && !p.moving) this.veilT += dt / 2;
+    this.watchTies(dt); const A = this.aug, p = this.p; this.hpWas = p.hp; this.still = p.moving ? 0 : this.still + dt; if (A.slowexhale && this.veiled && !p.moving) this.veilT += dt / 2;
     if (A.waitforit && this.still >= .5) { this.calm = true; if (!this.veiled) this.fire('waitforit'); this.vanish(.3, true); this.calm = false; }
     if (A.paranoia && this.veiled && (this.mobT = (this.mobT || 0) - dt) <= 0) { this.mobT = 1; const d = this.boonDmg('mark') * 1.5; let n = 0; for (const f of this.foes.slice()) { if (f.dead || f.boss || f.final || !(f.markT > 0) || !this.inView(f)) continue; if (++n > 40) break; const q = this.nearestTo(f.x, f.y, 150, q => q !== f && !q.dead); if (q) { this.fire('paranoia'); f.face = q.x > f.x ? 1 : -1; this.fxn('tick', q.x, q.y - q.z, {ang: atan(q.y - f.y, q.x - f.x)}); this.hit(q, d, {src: f.markSrc || this.H.first, kw: 'mark', gen: 2}); } } }
   };
@@ -198,6 +202,40 @@ export function installPool(W) {
     const A = this.aug; let n = 0, top = null; for (const f of this.foes) if (!f.dead && this.inView(f)) { n++; if (!top || f.hp > top.hp) top = f; } this.seenN = n; this.top = top;
     if (A.onename) { const p = this.p; let f = this.named; if (!f || f.dead || d2(f, p) > 620 ** 2) f = this.named = this.toughest(420); if (f && !(f.markT > 0)) { this.fire('onename'); this.addMark(f, 0, {src: this.H.first, holds: true}); } }
   };
+  // ── the Boons you put on one ability (nightveil.js, kind `tie`; who chose what is in `tied`, ties.js)
+  P.tiedOn = function (card, id) { return !!this.aug[card] && this.tied?.[card] === id; };
+  P.tieOf = function (card) { const id = this.aug[card] && this.tied?.[card]; return id ? this.abilities.find(a => a.id === id && !a.silent) : null; };
+  // the ones that never stop: they count as used every 3 seconds
+  P.steadyOn = function (ab) { return ab.id === 'badfeeling' || ab.ult && ['whatgoesup', 'redstring', 'bladehalo'].includes(ab.id); };
+  // an ability goes off outside its own turn, from you or from somebody else, and nothing that sets it off counts this one
+  P.goNow = function (ab, mul = 1, at = null) {
+    if (this.nowIn || !ab) return false; const real = this.p, k = NK2.kit[ab.id], s = {...ab.s}, ult = ab.ult, cd = ab.cd, st = ab.st; for (const x of ['dmg', 'boost']) if (s[x]) s[x] *= mul; let ok = true; this.nowIn = true; if (at) this.lend(at);
+    this.as(ab, () => { const p = this.p;
+      if (ab.id === 'upyoursleeve') { const was = st.up; st.up = s.n; st.gap = 0; const n = ab.casts; k.step(this, ab, s, 0); ok = ab.casts > n; if (!ok) st.up = was; }
+      else if (ab.id === 'badfeeling') { const l = this.near(p.x, p.y, s.r).slice(); ok = l.length > 0; for (const f of l) { this.addMark(f, s.dmg, {src: ab.id, holds: true}); this.hit(f, s.dmg, src(ab.id)); } }
+      else if (ab.id === 'lastbreath') { const n = ab.casts; st.set = true; k.unveil(this, ab, s); ok = ab.casts > n; }
+      else if (ab.id === 'hollowcloak') this.onBlock?.(null);
+      else if (ab.id === 'wireddoor') { const l = (st.l || []).filter(z => !z.gone && !z.lit); if (l.length) for (const z of l) z.trip(0); else ok = k.cast(this, ab, s) !== false; }
+      else { if (this.steadyOn(ab)) ab.ult = false; st.now = ab.id === 'shadowstep' ? p.face : 1; ok = k.cast(this, ab, s) !== false; st.now = null; ab.ult = ult; } });
+    ab.cd = cd; ab.sawN = ab.casts; if (at) this.giveBack(real); this.nowIn = false; return ok;
+  };
+  P.watchTies = function (dt) {
+    if (!this.tied) return; const done = new Set(); for (const id in this.tied) { const ab = this.tieOf(id); if (!ab || done.has(ab)) continue; done.add(ab); let n = ab.casts - (ab.sawN ?? ab.casts); ab.sawN = ab.casts; if (this.steadyOn(ab) && (ab.steadyT = (ab.steadyT || 0) + dt) >= 3) { ab.steadyT = 0; n = 1; } if (n > 0) this.tieUsed(ab); }
+  };
+  P.tieUsed = function (ab) {
+    const p = this.p, id = ab.id;
+    if (this.tiedOn('oncemore', id) && (ab.moreN = (ab.moreN || 0) + 1) % 3 === 0 && !(this.t - this.moreT < 1.5)) this.later(.4, () => { if (this.tieOf('oncemore') === ab && this.goNow(ab)) { this.moreT = this.t; this.fire('oncemore'); } });
+    if (this.tiedOn('oneforyou', id) && !(this.t - this.youT < 1)) { const l = this.near(p.x, p.y, 380).slice().sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 5); if (l.length) { this.youT = this.t; this.fire('oneforyou'); for (const f of l) this.knife({x: p.x, y: p.y, ang: this.aim(f), dmg: this.boonDmg('knife') * 2, src: id, pierce: 3}); } }
+    if (this.tiedOn('overthere', id) && !(this.t - this.overT < 1)) { const q = standing(this).pop(); if (q) this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.overT = this.t; this.fire('overthere'); } }); }
+  };
+  P.tieWound = function () { const ab = this.tieOf('hadtoask'); if (ab && !(this.t - this.askT < 3) && this.goNow(ab)) { this.askT = this.t; this.fire('hadtoask'); } };
+  P.tieVeil = function () { const ab = this.tieOf('whiletheylook'); if (!ab || this.nowIn) return; const k = this.veiled ? 'lookIn' : 'lookOut'; if (this.t - this[k] < 2) return; if (this.goNow(ab)) { this[k] = this.t; this.fire('whiletheylook'); } };
+  P.tieSlain = function (f, o) {
+    const id = o.src, w = this; if (!id) return;
+    if (this.tiedOn('whileimhere', id) && !this.nowIn) { const ab = this.tieOf('whileimhere'); if ((ab.killN = (ab.killN || 0) + 1) >= 8 && !(this.t - this.hereT < 1)) { ab.killN = 0; this.hereT = this.t; this.later(.05, () => { if (this.goNow(ab)) this.fire('whileimhere'); }); } }
+    if (this.tiedOn('looseends', id) && this.ration('ends', 6)) { const l = this.near(f.x, f.y, 240).filter(q => q !== f && !q.dead).sort((a, b) => d2(a, f) - d2(b, f)).slice(0, 3), d = (this.tieOf('looseends').s.dmg || 20) * .5; if (l.length) this.fire('looseends'); for (const q of l) { this.addMark(q, d, {src: id, holds: true}); this.fxArc(f, q, 'mark'); } }
+  };
+  P.tieHitNight = function (f, o) { if (!this.tiedOn('cleanup', o.src) || f.dead || f.boss || f.final || !(f.hp > 0) || f.hp > f.maxHp * .15 || o.clean) return; this.later(.05, () => { if (f.dead || !this.ration('clean', 12)) return; this.fire('cleanup'); this.fxn('kill', f.x, f.y - f.z, {ang: this.aim(f), r: f.r}); this.hit(f, f.hp + 1, {src: o.src, cut: true, echo: true, clean: true}); }); };
   // Knacks and Boons that only change how hard a hit is
   P.poolIn = function (f, dmg, o) {
     const N = this.knack; let k = 0; if (N.sharpeye) { if (!(f.loneAt > this.t)) { f.loneAt = this.t + .25; f.lone = this.near(f.x, f.y, f.r + 34).length < 2; } if (f.lone) k += N.sharpeye; } if (N.wronglead && f.baitT > this.t) k += N.wronglead; if (N.insidejob && (f.stunT > 0 || f.slowT > 0 || f.rootT > 0)) k += N.insidejob; if (N.lastpage && f.final) k += N.lastpage * this.bossesDown; return dmg * (1 + k / 100);

@@ -57,15 +57,17 @@ export const D = {
   answer: 3, answerMul: 2, twin: .5, party: 4, packed: 3, start: 3, scraps: 2, mercy: 1, fur: .5, meal: 8, wolfRange: 460,
   heavy: 1.75, low: 1.4, lowFor: 2, three: 1.2, ronin: 1.4, roninHp: .65, wound: 1.2, heavyBelly: .9, tired: 40, bare: 1.9, foot: 1.6,
   // Dashes and Afterimages.   gap: seconds between two Dashes · leg: how long a Dash takes · run: how long an Afterimage takes to run through · most: how many can run out at one time
+  // where, whereGap, others, aloneGap, thing, thingGap, says, saysGap, byGap: the cards that go on an ability he chose (oathties.js)
   // base, grow: what one that an Art sends deals, and how much more with each level · len, wide: how far it runs, and how wide it Cuts
   dashGap: 1, leg: .15, imgRun: .4, imgMost: 12, imgBase: 10, imgGrow: 1.1, imgLen: 190, imgWide: 60, imgTwo: 1.25, imgThree: 2, imgSee: 400,
   behind: 2, soon: 1, wound2: 1.6, lead: 5, them: 3, teeth: 12, teethGive: 3, other: .5, left: .03, leftMost: .6, plate: .08, plateMost: 1.2, sharp: 1.5, sharpGap: 2, turn: 1.57, turnFor: .5,
-  breath: 6, breathMost: 8, over: 1.3, last: .3, lastMost: 3, draw: .6, air: .5, know: 10, knowGap: 2, name: .15, nameMost: 2, lands: 2, footHit: 2, footWait: .5, thin: .6, step: 22,
+  breath: 6, breathMost: 8, over: 1.3, last: .3, lastMost: 3, draw: .6, air: .5, know: 10, knowGap: 2, name: .15, nameMost: 2, lands: 2, footHit: 2, footWait: .5, thin: .6, step: 22, pathMore: .4,
+  where: 10, whereGap: 2, others: 3, aloneGap: 1, thing: .5, thingGap: 2, says: 5, saysGap: 4, byGap: 3,
 };
 
 // Oathless on Normal. The names are explained at STREET in sim/world.js
 export const STREET = {weak: .32, slow: .5, worth: 2, least: 55, form: 2.1, forms: 3, rerolls: 6,
-  hps: [[30, 1], [90, 1.25], [150, 1.25], [190, 1.75], [240, 1.75], [280, 3.7], [320, 4.83], [360, 5.42], [600, 13.8], [900, 62]], hits: [[150, 1], [190, 1.25], [280, 1.25], [330, 1.1], [360, 1.1], [480, 1.5]]};
+  hps: [[30, 1], [90, 1.25], [150, 1.25], [190, 1.65], [240, 1.7], [280, 3.2], [320, 4.2], [360, 4.8], [480, 7.8], [600, 11.6], [900, 54]], hits: [[150, 1], [190, 1.25], [280, 1.25], [330, 1.1], [360, 1.1], [480, 1.42]]};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'oathless', makes: [home], uses: [], needs: [], first: true, vs: null, ...o});
 export const ABILITIES = [
@@ -76,12 +78,12 @@ export const ABILITIES = [
     a: {id: 'twostrokes', name: 'Two Strokes', text: '*Cuts a second time* in the same direction for 70% damage.'},
     b: {id: 'straightthrough', scale: {cut: .7, devour: .7}, name: 'Straight Through', text: '*Cuts in a straight line twice as long* instead of an arc. The nearest foe in the line takes double damage.'}}),
   A('flyingcut', 'Flying Cut', 'cut', 'blade', 'a flying slash', {scale: {cut: 1}, text: 'Sends a Cut flying at the nearest foe. *It goes through every foe in its path.*',
-    base: {cd: 2.6, dmg: 15, r: 38, n: 1, speed: 400, range: 440},
+    base: {cd: 2.6, dmg: 17, r: 38, n: 1, speed: 400, range: 440},
     r2: ['25% wider, +25% damage', {r: 1.25, dmg: 1.25}], r4: ['+1 slash, +40% damage', {n: '+1', dmg: 1.4}], r5: ['+1 slash', {n: '+1'}],
     a: {id: 'widening', name: 'Widening', text: '*The slash grows as it flies*, up to twice its width.'},
     b: {id: 'bothsides', scale: {cut: .7, rush: .7}, name: 'Both Sides', text: '*Also sends the same slashes behind you.*'}}),
   A('onestroke', 'One Stroke', 'cut', 'blade', 'the highest-HP foe', {scale: {cut: 1}, text: 'Cuts the highest-HP foe in range for heavy damage.',
-    base: {cd: 3.4, dmg: 84, range: 330, n: 1, r: 70},
+    base: {cd: 3.4, dmg: 115, range: 330, n: 1, r: 70},
     r2: ['+50% damage', {dmg: 1.5}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Also Cuts the foe with the next highest HP*', {n: '+1'}],
     a: {id: 'andthenext', scale: {rush: 1}, name: 'And the Next', text: '*When it kills its target, it Cuts another foe at once*, up to 4 more times.'},
     b: {id: 'widestroke', name: 'Wide Stroke', text: '*Also Cuts every foe around the target* for 50% damage.'}}),
@@ -92,8 +94,8 @@ export const ABILITIES = [
     b: {id: 'openair', name: 'Cross Cut', text: '*Each one also Cuts every foe around its target* for 60% damage.'}}),
   // it answers to feet: nothing but a turn sets it off
   A('secondthought', 'Second Thought', 'cut', 'blade', 'when you turn', {scale: {cut: 1}, text: '*Cuts a long line in front of you each time you turn sharply*, by 90 degrees or more. Ready again after {cd} seconds.',
-    base: {cd: 1.3, dmg: 34, len: 270, w: 58, back: 0},
-    r2: ['25% longer, +30% damage', {len: 1.25, dmg: 1.3}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Also Cuts a line behind you*', {back: '+1'}],
+    base: {cd: 1.3, dmg: 38, len: 270, w: 58, back: 0},
+    r2: ['25% longer, +30% damage', {len: 1.25, dmg: 1.3}], r4: ['Twice the damage', {dmg: 2}], r5: ['*Also Cuts a line behind you.* With Pivot, the circle is 20% wider instead', {back: '+1'}],
     a: {id: 'onyourheel', name: 'On Your Heel', text: 'If it hits 5 or more foes, *it is ready again at once*.'},
     b: {id: 'pivot', scale: {cut: .7, rush: .7}, name: 'Pivot', text: '*Cuts a full circle around you* instead of a line.'}}),
   // ───────────── DEVOUR
@@ -124,12 +126,12 @@ export const ABILITIES = [
     b: {id: 'eatinahurry', name: 'Eat in a Hurry', text: 'If it eats 5 or more foes at once, *the next Devour is ready 3 seconds sooner*.'}}),
   // ───────────── RUSH
   A('loosethepack', 'Loose the Pack', 'rush', 'blade', 'homing wolves', {scale: {rush: 1}, text: 'Sends out {n} wolves. Each one runs down a foe and bites it for {dmg} damage. *While you Rush, it sends 2 more.*',
-    base: {cd: 3, dmg: 21, n: 3},
+    base: {cd: 3, dmg: 27, n: 3},
     r2: ['+1 wolf', {n: '+1'}], r4: ['+1 wolf, +60% damage', {n: '+1', dmg: 1.6}], r5: ['+2 wolves', {n: '+2'}],
     a: {id: 'tasteofblood', name: 'Taste of Blood', text: '*A wolf that kills its foe runs at another one*, up to 3 more times.'},
     b: {id: 'alpha', scale: {devour: 1}, name: 'Alpha', text: 'Sends half as many wolves. *They are bigger and hit every foe around their target* for triple damage.'}}),
   A('afterimage', 'Muscle Memory', 'rush', 'blade', 'repeats an ability', {scale: {rush: 1}, text: 'Hits foes near you. *Then {n} of your other Attack or Trap abilities go off again*, chosen at random, for {share}% damage. While you Rush, 1 more does.',
-    base: {cd: 5.5, dmg: 18, r: 135, n: 1, share: 60},
+    base: {cd: 5.5, dmg: 28, r: 135, n: 1, share: 70},
     r2: ['The abilities deal 20% more of their damage', {share: '+20'}], r4: ['*1 more ability goes off again*', {n: '+1', dmg: 1.5}], r5: ['The abilities deal 40% more of their damage', {share: '+40'}],
     a: {id: 'beststudent', name: 'Best Side', text: '*It is always your highest-ranked abilities* instead of random ones.'},
     b: {id: 'threeofyou', name: 'All of It', text: '*2 more abilities go off again*, but they deal 30% less damage.'}}),
@@ -150,7 +152,7 @@ export const ABILITIES = [
     a: {id: 'heldbreath', name: 'Held Breath', text: '*Stuns every foe you pass* for 1.5 seconds, bosses for 0.4 seconds.'},
     b: {id: 'nofootprints', name: 'No Footprints', text: '*Nothing can hurt you for 1 more second* after the Dash.'}}),
   A('alreadythere', 'Already There', 'image', 'blade', 'runs through crowds', {scale: {image: 1}, text: '*Sends {n} Afterimages*, each through a different crowd near you.',
-    base: {cd: 3.5, dmg: 29, n: 2, len: 190, w: 60},
+    base: {cd: 3.5, dmg: 34, n: 2, len: 190, w: 60},
     r2: ['+1 Afterimage', {n: '+1'}], r4: ['Twice the damage', {dmg: 2}], r5: ['+2 Afterimages', {n: '+2'}],
     a: {id: 'andbackagain', name: 'And Back Again', text: '*Each Afterimage also runs back to you*, and Cuts every foe on the way for 70% damage.'},
     b: {id: 'alltogether', name: 'All Together', text: '*All of them run through the biggest crowd*, from different sides. Foes that 3 or more of them pass take 50% more damage.'}}),
@@ -159,8 +161,8 @@ export const ABILITIES = [
     r2: ['+35% damage, 20% further', {dmg: 1.35, len: 1.2}], r4: ['Twice the damage', {dmg: 2}], r5: ['*3 stretches* instead of 2', {n: '+1'}],
     a: {id: 'sharpcorner', name: 'Sharp Corners Only', text: '*Stuns every foe near you at the end of each stretch* for 1 second, bosses for 0.2 seconds.'},
     b: {id: 'straightthroughthem', scale: {image: .6, cut: .6}, name: 'Straight Through Them', text: 'All the stretches go straight ahead, and *you also Cut every foe you pass*.'}}),
-  A('whereyouwere', 'Where You Were', 'image', 'trap', 'the path you walked', {scale: {image: 1}, text: '*An Afterimage runs the exact path you took during the last {life} seconds* and Cuts every foe on it.',
-    base: {cd: 5, dmg: 34, w: 54, life: 3, back: 0},
+  A('whereyouwere', 'Where You Were', 'image', 'trap', 'the path you walked', {scale: {image: 1}, text: '*An Afterimage runs the exact path you took during the last {life} seconds* and Cuts every foe on it. Extra Afterimages run the same path for 40% damage.',
+    base: {cd: 4, dmg: 60, w: 84, life: 3, back: 0},
     r2: ['Your path of 1 more second', {life: '+1'}], r4: ['Twice the damage, 40% wider', {dmg: 2, w: 1.4}], r5: ['*A second Afterimage runs the path the other way*', {back: '+1'}],
     a: {id: 'fullcircle', name: 'Full Circle', text: '*If your path crosses itself, every foe inside the loop is Cut too*, for double damage.'},
     b: {id: 'notimetowait', scale: {image: .7, rush: .7}, name: 'No Time to Wait', text: '*While you Rush, it is ready twice as fast.*'}}),
@@ -170,10 +172,10 @@ export const ABILITIES = [
     a: {id: 'catchmethen', scale: {image: .6, rush: .6}, name: 'Catch Me Then', text: '*You Rush for 3 seconds* after the Dash.'},
     b: {id: 'lookcloser', name: 'Look Closer', text: '*3 more Afterimages run* through the foes you left behind.'}}),
   A('allatonce', 'All at Once', 'image', 'trap', 'the highest-HP foe', {scale: {image: .7, cut: .5}, text: '{n} Afterimages surround the highest-HP foe near you, and *all of them run through it at the same moment*.',
-    base: {cd: 6, dmg: 25, n: 4, len: 180, w: 46},
+    base: {cd: 6, dmg: 52, n: 4, len: 180, w: 46},
     r2: ['+1 Afterimage, +25% damage', {n: '+1', dmg: 1.25}], r4: ['Twice the damage', {dmg: 2}], r5: ['+3 Afterimages', {n: '+3'}],
     a: {id: 'nobodymoves', name: 'Nobody Moves', text: '*Stuns that foe* from the moment they surround it until they Cut it, bosses for 0.3 seconds.'},
-    b: {id: 'andyou', name: 'And You', text: '*You Dash through it too*, and Cut every foe you pass for triple damage. This counts as a Dash, but cards can\'t make All at Once ready sooner.'}}),
+    b: {id: 'andyou', name: 'And You', text: '*You Dash through it too*, and Cut every foe you pass for triple damage. This counts as a Dash, but cards that make your Dashes ready sooner don\'t work on All at Once.'}}),
 ];
 const DASHES = ['walkpast', 'zigzag', 'wrongone'], STARTED = ['walkpast', 'zigzag'];          // the Dashes that a build may hold, and those that cards can make ready sooner
 
@@ -183,6 +185,11 @@ const deep = (id, name, key, text, o) => ({id, name, who: 'oathless', kind: 'dee
 const kind = (id, name, types, text, o) => ({id, name, who: 'oathless', kind: 'type', keys: [], types, text, ...o});
 const own = (id, name, of, keys, text, o) => ({id, name, who: 'oathless', kind: 'own', of, needs: of, keys, text, ...o});
 const change = (id, name, keys, text, cost, o) => ({id, name, who: 'oathless', kind: 'change', keys, text, cost, ...o});
+// a card that goes on an ability he chooses. sort: may it go on this one? note: what is different there
+const tie = (id, name, keys, text, sort, note) => ({id, name, who: 'oathless', kind: 'tie', tie: true, keys, text, sort, note});
+const UNCUT = ['openjaws', 'giveitback', 'comecloser', 'wolftrap', 'cleanplate', 'loosethepack', 'afterimage', 'burningsteps'], quick = (w, ab) => ab.id !== 'wrongone' && ab.id !== 'burningsteps';          // the ones whose hits are not Cuts by themselves · the ones a card can make ready
+const once = (w, ab) => !ab ? '' : !w.stops(ab) ? 'It never stops, so it goes off one extra time instead.' : ab.id === 'secondthought' ? 'It goes off right away, without a turn.' : ab.id === 'longstride' ? 'It goes off right away, however many steps you took.' : '';
+const goesOff = (w, ab) => ab && !w.stops(ab) ? 'It never stops, so this counts it every 2 seconds.' : '';
 export const FIGHT = {bareblade: 'shortwork', shortwork: 'bareblade', neverstop: 'keeprunning', keeprunning: 'neverstop'};
 export const AUGMENTS = [
   link('answer', 'The Answer', ['devour', 'cut'], 'After the sword Devours a hit, *your next 3 Cut attacks deal double damage*.'),
@@ -196,7 +203,7 @@ export const AUGMENTS = [
   link('nomercy', 'No Mercy', ['cut', 'rush'], 'When a Cut attack kills 3 or more foes, *you Rush for 1 second longer*. If you weren\'t Rushing, you Rush for 1 second.'),
   link('twinshadow', 'Twin Shadow', ['rush', 'cut'], '*While you Rush, every 2nd Cut attack happens again* in the same place, for 50% damage.'),
   link('huntingparty', 'Hunting Party', ['cut', 'rush'], 'When a Cut kills a foe while you Rush, *a wolf runs out*. At most 4 a second.'),
-  link('runningstart', 'Running Start', ['rush', 'cut'], '*The first Cut attack of every Rush deals triple damage.*'),
+  link('runningstart', 'Running Start', ['rush', 'cut'], '*Each time you start or lengthen a Rush, your next Cut attack deals triple damage.*'),
   link('leftovers', 'Leftovers', ['cut', 'devour'], 'While a Devour is ready, each foe your Cuts kill makes your next Counter deal 3% more damage, *up to 60% more*.'),
   link('sharpturn', 'Sharp Turn', ['cut', 'rush'], '*After you turn by 90 degrees or more, your next Cut attack reaches 50% further.* At most once every 2 seconds.'),
   link('catchbreath', 'Catch Your Breath', ['rush', 'devour'], '*When a Rush ends, you heal 1 HP for every 6 foes you killed during it*, up to 8 HP.'),
@@ -223,13 +230,23 @@ export const AUGMENTS = [
 
   // for one ability: more makes it happen more often · sets, it sets something else off · by, something else sets it off · joins ties it to the rest of the loop
   own('neverlaststep', 'Never the Last Step', STARTED, ['image'], '*Every foe a Dash or its Afterimages kill makes your Dashes ready 0.3 seconds sooner*, up to 3 seconds for each Dash.', {role: 'more'}),
-  own('drawonthemove', 'Draw on the Move', DASHES, ['image', 'cut'], '*When you Dash, your highest-ranked Attack ability goes off where the Dash ends*, for 60% damage. It doesn\'t set off anything else.', {role: 'sets', types: ['blade']}),
+  own('drawonthemove', 'Draw on the Move', DASHES, ['image', 'cut'], '*When you Dash, your highest-ranked Attack ability goes off where the Dash ends*, for 60% damage. That is never Muscle Memory. It doesn\'t set off anything else.', {role: 'sets', types: ['blade']}),
   own('eatenontheway', 'Eaten on the Way', DASHES, ['image', 'devour'], '*If a foe touches you during a Dash, the sword Devours that hit*, even if no Devour is ready. At most once for each Dash.', {role: 'joins'}),
   own('answerwithyourfeet', 'Answer With Your Feet', STARTED, ['devour', 'image'], '*When you fire a Counter, your Dashes are ready at once.*', {role: 'by'}),
   own('nothingbutair', 'Nothing but Air', ['flyingcut'], ['cut'], '*Every 2nd First Cut also sends out a Flying Cut* for half damage. It doesn\'t set off anything else.', {role: 'by'}),
   own('theyknowtheway', 'They Know the Way', ['loosethepack'], ['rush'], '*Every 10th foe your wolves kill sends out the whole pack again.* At most once every 2 seconds.', {role: 'more'}),
   own('nameyourtarget', 'Name Your Target', ['onestroke'], ['cut'], 'One Stroke picks its next target in advance. *Every hit that foe takes from your other attacks makes One Stroke ready 0.15 seconds sooner*, up to 2 seconds each time.', {role: 'more'}),
   own('whereitlands', 'Where It Lands', ['wolftrap'], ['devour', 'cut'], '*A pair of jaws also opens where your Counter hits the most foes.* It stays for 2 seconds.', {role: 'by'}),
+
+  // for whichever ability he likes (sim/ties.js; what they do: sim/oathties.js). They change when it goes off, or what it sets off
+  tie('morewhere', 'More Where That Came From', ['cut'], 'Every 10th foe {x} kills *makes it ready again at once*. At most once every 2 seconds.', quick, once),
+  tie('speaksecond', 'Speak Second', ['devour'], '*{x} is ready at once each time you fire a Counter.*', quick, once),
+  tie('passingby', 'Just Passing By', ['image'], '*{x} is ready at once each time you Dash.* At most once every 3 seconds.', (w, ab) => quick(w, ab) && !STARTED.includes(ab.id) && w.holdsAny(DASHES), once),
+  tie('onething', 'One Thing Leads to Another', [], 'Each time {x} goes off, *your highest-ranked other Attack ability goes off too*, for 50% damage. That is never Muscle Memory. At most once every 2 seconds. It doesn\'t set off anything else.', (w, ab) => w.abilities.some(a => a !== ab && !a.silent && a.def.type === 'blade' && a.id !== 'afterimage'), goesOff),
+  tie('neveralone', 'Never Alone', ['image'], '*Each time {x} goes off, an Afterimage also runs* through the biggest crowd near you. At most once a second.', () => true, goesOff),
+  tie('swordsays', 'The Sword Has the Last Word', ['devour'], '*Every 5th time {x} goes off, you fire a Counter*, even if the sword Devoured nothing. At most once every 4 seconds.', () => true, goesOff),
+  tie('calltheothers', 'Call the Others', ['rush'], '*Each foe {x} kills sends out a wolf.* At most 3 a second. Kills by these wolves don\'t count.', () => true),
+  tie('everyblade', 'Everything Is a Blade', ['cut'], '*Every hit from {x} counts as a Cut*, so it kills foes it leaves below {line}% HP. It is still not a Cut attack.', (w, ab) => UNCUT.includes(ab.id)),
 
   kind('lowstance', 'Low Stance', ['trap', 'blade'], 'After you use a Trap ability, your Attack abilities deal 40% more damage for 2 seconds.'),
   kind('threeschools', 'Three Schools', ['blade', 'trap', 'cover'], 'You deal 20% more damage while you have an Attack, a Trap and a Defense ability.', {sure: true}),
@@ -246,23 +263,23 @@ export const AUGMENTS = [
   change('ronin', 'Ronin', [], 'You deal 40% more damage.', 'You have 35% less max HP.', {sure: true}),
 ];
 // One fixed rarity for each Art: 0 Common, 1 Uncommon, 2 Rare, 3 Legendary. No link Art is Legendary, because an ability needs its own to be Unleashed
-const RARE = ['answer scraps nomercy headstart heavyhand longreach goodmeal lowstance firstfoot leftovers sharpturn twostepsahead borrowedteeth overstep', 'cutbothways theycome runningstart huntingparty stillhungry shortwork bigbite keeprunning heavypaws threeschools catchbreath closebehind samewound feedthemtoo neverlaststep answerwithyourfeet theyknowtheway nameyourtarget whereitlands',
-  'secondhelping twinshadow thickfur twomouths runover bareblade starving noscabbard fullbelly norest followmylead everyoneanswers onemoreofyou drawonthemove eatenontheway nothingbutair thinair', 'neverstop ronin allfootwork'];
+const RARE = ['answer scraps nomercy headstart heavyhand longreach goodmeal lowstance firstfoot leftovers sharpturn twostepsahead borrowedteeth overstep', 'cutbothways theycome runningstart huntingparty stillhungry shortwork bigbite keeprunning heavypaws threeschools catchbreath closebehind samewound feedthemtoo neverlaststep answerwithyourfeet theyknowtheway nameyourtarget whereitlands morewhere onething neveralone calltheothers everyblade',
+  'secondhelping twinshadow thickfur twomouths runover bareblade starving noscabbard fullbelly norest followmylead everyoneanswers onemoreofyou drawonthemove eatenontheway nothingbutair thinair speaksecond passingby swordsays', 'neverstop ronin allfootwork'];
 RARE.forEach((l, tier) => { for (const id of l.split(' ')) AUGMENTS.find(a => a.id === id).tier = tier; });
 
 // What each ability turns into. First Cut takes any link with Cut in it
 // An Unleashed form also grows from the other power in the link that did it
 export const ULT = {
-  firstcut: {link: 'answer', any: 'cut', name: 'The Last Cut', text: 'Cuts every foe around you, 50% more often and with 30% more range', by: {devour: 'and every 6th one readies a Devour', rush: 'and Cuts twice each time while you Rush', image: 'and every 3rd one sends out an Afterimage'}, other: 'and the other keyword in the link adds to it: with Devour, every 6th one readies a Devour; with Rush, it Cuts twice each time while you Rush; with Afterimage, every 3rd one sends out an Afterimage', set: {cd: .667, r: 1.3}},
+  firstcut: {link: 'answer', any: 'cut', name: 'The Last Cut', text: 'Cuts 35% more often and 40% further, in front of you and behind you', by: {devour: 'and every 6th one readies a Devour', rush: 'and Cuts twice each time while you Rush', image: 'and every 3rd one sends out an Afterimage'}, other: 'and the other keyword in the link adds to it: with Devour, every 6th one readies a Devour; with Rush, it Cuts twice each time while you Rush; with Afterimage, every 3rd one sends out an Afterimage', set: {cd: .74, r: 1.4}},
   flyingcut: {link: 'twinshadow', name: 'Horizon', text: '*Sends 8 slashes in every direction* that fly 30% further.', set: {range: 1.3, r: 1.15, dmg: 1.2}},
   onestroke: {link: 'runningstart', name: 'The Duel', text: '*Cuts the 6 highest-HP foes in range*, one after another, with 40% more reach.', set: {n: '+4', range: 1.4, dmg: 1.2}},
   thousandcuts: {link: 'huntingparty', name: 'Cut to Ribbons', text: '*Never stops.* Cuts 16 random foes near you every second.', set: {dmg: 1.2, r: 1.2}},
   openjaws: {link: 'headstart', name: 'Bottomless', text: '*The sword can hold 2 more Devours ready*, and this readies 2 at a time. Its bite deals 50% more damage and is 40% wider.', set: {dmg: 1.5, r: 1.4}},
   giveitback: {link: 'secondhelping', name: 'Paid in Full', text: 'Swings twice. *It always counts as if the sword had just Devoured 3 hits.*', set: {r: 1.25, dmg: 1.2}},
-  comecloser: {link: 'cutbothways', name: 'No Way Past', text: '*Pulls in every foe on screen*, then bites every foe around you 3 times.', set: {r: 1.3, dmg: .8}},
+  comecloser: {link: 'cutbothways', name: 'No Way Past', text: '*Pulls in every foe on screen*, then bites every foe around you 3 times.', set: {r: 1.3, dmg: .5}},
   wolftrap: {link: 'scraps', name: 'The Ground Is Hungry', text: '*The jaws never close. They crawl to the biggest crowd near you*, bite twice as often and are 40% wider.', set: {r: 1.4, dmg: 1.3}},
   walkpast: {link: 'followmylead', name: 'Gone Already', text: '*4 more Afterimages run out each time*, each through a different crowd. You Dash 30% further.', set: {len: 1.3, w: 1.3, dmg: 1.4, images: '+4'}},
-  alreadythere: {link: 'closebehind', name: 'A Street Full of You', text: '*Every Afterimage that kills a foe sends out 1 more*, up to 10 each time you use it.', set: {dmg: 1.2}},
+  alreadythere: {link: 'closebehind', name: 'A Street Full of You', text: '*Every Afterimage that kills a foe sends out 1 more*, up to 10 each time you use it.', set: {dmg: 1.7}},
   zigzag: {link: 'twostepsahead', name: 'Can\'t Be Drawn', text: '*6 stretches in a row*, and nothing can hurt you until 1 second after the last one.', set: {n: '+3', dmg: 1.2}},
   whereyouwere: {link: 'samewound', name: 'Every Step You Took', text: '*Your path of the last 8 seconds*, and it is ready again in less than half the time.', set: {life: '+4', cd: .42}},
   wrongone: {link: 'feedthemtoo', name: 'Which One Is It', text: '*It can happen twice before it has to be ready again*, and each time all your other Dashes are ready at once.', set: {dmg: 1.6, r: 1.25}},

@@ -43,7 +43,20 @@ export function drawFloorFx(r, w, t) {
 
 export function drawPickups(r, w, t) {
   for (const c of w.litter) if (r.vis(c)) { const left = 3 - (w.t - c.t), k = Math.min(1, left / .6), g = 56 + 8 * Math.sin(t * 6); r.fx(K.light, c.x, c.y, 0, g * k, g * k, 0, 0, 0, 0, 0, PAL.tremor, .75, 0); r.shadow(c.x, c.y + 3, 13 * k, .6); r.spr('chunk', c.x, c.y, 13 + Math.abs(Math.sin(t * 4 + c.x)) * 7, 40 * k, c.x, WHITE, 1, 1, 0, 1); }          // Waste Nothing: walk over it and he throws it. It hops in gold light like anything to pick up, and shrinks away: blinking looked like it was about to go off
-  for (const q of w.gems) if (r.vis(q)) { const bank = q === w.bank, n = bank ? 'gem2' : q.v < 2.4 ? 'gem0' : q.v < 10 ? 'gem1' : 'gem2'; r.spr(n, q.x, q.y, 6 + (q.pull ? 0 : Math.sin(t * 3 + q.x) * 1.6), (bank ? 34 : n === 'gem2' ? 22 : n === 'gem1' ? 16 : 13) * LENS.small, 0, WHITE, 1, 1, 0, 1); }
+  let trails = 0;
+  for (const q of w.gems) if (r.vis(q)) {
+    const bank = q === w.bank, n = bank ? 'gem2' : q.v < 2.4 ? 'gem0' : q.v < 10 ? 'gem1' : 'gem2';
+    const age = Math.min(1, Math.max(0, (w.t - (q.born ?? -1)) / .28));
+    const arc = Math.sin(age * Math.PI), rush = Math.min(1, q.pull / 650);
+    const z = 6 + (q.pull ? rush * 10 : Math.sin(t * 3 + q.x) * 1.6) + arc * 13;
+    const size = (bank ? 34 : n === 'gem2' ? 22 : n === 'gem1' ? 16 : 13) * LENS.small;
+    if (rush && trails++ < 48) {
+      const dx = q.x - w.p.x, dy = q.y - w.p.y, k = (4 + rush * 13) / Math.max(1, Math.hypot(dx, dy));
+      for (let j = 2; j > 0; j--) r.spr('dot', q.x + j * dx * k, q.y + j * dy * k,
+        z - j, size * (.7 - j * .17), 0, bank ? [1, .74, .22] : [.46, .91, 1], .81 - j * .24, 1, 0, 1);
+    }
+    r.spr(n, q.x, q.y, z, size * (1 + .22 * arc + .14 * rush), 0, WHITE, 1, 1, 0, 1);
+  }
   for (const it of w.items) { const b = Math.abs(Math.sin(it.t * 3)) * 5, s = SIZE[it.kind] * LENS.small; r.shadow(it.x, it.y + 4, s * .45, .8); if (it.kind === 'chest' || it.kind === 'augment') r.fx(K.light, it.x, it.y, 0, 90, 90, 0, 0, 0, 0, 0, it.kind === 'augment' ? PAL.force : PAL.tremor, .45 + .15 * Math.sin(t * 5), 0); r.spr(it.kind, it.x, it.y, 14 + b, s, 0, WHITE, 1, 1, 0, 1); const g = (t * .6 + it.x * .013) % 1; if (g < .3) r.spr('glint', it.x + s * .26, it.y + 2, 14 + b + s * .3, s * .8 * Math.sin(g / .3 * Math.PI), 0, WHITE, 1, 1, 0, 1); }
   // something is ready to be Unleashed: whoever carries a chest shows it over its head, in gold light
   if (w.ready().length) for (const f of w.foes) if (f.boss && f.chest && !f.augment && !f.dead && r.vis(f)) { const z = (r.top ? r.top(f) : f.r * 3) + 34, q = 1 + .1 * Math.sin(t * 7); r.fx(K.light, f.x, f.y, 0, 150 * q, 150 * q, 0, 0, 0, 0, 0, PAL.tremor, .7, 0); r.spr('chest', f.x, f.y + 4, z, 66 * LENS.small * q, 0, WHITE, 1, 1, 0, 1); }

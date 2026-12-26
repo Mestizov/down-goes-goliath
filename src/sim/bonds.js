@@ -11,7 +11,7 @@ const put = (id, u, m) => { const s = USES[id][1].replace('{u}', u).replace('{m}
 
 // does an Augment he holds work on an attack with these tags that makes these keywords?
 export function worksOn(w, id, tags, made, of) {
-  const a = AUG[id]; if (!w.works(a) || id === 'onefist') return false; if (a.own) return a.own === of; const need = a.need.map(t => t.replace('ab:', ''));
+  const a = AUG[id]; if (!w.works(a) || id === 'onefist') return false; if (a.tie) return w.tied[id] === of; if (a.own) return a.own === of; const need = a.need.map(t => t.replace('ab:', ''));
   if (need.length) return need.every(t => tags[t]);
   if (id === 'throwstreet') return !!tags.street; if (id === 'blunt') return false;
   return a.kind !== 'master' && made.includes(a.keys[0]);
@@ -50,6 +50,7 @@ function general(w, k, held) {
 // an Augment: which attacks it works on, and which Augments he holds go with it
 export function augmentBonds(w, a) {
   if (w.kinds) return NB.augmentBonds(w, a); const out = [], add = (n, text) => out.push({n, text}), live = w.abilities.filter(b => !b.silent), need = a.need.map(t => t.replace('ab:', ''));
+  if (a.tie) { const t = w.tieList(a).find(b => w.cared(b.id, a.id)), r = t && w.augs.filter(id => id !== a.id && (w.tied[id] === t.id || AUG[id].own === t.id || id === 'signaturemove' && w.sign === t.id)); if (t) add(3, `On ${star(t)} it goes with ${and(r.map(aug))}.`); }
   if (a.own) { const b = live.find(b => b.id === a.own), n = w.augs.filter(id => AUG[id].own === a.own && id !== a.id); if (b) add(3, `Your ${star(b)} is at rank ${b.rank} and did ${Math.round(100 * (w.bySrc[b.id] || 0) / Math.max(1, w.raw))}% of your damage so far.${n.length ? ` You also have ${and(n.map(aug))} for it.` : ''}`); }
   if (a.kind === 'tag') {
     const l = live.filter(b => need.every(t => w.T[b.id][t]) && !(a.id === 'onetwo' && b.id === 'piledriver')), only = a.need.some(t => t.startsWith('ab:')) || need.includes('melee') || need.includes('proj');

@@ -19,7 +19,7 @@ export function installNight(W) {
   P.slashReach = function () { return this.mul.area * (this.res.slash >= 2 ? 1.25 : 1) * (this.aug.closework ? N.closeR : 1) * (1 + POWER.reach * (this.have.slash || 0)) * (this.veiled && this.aug.cutandrun ? 1.3 : 1) * (1 + this.carpet / 100); };
   // what the Boons that sell something for a power take away
   P.trades = function (m) { const A = this.aug; m.dmg *= N.raw; if (A.nothingelse) m.area *= N.thin; if (A.halfhere) m.speed *= N.heavy; if (A.obsession) m.tempo *= N.late; };
-  const take = P.takeAugment; P.takeAugment = function (id) { if (id === 'bloodprice') { this.p.maxHp -= N.frail; this.p.hp = Math.min(this.p.hp, this.p.maxHp); } return take.call(this, id); };
+  const take = P.takeAugment; P.takeAugment = function (id, ...on) { if (id === 'bloodprice') { this.p.maxHp -= N.frail; this.p.hp = Math.min(this.p.hp, this.p.maxHp); } return take.call(this, id, ...on); };
   // ── how you are doing what your powers ask for (nightveil.js, ATTRS): looked at a few times a second
   P.look = function (dt) {
     const p = this.p, shut = this.veilT > this.t; let n = 0, close = false; if ((this.lookT -= dt) <= 0) {
@@ -27,7 +27,7 @@ export function installNight(W) {
       let m = 0; if (this.keys.has('mark')) for (const f of this.foes) if (f.markT > 0 && !f.dead && this.inView(f)) m++; this.lookPool(); this.markN = this.aug.onename && this.named?.markT > 0 ? POWER.marks : m;
       let d = 1e9; for (const s of this.shades) if (!s.follow && !s.dash && !s.brief) d = Math.min(d, hyp(s.x - p.x, s.y - p.y)); this.shadeAt = POWER.by + (1 - POWER.by) * Math.min(1, Math.max(0, (d - 50) / (POWER.apart - 50)));
     }
-    if (this.veiled && !shut) { this.veiled = false; for (const a of this.abilities) if (!a.silent) if (NK[a.id].unveil) this.as(a, () => NK[a.id].unveil(this, a, a.s)); this.fxn('unveil', p.x, p.y, {}); }
+    if (this.veiled && !shut) { this.veiled = false; this.tieVeil(); for (const a of this.abilities) if (!a.silent) if (NK[a.id].unveil) this.as(a, () => NK[a.id].unveil(this, a, a.s)); this.fxn('unveil', p.x, p.y, {}); }
   };
   // a foe got through: what it costs besides health
   P.nightWound = function (f) { this.poolWound(f); this.streak *= 1 - POWER.hurt; if (this.keys.has('shadow') && !this.aug.onlyone) { const s = this.shades.find(s => !s.free && !s.follow); if (s) this.dropShade(s); } if (this.aug.behindyou) { this.fire('behindyou'); for (let i = 0; i < N.behind; i++) { const a = i * TAU / N.behind + this.p.face; this.flicker(this.p.x + Math.cos(a) * 46, this.p.y + Math.sin(a) * 46, 2); } } };
@@ -35,8 +35,8 @@ export function installNight(W) {
 
   // ── Veil. While it lasts foes go to where you vanished, and your first hit on each is an Ambush. bare: exactly this long, whatever makes Veils longer
   P.vanish = function (life, bare) {
-    if (this.aug.waitforit && this.p.moving && !this.calm) return;
-    const p = this.p, A = this.aug, fresh = !(this.veilT > this.t), till = this.t + Math.min(N.veilMost, bare ? life : life + (this.have.veil || 0) * POWER.stay + (this.res.veil >= 2 ? N.veilMore : 0) + (A.unseen ? N.veilMore : 0)); this.veilT = Math.max(this.veilT, till); if (!fresh) return;
+    if (this.aug.waitforit && !this.calm) life *= .5;
+    const p = this.host || this.p, A = this.aug, fresh = !(this.veilT > this.t), till = this.t + Math.min(N.veilMost, bare ? life : life + (this.have.veil || 0) * POWER.stay + (this.res.veil >= 2 ? N.veilMore : 0) + (A.unseen ? N.veilMore : 0)); this.veilT = Math.max(this.veilT, till); if (!fresh) return;
     this.veiled = true; this.veilId++; this.ambushed = this.longer = 0; this.veilAt = {x: p.x, y: p.y}; this.made.veil++; if (A.unseen) p.inv = Math.max(p.inv, .5); this.fxn('veil', p.x, p.y, {});
     if (A.fromthedark) { this.sharp = Math.max(this.sharp, N.fromDark); this.fire('fromthedark'); } if (A.takemyplace && this.shade({x: p.x, y: p.y, dmg: this.boonDmg('shadow') * N.shadeShare * 1.4, src: this.H.first, by: 'boon', lure: true})) this.fire('takemyplace'); this.hidden();
   };
@@ -80,6 +80,7 @@ export function installNight(W) {
     return dmg;
   };
   P.nightOut = function (f, real, o) {
+    if (o.src && !o.echo) this.tieHitNight(f, o);
     if (o.src && !o.kw && !o.shade) f.meAt = this.t;
     if (f.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo) { const n = real * (o.cut && this.aug.openwound ? (this.fire('openwound'), 1) : this.markShare()) * f.markK * this.storeMul(f, o); f.markDmg = Math.min(this.markCap(f), f.markDmg + n); this.shareMark(f, n); }
     if (this.aug.onename && this.named && f !== this.named && this.named.markT > 0 && o.kw !== 'mark' && o.kw !== 'detonate' && !o.echo && (f.x - this.named.x) ** 2 + (f.y - this.named.y) ** 2 < 240 ** 2) this.named.markDmg = Math.min(this.markCap(this.named), this.named.markDmg + real * .6);
@@ -89,6 +90,7 @@ export function installNight(W) {
     }
   };
   P.nightKill = function (f, o, gen) {
+    this.tieSlain(f, o);
     if (f.boss) this.bossesDown++; if (this.aug.quietwork && this.ambAt === f && this.calmed < 6) { this.calmed++; this.heal(1); this.fire('quietwork'); }
     if (this.veiled && this.longer < N.runMost && this.has('coldtrail')) { this.longer += N.runFor; this.veilT += N.runFor; } for (const z of this.zones) if (z.kind === 'dark' && z.spreads && z.r < z.r0 * 2 && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < z.r * z.r) z.r *= 1.03;
     if (!(f.markT > 0)) return; this.deadMark(f); const held = f.markDmg, src = f.markSrc, A = this.aug;
@@ -124,7 +126,7 @@ export function installNight(W) {
   // o.holds: the Mark takes all of dmg instead of half (Death Mark and Grapple Line put their whole blow in it). A Mark that is there already gets more in it, and its 4 seconds back,
   // but it never lives longer than 8, or Cut Deep would keep it from ever paying. The one that Death Mark will Detonate keeps its own time
   P.addMark = function (f, dmg, o = {}) {
-    if (f.dead || this.aug.onename && f !== this.named) return false; const fresh = !(f.markT > 0);
+    if (f.dead) return false; if (this.aug.onename && f !== this.named) { const q = this.named; if (q && !q.dead && q.markT > 0) q.markDmg = Math.min(this.markCap(q), q.markDmg + dmg * (o.holds ? 1 : N.markSeed) * .5); return false; } const fresh = !(f.markT > 0);
     if (fresh) { f.markT = N.markTime; f.markDet = false; f.markDmg = o.holds ? 0 : N.markFlat * this.mul.dmg; f.markK = 1; f.markAt = this.t; f.markHold = false; f.markSrc = o.src || null; this.made.mark++; if (this.aug.markedmemory) this.fire('markedmemory'); this.fxn('mark', f.x, f.y, {r: f.r}); }
     else if (!f.markDet) f.markT = Math.max(f.markT, Math.min(N.markTime, f.markAt + N.markLong - this.t));
     f.markK = Math.max(f.markK, o.store || 1); f.markDmg = Math.min(this.markCap(f), f.markDmg + dmg * (o.holds ? 1 : N.markSeed) * f.markK * (this.aug.secondopinion && f === this.top ? 2 : 1)); if (o.src) f.markSrc = o.src; return fresh;
@@ -286,7 +288,7 @@ export const NK = {
   }, step(w, ab, s, dt) {
     const st = ab.st; if (ab.ult) { st.on = 1; st.r = s.r * w.slashReach() / w.mul.area; } if (!(st.on > 0)) return; if (!ab.ult) st.on -= dt; st.a = (st.a || 0) + dt * 5; const p = w.p, R = st.r, l = [];
     for (const f of w.near(p.x, p.y, R + 14)) if (hyp(f.x - p.x, f.y - p.y) > R - 46 - f.r) l.push(f);
-    for (const f of l) if (w.touch(f, 'halo', ab.ult ? .5 : .4)) { if (ab.ult && f.markT > 0) w.detonate(f, 0); if (f.dead) continue; w.cut([f], s.dmg * (ab.ult ? 1 : .6), src(ab.id)); w.fxn('nick', f.x, f.y, {ang: w.aim(f) + 1.57}); if (w.forkIs(ab, 'keepaway')) { w.push(f, w.aim(f), 260); f.slow = Math.min(f.slow, f.boss ? .8 : .5); f.slowT = Math.max(f.slowT, 2); } }
+    for (const f of l) if (w.touch(f, 'halo', ab.ult ? haloGap(w, ab) : .4)) { if (ab.ult && f.markT > 0) w.detonate(f, 0); if (f.dead) continue; w.cut([f], s.dmg * (ab.ult ? 1 : .6), src(ab.id)); w.fxn('nick', f.x, f.y, {ang: w.aim(f) + 1.57}); if (w.forkIs(ab, 'keepaway')) { w.push(f, w.aim(f), 260); f.slow = Math.min(f.slow, f.boss ? .8 : .5); f.slowT = Math.max(f.slowT, 2); } }
   }},
 
   cutthroat: {cast(w, ab, s) {
@@ -377,5 +379,6 @@ export const NK = {
 };
 // Fade: blades all round a spot, once
 function burstAt(w, ab, s, x, y, k) { w.fxn('fade', x, y, {r: s.r}); for (const f of w.near(x, y, s.r).slice()) w.hit(f, s.dmg * k, {src: ab.id}); w.strikeLamps(x, y, s.r); }
+const haloGap = (w, ab) => w.tiedOn('onegoodtrick', ab.id) ? .25 : .5;
 function opt0(l) { let n = 0; for (const f of l) if (!f.dead) n++; return n === 1; }          // is there only one of them left?
-Object.assign(NK, NK2); NK2.kit = {shadowstep: NK.shadowstep, fade: NK.fade};          // what Boons set off by themselves (nightpool.js)
+Object.assign(NK, NK2); NK2.kit = NK;          // what Boons set off by themselves (nightpool.js)

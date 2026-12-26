@@ -5,6 +5,7 @@ import {installCombat} from './combat.js';
 import {installKit} from './kit.js';
 import {installSpawner} from './spawner.js';
 import {installOffers} from './offers.js';
+import {installTies} from './ties.js';
 import {installBoss} from './boss.js';
 import {installNight} from './night.js';
 import {installOath} from './oath.js';
@@ -13,6 +14,7 @@ import {installAttrs} from './attrs.js';
 import {installWays} from './ways.js';
 import {installBrawl} from './brawl.js';
 import {installBrawlCards} from './brawlcards.js';
+import {installBrawlTies} from './brawlties.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES, LATE} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -34,9 +36,11 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   least        never fewer foes than this on the street after the first minute, so no wave is a rest
 //   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
+//   packs        from second `from` to `to`, `n` of `foe` every `every` seconds on top of the waves, growing from the first number to the second. The late waves are slow foes that die before they get to him; a Gazebloom shoots from where it stands. They bring no XP
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 8, pool: 1,
-  hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 3.2], [600, 7], [900, 22]], hits: [[20, 1], [90, 1.6], [200, 2.05], [300, 2], [420, 1.65], [540, 2.5], [720, 3], [900, 3]]};
+  hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 2.9], [600, 4.7], [900, 16]], hits: [[20, 1], [90, 1.45], [200, 1.8], [300, 1.8], [420, 1.4], [540, 1.4], [660, 2.05], [780, 2.55], [900, 2.4]],
+  packs: {from: 450, to: 780, every: 5, n: [1, 6], foe: 'bloom'}};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
@@ -56,7 +60,7 @@ export class World {
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = this.street?.rerolls ?? 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
-    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initSpawner(); this.dealPool(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
+    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initTies(); this.initSpawner(); this.dealPool(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
   }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
@@ -80,7 +84,7 @@ export class World {
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
-  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
+  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways || this.oath ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
   zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
@@ -88,7 +92,8 @@ export class World {
     if (f.chest) this.items.push({kind: f.augment ? 'augment' : 'chest', x: f.x, y: f.y, odds: f.chest, t: 0});
     if (f.xp <= 0) return;
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
-    g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false});
+    g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false, born: this.t});
+    if (this.view) this.fx.push({k: 'xpDrop', x: f.x, y: f.y, v: f.xp});
   }
   addXp(v) { this.xp += v * RUN.xp * (1 + ((this.knack.quickstudy || 0) + (this.oath && this.rushing() && this.knack.longroad || 0)) / 100) * (this.t < 300 ? 1 + (this.knack.earlybird || 0) / 100 : 1); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, LATE.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < LATE.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % LATE.every === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
@@ -255,4 +260,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World); installBrawlTies(World);

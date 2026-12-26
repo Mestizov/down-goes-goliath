@@ -2,7 +2,7 @@
 from post import *; import json,sys,re,glob; from concurrent.futures import ProcessPoolExecutor
 CL=[('idle',8),('run',16),('punch',12)]; import poses; MV=list(poses.MOVES); CL.append(('move',len(MV))); PPM=156; ORG=(273,273+round(.95*np.cos(np.radians(12))*156))
 def one(n):
-    col,N,ao,al,line,gr,z,dep=clean('/tmp/b/raw/'+n); ink=np.clip(line+gr*.4,0,1)[...,None]; a=col*(1-ink)+col*np.array([.15,.11,.24])*ink; rgb,A=outline(a,al,3); sh=np.clip((1-ao)+gr*.5,0,1); sh=np.where(al>.3,sh,1); nx=np.where(al>.3,N[...,0],0); ny=np.where(al>.3,N[...,1],0); m=lambda k:np.where(z==k,al,0)*(1-ink[...,0]*.7)
+    col,N,ao,al,line,gr,z,dep=clean('raw/'+n); ink=np.clip(line+gr*.4,0,1)[...,None]; a=col*(1-ink)+col*np.array([.15,.11,.24])*ink; rgb,A=outline(a,al,3); sh=np.clip((1-ao)+gr*.5,0,1); sh=np.where(al>.3,sh,1); nx=np.where(al>.3,N[...,0],0); ny=np.where(al>.3,N[...,1],0); m=lambda k:np.where(z==k,al,0)*(1-ink[...,0]*.7)
     a4=np.dstack([rgb,A]); b=np.dstack([nx*.5+.5,ny*.5+.5,sh]); c=np.dstack([m(3),m(5),m(4)]); a4,b,c=half(a4),half(b),half(c); ys,xs=np.where(a4[...,3]>.02); x0,x1,y0,y1=max(0,xs.min()-1),xs.max()+2,max(0,ys.min()-1),ys.max()+2; return n,a4[y0:y1,x0:x1],b[y0:y1,x0:x1],c[y0:y1,x0:x1],ORG[0]-x0,ORG[1]-y0
 if __name__=='__main__':
     names=[f'{c}{i}' for c,n in CL for i in range(n)]

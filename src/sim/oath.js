@@ -1,6 +1,7 @@
 import {D, FIGHT, POWER} from '../data/oathless.js';
 import {otherKey} from '../data/unleashed.js';
 import {installFeet, FEET} from './oathfeet.js';
+import {installOathTies} from './oathties.js';
 // Oathless's rules: one sword, one loop. It Devours a hit on you, the next Cut lets that out as a huge slash, letting it out makes you Rush, and what you
 // kill while you Rush makes the sword hungry again sooner. Dashes and Afterimages, and the abilities that live off how you walk, are in oathfeet.js. world.js, combat.js and kit.js call in here only when Oathless is the one playing.
 //
@@ -13,7 +14,7 @@ import {installFeet, FEET} from './oathfeet.js';
 const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2;
 
 export function installOath(W) {
-  const P = W.prototype; installFeet(W); P.kit = SK;
+  const P = W.prototype; installFeet(W); installOathTies(W); P.kit = SK;
   P.initOath = function () { this.wolves = []; this.answers = this.eaten = this.meals = 0; this.sprung = false; this.whet = this.cutN = 0; this.ateT = -99; this.hotT = this.rushT = this.twinN = 0; this.hunger = D.hungry; this.p.guards = 1; this.initFeet(); this.onBlock = f => this.devoured(f); };
   P.fxd = function (k, x, y, o) { if (this.view) this.fx.push({k, x, y, ...this.whose(), ...o}); };
   const recount = P.recount;
@@ -37,7 +38,7 @@ export function installOath(W) {
     if (f === this.prey && o.src !== 'onestroke' && this.aug.nameyourtarget) { const a = this.find('onestroke'); if (a && (a.st.saved || 0) < D.nameMost) { a.st.saved = (a.st.saved || 0) + D.name; a.cd -= D.name; this.fire('nameyourtarget'); } } return dmg;
   };
   P.oathKill = function (f, o) {
-    const A = this.aug; if (this.rushT > 0) this.rushKills++; if (o.cut && A.leftovers && this.p.guards > 0 && this.left < D.leftMost) { this.left = Math.min(D.leftMost, this.left + D.left); this.fire('leftovers'); }
+    const A = this.aug; this.tieKill(this.cur?.by && o.src === this.cur.id ? this.cur.by : o.src, o); if (this.rushT > 0) this.rushKills++; if (o.cut && A.leftovers && this.p.guards > 0 && this.left < D.leftMost) { this.left = Math.min(D.leftMost, this.left + D.left); this.fire('leftovers'); }
     if (o.cut) { this.whet = Math.min(1, this.whet + POWER.edge); if (++this.cutN % POWER.sips === 0) this.heal(POWER.sip * this.have.cut); } if (this.rushing()) { this.hunger -= this.spree(); if (A.stillhungry) this.fire('stillhungry'); if (A.huntingparty && o.cut && this.ration('party', D.party)) { this.fire('huntingparty'); this.pack(1, this.wolfDmg(), o.src); } }
     for (const z of this.zones) if (z.kind === 'jaws' && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < (z.r + f.r) ** 2 && ++z.died >= 10) { z.died = 0; this.feed(1); }
   };
@@ -47,9 +48,9 @@ export function installOath(W) {
   P.cutReach = function () { return (this.res.cut >= 3 ? D.wide : 1) * (this.aug.longreach ? D.reach : 1); };
   P.reachNow = function () { return this.cutReach() * (this.sharp ? D.sharp : 1); };          // the Cut attack that comes next: Sharp Turn's reaches further
   P.strike = function (list, dmg, o) {
-    const A = this.aug, cut = !!o.cut; list = list.filter(f => !f.dead); const out = {n: list.length, killed: 0}; if (!list.length) return out;
+    const A = this.aug, cut = !!o.cut || !!A.everyblade && !!o.src && this.tied.everyblade === o.src; if (cut && !o.cut) this.fire('everyblade'); list = list.filter(f => !f.dead); const out = {n: list.length, killed: 0}; if (!list.length) return out;
     if (cut) { this.made.cut++; if (A.bareblade) dmg *= D.bare; if (A.heavyhand && !o.each && list.length <= 2) { dmg *= D.heavy; this.fire('heavyhand'); } }
-    const opt = {src: o.src, cut, kw: o.kw || null, big: o.big, img: o.img, wolf: o.wolf}, line = this.line();
+    const opt = {src: o.src, cut, kw: o.kw || null, big: o.big, img: o.img, wolf: o.wolf, made: o.made}, line = this.line();
     for (const f of list) {
       if (f.dead) continue; this.hit(f, dmg, opt); if (o.img) f.imgAt = this.t;
       if (cut && !f.dead && !A.bareblade && !f.boss && !f.final && f.hp < f.maxHp * line) { this.paid.cut++; this.fxd('finish', f.x, f.y - f.z, {ang: o.ang}); this.hit(f, f.hp + 1, opt); }
@@ -78,17 +79,17 @@ export function installOath(W) {
   P.devoured = function (f) {
     const A = this.aug, p = this.p; this.paid.devour++; this.meals++; this.ateT = this.t; this.eaten = Math.min(D.held, this.eaten + 1); this.act('devour', f ? this.aim(f) : undefined, .4, true); this.fxd('devour', p.x, p.y, {ang: f ? this.aim(f) : p.face});
     const a = this.abilities.find(b => b.id === 'openjaws'); if (a) this.as(a, () => { this.biteAll(a.s.dmg, a.s.r, a.id); if (this.has('bitetwice')) this.later(.5, () => this.biteAll(a.s.dmg, a.s.r, a.id)); }); if (this.has('lickwounds')) this.heal(6);
-    if (A.goodmeal) { this.fire('goodmeal'); this.heal(D.meal); } if (A.answer) this.answers = D.answer; if (A.theycome) { this.fire('theycome'); this.pack(5, this.wolfDmg(), 'firstcut'); } if (A.headstart) { this.fire('headstart'); this.startRush(); }
+    if (A.goodmeal) { this.fire('goodmeal'); this.heal(D.meal); } if (A.answer) this.answers = D.answer; if (A.theycome) { this.fire('theycome'); this.pack(5, this.wolfDmg(), 'arts'); } if (A.headstart) { this.fire('headstart'); this.startRush(); }
     if (A.feedthemtoo) { this.fire('feedthemtoo'); this.sendOut(D.them); }
-    if (A.cutbothways) { const r = 150 * this.mul.area * this.cutReach(); this.fire('cutbothways'); this.fxd('arc', p.x, p.y, {r, ang: p.face, arc: TAU}); this.strike(this.near(p.x, p.y, r).slice(), this.sOf('firstcut').dmg * 2, {src: 'firstcut', cut: true, at: {}}); }
+    if (A.cutbothways) { const r = 150 * this.mul.area * this.cutReach(); this.fire('cutbothways'); this.fxd('arc', p.x, p.y, {r, ang: p.face, arc: TAU}); this.strike(this.near(p.x, p.y, r).slice(), this.sOf('firstcut').dmg * 2, {src: 'arts', cut: true, at: {}}); }
   };
   // what it ate comes out: a slash as long as half the screen
-  P.letOut = function (ang) {
-    const A = this.aug, p = this.p, at = {}, full = this.abilities.find(a => a.ult && a.id === 'cleanplate'), k = (1 + this.left + this.plate) * (A.bigbite ? D.outBig : 1) * (this.res.devour >= 3 ? D.outThree : 1) * (A.starving ? D.outWeak : 1), dmg = (34 + 5 * this.level) * this.mul.dmg * D.outMul * k * this.growth({devour: 1}), L = D.outLen * this.mul.area * this.reachNow(), w = D.outW * this.mul.area * (A.bigbite ? 1.3 : 1); this.eaten--; this.paid.rush++; this.left = 0; this.plate *= full ? .75 : 0;
-    const go = (mul, a = ang) => { const x = p.x, y = p.y; this.fxd('letout', x, y, {ang: a, len: L, w, again: mul < 1}); this.strike(this.grid.line(x, y, a, L, w, []).slice(), dmg * mul, {src: 'firstcut', cut: true, each: true, kw: 'devour', big: true, push: 160, at}); this.strikeLamps(x + Math.cos(a) * L / 2, y + Math.sin(a) * L / 2, L / 2); };
+  P.letOut = function (ang, free) {          // free: The Sword Has the Last Word fires one that no Devour paid for
+    const A = this.aug, p = this.p, at = {}, full = this.abilities.find(a => a.ult && a.id === 'cleanplate'), k = (1 + this.left + this.plate) * (A.bigbite ? D.outBig : 1) * (this.res.devour >= 3 ? D.outThree : 1) * (A.starving ? D.outWeak : 1), dmg = (34 + 5 * this.level) * this.mul.dmg * D.outMul * k * this.growth({devour: 1}), L = D.outLen * this.mul.area * this.reachNow(), w = D.outW * this.mul.area * (A.bigbite ? 1.3 : 1); if (!free) this.eaten--; this.paid.rush++; this.left = 0; this.plate *= full ? .75 : 0;
+    const go = (mul, a = ang) => { const x = p.x, y = p.y; this.fxd('letout', x, y, {ang: a, len: L, w, again: mul < 1}); this.strike(this.grid.line(x, y, a, L, w, []).slice(), dmg * mul, {src: 'counter', cut: true, each: true, kw: 'devour', big: true, push: 160, at}); this.strikeLamps(x + Math.cos(a) * L / 2, y + Math.sin(a) * L / 2, L / 2); };
     if (A.whereitlands) this.jawsOn(this.grid.line(p.x, p.y, ang, L, w, []).slice());
     go(1); if (A.secondhelping) { this.fire('secondhelping'); this.later(.35, () => go(D.outAgain)); } if (A.everyoneanswers) { this.fire('everyoneanswers'); this.later(.15, () => go(D.other, ang + Math.PI)); }
-    if (this.knack.secondserving) this.heal(this.knack.secondserving); if (A.answerwithyourfeet) { this.fire('answerwithyourfeet'); for (const a of this.abilities) if (!a.silent && this.starts(a)) a.cd = 0; } this.startRush();
+    if (this.knack.secondserving) this.heal(this.knack.secondserving); if (A.answerwithyourfeet) { this.fire('answerwithyourfeet'); for (const a of this.abilities) if (!a.silent && this.starts(a)) a.cd = 0; } this.tieCounter(); this.startRush();
   };
 
   // Where It Lands: jaws under the most foes of those it went through
@@ -102,21 +103,21 @@ export function installOath(W) {
 
   // ── wolves: they run along the ground, each at a foe of its own
   P.wolfDmg = function () { return (8 + .9 * this.level) * this.mul.dmg * this.growth({rush: 1}); };          // one that an Art brings: it grows with your level
-  P.pack = function (n, dmg, src, o = {}) { const p = this.p, taken = new Set(); for (let i = 0; i < n; i++) { const f = this.nearest(D.wolfRange, q => !taken.has(q.id)) || this.nearest(D.wolfRange); if (f) taken.add(f.id); const a = f ? this.aim(f) : p.face + i; this.wolves.push({id: ++this.ids, x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, t: 0, v: 240, dmg, src, target: f, left: o.more ? 4 : 1, big: !!o.big, echo: !!this.cur?.copy, seen: new Set()}); } while (this.wolves.length > 50) this.wolves.shift(); if (n) this.fxd('howl', p.x, p.y, {n}); };
+  P.pack = function (n, dmg, src, o = {}) { const p = this.p, taken = new Set(); for (let i = 0; i < n; i++) { const f = this.nearest(D.wolfRange, q => !taken.has(q.id)) || this.nearest(D.wolfRange); if (f) taken.add(f.id); const a = f ? this.aim(f) : p.face + i; this.wolves.push({id: ++this.ids, x: p.x + Math.cos(a) * 16, y: p.y + Math.sin(a) * 16, a, t: 0, v: 240, dmg, src, target: f, left: o.more ? 4 : 1, big: !!o.big, made: !!o.made, echo: !!this.cur?.copy, seen: new Set()}); } while (this.wolves.length > 50) this.wolves.shift(); if (n) this.fxd('howl', p.x, p.y, {n}); };
   P.stepWolves = function (dt) {
     let n = 0; for (const s of this.wolves.slice()) {
       s.t += dt; let f = s.target; if (!f || f.dead || s.seen.has(f.id)) f = s.target = this.nearestFrom(s, D.wolfRange, q => !s.seen.has(q.id)); if (s.t > 4 || !f && s.t > 1) { s.off = true; continue; }
       s.v = Math.min(520, s.v + 700 * dt); if (f) { const d = atan(f.y - s.y, f.x - s.x) - s.a; s.a += atan(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 14); } s.x += Math.cos(s.a) * s.v * dt; s.y += Math.sin(s.a) * s.v * dt; if (!f || hyp(f.x - s.x, f.y - s.y) > f.r + 14) continue;
-      s.seen.add(f.id); const r = 74 * this.mul.area; this.fxd('snap', f.x, f.y - f.z, {ang: s.a, big: s.big, r}); const n = this.strike(s.big ? [...new Set([f, ...this.near(f.x, f.y, r)])] : [f], s.dmg, {src: s.src, kw: 'rush', wolf: true}).killed; if (n && !s.echo && this.aug.theyknowtheway && (this.wolfKills += n) >= D.know && this.t - this.packT >= D.knowGap) { const a = this.find('loosethepack'); if (a) { this.wolfKills = 0; this.packT = this.t; this.fire('theyknowtheway'); this.echo(a, 1); } } s.target = null; if (!f.dead || --s.left <= 0) s.off = true;
+      s.seen.add(f.id); const r = 74 * this.mul.area; this.fxd('snap', f.x, f.y - f.z, {ang: s.a, big: s.big, r}); const n = this.strike(s.big ? [...new Set([f, ...this.near(f.x, f.y, r)])] : [f], s.dmg, {src: s.src, kw: 'rush', wolf: true, made: s.made}).killed; if (n && !s.echo && this.aug.theyknowtheway && (this.wolfKills += n) >= D.know && this.t - this.packT >= D.knowGap) { const a = this.find('loosethepack'); if (a) { this.wolfKills = 0; this.packT = this.t; this.fire('theyknowtheway'); this.echo(a, 1); } } s.target = null; if (!f.dead || --s.left <= 0) s.off = true;
     }
     for (const s of this.wolves) if (!s.off) this.wolves[n++] = s; this.wolves.length = n;
   };
 
   P.stepOath = function (dt) {
-    const A = this.aug, p = this.p, max = this.jawsMax(); this.stepFeet(dt); this.stepWolves(dt); this.whet = Math.max(0, this.whet - POWER.dull * dt); if (this.rushT > 0) this.rushT -= dt; const wait = this.wait();
+    const A = this.aug, p = this.p, max = this.jawsMax(); this.stepFeet(dt); this.stepTies(dt); this.stepWolves(dt); this.whet = Math.max(0, this.whet - POWER.dull * dt); if (this.rushT > 0) this.rushT -= dt; const wait = this.wait();
     if (p.guards >= max) this.hunger = wait; else { this.hunger = Math.min(wait, this.hunger - dt); if (this.hunger <= 0) { this.hunger = wait; this.feed(1); } }
     if (A.lowstance) for (const a of this.abilities) { if (a.casts === a.sawn) continue; a.sawn = a.casts; if (a.def.type === 'trap') { this.hotT = this.t + D.lowFor; this.fire('lowstance'); } }
-    if (A.runover && this.rushing()) for (const f of this.near(p.x, p.y, p.r + 26).slice()) if (this.touch(f, 'runover', .5)) { this.fire('runover'); this.strike([f], this.wolfDmg() * D.runOver, {src: 'firstcut', kw: 'rush', push: 260}); }
+    if (A.runover && this.rushing()) for (const f of this.near(p.x, p.y, p.r + 26).slice()) if (this.touch(f, 'runover', .5)) { this.fire('runover'); this.strike([f], this.wolfDmg() * D.runOver, {src: 'arts', kw: 'rush', push: 260}); }
   };
 }
 
@@ -127,14 +128,14 @@ const twice = (w, U, go) => { go(U.k, false); if (U.again) w.later(.35, () => go
 export const SK = {
   // ═════════ CUT
   firstcut: {cast(w, ab, s) {
-    if (w.aug.allfootwork && !w.onFoot && !w.cur?.copy) return false; const p = w.p, ult = ab.ult, by = ult && otherKey(ab.id, ab.with), long = w.forkIs(ab, 'straightthrough') && !ult, r = s.r * w.reachNow(), f = w.nearest(long ? r * 1.8 : r * .95); if (!f) return false; const a0 = w.aim(f), n = ab.st.n = (ab.st.n || 0) + 1, U = w.useCut(a0), x = p.x, y = p.y;
+    if (w.aug.allfootwork && !w.onFoot && !w.cur?.copy) return false; const p = w.p, ult = ab.ult, by = ult && otherKey(ab.id, ab.with), long = w.forkIs(ab, 'straightthrough'), r = s.r * w.reachNow(), f = w.nearest(long ? r * 1.8 : r * .95); if (!f) return false; const a0 = w.aim(f), n = ab.st.n = (ab.st.n || 0) + 1, U = w.useCut(a0), x = p.x, y = p.y;
     const go = (a, k, back, shade) => {
       const o = {src: ab.id, cut: true, ang: a, at: U.at}, px = shade ? x : p.x, py = shade ? y : p.y; let l;
       if (long) { l = line(w, px, py, a, r * 2, 62); w.fxd('stroke', px, py, {ang: a, len: r * 2, w: 62, shade}); const q = l.reduce((b, f) => !b || (f.x - px) ** 2 + (f.y - py) ** 2 < (b.x - px) ** 2 + (b.y - py) ** 2 ? f : b, null); if (q) { const many = l.length > 2; w.strike([q], s.dmg * k * 2, {...o, each: many}); l = l.filter(f => f !== q); o.each = many; } }
-      else { const arc = ult ? TAU : s.arc; l = cone(w, px, py, a, r, arc); w.fxd('arc', px, py, {r, ang: a, arc, back, shade, big: ult}); }
+      else { const arc = s.arc; l = cone(w, px, py, a, r, arc); w.fxd('arc', px, py, {r, ang: a, arc, back, shade, big: ult}); }
       w.strike(l, s.dmg * k, o); w.strikeLamps(px + Math.cos(a) * r * .5, py + Math.sin(a) * r * .5, r * .5);
     };
-    w.act(n % 2 ? 'drawA' : 'drawB', a0, .3); twice(w, U, (k, shade) => go(a0, k, n % 2 === 0, shade)); if (s.back && !ult) w.later(.12, () => go(a0 + Math.PI, U.k, true)); if (w.forkIs(ab, 'twostrokes') || by === 'rush' && w.rushing()) w.later(.18, () => { w.act(n % 2 ? 'drawB' : 'drawA', a0, .3); go(a0, U.k * (by === 'rush' && w.rushing() ? 1 : .7), n % 2 === 1); });
+    w.act(n % 2 ? 'drawA' : 'drawB', a0, .3); twice(w, U, (k, shade) => go(a0, k, n % 2 === 0, shade)); if (s.back) w.later(.12, () => go(a0 + Math.PI, U.k, true)); if (w.forkIs(ab, 'twostrokes') || by === 'rush' && w.rushing()) w.later(.18, () => { w.act(n % 2 ? 'drawB' : 'drawA', a0, .3); go(a0, U.k * (by === 'rush' && w.rushing() ? 1 : .7), n % 2 === 1); });
     if (by === 'devour' && n % 6 === 0) w.feed(1); if (by === 'image' && n % 3 === 0) w.sendOut(1, {src: ab.id, dmg: s.dmg}); if (w.aug.nothingbutair && !w.cur?.copy && n % 2 === 0) { const a = w.find('flyingcut'); if (a) { w.fire('nothingbutair'); w.echo(a, D.air); } }
   }},
   flyingcut: {cast(w, ab, s) {
@@ -170,7 +171,7 @@ export const SK = {
   }},
   wolftrap: {bite(w, ab) { const drag = w.forkIs(ab, 'dragdown'); return z => { w.fxd('snapshut', z.x, z.y, {r: z.r}); w.strike(w.near(z.x, z.y, z.r).slice(), z.dmg, {src: ab.id, from: z}); if (drag) for (const f of w.near(z.x, z.y, z.r * 1.7).slice()) w.pull(f, z.x, z.y, .3, 30); }; }, open(w, ab, s, c, life) { const clamp = w.forkIs(ab, 'clamped'); w.fxd('jawsopen', c.x, c.y, {r: s.r, t: .3}); const x = c.x, y = c.y; w.later(.3, () => { if (clamp) for (const f of w.near(x, y, s.r).slice()) f.stunT = Math.max(f.stunT, f.boss ? .3 : 1.5); w.zone({x, y, r: s.r, dmg: s.dmg, life, every: 1, k: 0, kind: 'jaws', died: 0, tick: SK.wolftrap.bite(w, ab)}); }); }, cast(w, ab, s) {
     const p = w.p, copy = !!w.cur?.copy;
-    if (ab.ult) { if (copy || ab.st.jaws && !ab.st.jaws.gone) return false; ab.st.jaws = w.zone({x: p.x, y: p.y, r: s.r, dmg: s.dmg, life: 1e9, every: .5, k: .1, kind: 'jaws', died: 0, ult: true, to: null, move: (z, dt) => { if (!z.to || z.t > z.to.till) z.to = {...(w.thickest(330, s.r) || p), till: z.t + 1}; const dx = z.to.x - z.x, dy = z.to.y - z.y, d = hyp(dx, dy) || 1, v = Math.min(d, 260 * dt); z.x += dx / d * v; z.y += dy / d * v; z.r = ab.s.r; z.dmg = ab.s.dmg; }, tick: SK.wolftrap.bite(w, ab)}); return; }
+    if (ab.ult && !copy) { if (ab.st.jaws && !ab.st.jaws.gone) return false; ab.st.jaws = w.zone({x: p.x, y: p.y, r: s.r, dmg: s.dmg, life: 1e9, every: .5, k: .1, kind: 'jaws', died: 0, ult: true, to: null, move: (z, dt) => { if (!z.to || z.t > z.to.till) z.to = {...(w.thickest(330, s.r) || p), till: z.t + 1}; const dx = z.to.x - z.x, dy = z.to.y - z.y, d = hyp(dx, dy) || 1, v = Math.min(d, 260 * dt); z.x += dx / d * v; z.y += dy / d * v; z.r = ab.s.r; z.dmg = ab.s.dmg; }, tick: SK.wolftrap.bite(w, ab)}); return; }
     const at = []; for (let i = 0; i < s.n; i++) { const c = w.thickest(330, s.r, at); if (c) at.push(c); } if (!at.length) return false; w.act('toss', atan(at[0].y - p.y, at[0].x - p.x), .4);
     for (const c of at) SK.wolftrap.open(w, ab, s, c, s.life);
   }},
@@ -188,7 +189,7 @@ export const SK = {
   afterimage: {cast(w, ab, s) {
     const p = w.p, f = w.nearest(s.r * .95), list = w.abilities.filter(a => a !== ab && !a.silent && a.def.type !== 'cover'); if (!f) return false; w.act('drawB', w.aim(f), .3); w.fxd('arc', p.x, p.y, {r: s.r, ang: w.aim(f), arc: TAU, shade: true}); w.strike(w.near(p.x, p.y, s.r).slice(), s.dmg, {src: ab.id});
     let pick = []; const three = w.forkIs(ab, 'threeofyou'), n = Math.min(list.length, s.n + (three ? 2 : 0) + (w.rushing() ? 1 : 0)), share = s.share / 100 * (three ? .7 : 1); if (w.forkIs(ab, 'beststudent')) pick = list.sort((a, b) => b.rank - a.rank).slice(0, n); else while (pick.length < n) pick.push(list.splice((w.rnd() * list.length) | 0, 1)[0]);
-    pick.forEach((a, i) => w.later(.3 + i * .2, () => w.echo(a, share)));
+    pick.forEach((a, i) => w.later(.3 + i * .2, () => w.echo(a, share, ab.id)));
   }},
   burningsteps: {cast(w, ab, s) {
     const p = w.p, st = ab.st; if (st.x !== undefined && hyp(p.x - st.x, p.y - st.y) < 34 && w.t - (st.t || 0) < 3) return false; st.x = p.x; st.y = p.y; st.t = w.t; const a = p.face + Math.PI, flare = w.forkIs(ab, 'lastflare'), slow = w.forkIs(ab, 'coldflame') ? .35 : 0, hot = () => ab.ult || w.rushing() ? 2 : 1;
@@ -198,4 +199,4 @@ export const SK = {
 };
 Object.assign(SK, FEET);
 // Never the Same Twice: was the last one that went off of another kind?
-for (const id in SK) { const go = SK[id].cast; if (go) SK[id].cast = (w, ab, s) => { if (w.cur?.copy) return go(w, ab, s); const was = w.mixed[id], out = (w.mixed[id] = !!w.lastKind && w.lastKind !== ab.def.type, go(w, ab, s)); if (out === false) w.mixed[id] = was; else w.lastKind = ab.def.type; return out; }; }
+for (const id in SK) { const go = SK[id].cast; if (go) SK[id].cast = (w, ab, s) => { if (w.cur?.copy) return go(w, ab, s); const was = w.mixed[id], out = (w.mixed[id] = !!w.lastKind && w.lastKind !== ab.def.type, go(w, ab, s)); if (out === false) w.mixed[id] = was; else { w.lastKind = ab.def.type; if (w.stops(ab)) w.used(ab); } return out; }; }

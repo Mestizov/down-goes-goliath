@@ -4,7 +4,7 @@ The game shows pictures, not this model. The model only exists here: a detailed 
 
     python3.13 -m venv v && v/bin/pip install bpy pillow scipy scikit-image
     npm pack ara3d-data@1.4.0 && mkdir body && tar xzf ara3d-data-*.tgz -C body
-    for c in idle run punch; do v/bin/python shoot.py $c; done      # pictures into raw/, about ten minutes; `shoot.py run 0 4` takes every fourth only, so four can work at once
+    for c in idle run punch move; do v/bin/python shoot.py $c; done      # pictures into raw/, about ten minutes; `shoot.py run 0 4` takes every fourth only, so four can work at once
     v/bin/python pack.py ../../assets/talus-drawn                                                            # three sheets and an index
 
 - `talus.py` body and clothes · `arms.py` arms and fists, built muscle by muscle in every pose · `poses.py` the poses · `rig.py` bones · `cloth.py` the coat · `post.py` ink lines and clean-up

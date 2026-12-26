@@ -7,6 +7,7 @@ import {ATTR} from '../data/ways.js';
 import {rng} from './rng.js';
 import {ONE_SIDE} from '../data/more.js';
 import {otherSide} from './kit.js';
+import {TIES} from './ties.js';
 // Level-ups, augments, chests. The odds never change during a run: no pity, no ramps.
 //   Owned abilities get the source's own check (30% on odd levels, 60% on even, rolled twice), then the rest is drawn from
 //   everything you could still take. A new ability of a keyword you have counts 1.6 times (with `focus`, heroes.js: once, and 1.2 times more for each he has picked of it, so a build can find its own); a stat
@@ -23,7 +24,7 @@ import {otherSide} from './kit.js';
 //                         comes at the rank of his best one, up to 4; with none it takes the place, and the rank, of one he gives up. On Normal the
 //                         source's own check for owned abilities works a third as often from his third ability on (`ownedLess`), so a plan made before the run is not enough
 //   stats                 from the first level-up (heroes.js, `statsFrom`)
-export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3, own: 1.5, ownMore: 2, fitDeck: 3.5, lateFrom: 420, needy: 3.5};          // the last three: Nightveil's. own: a Boon made for one ability · fitDeck: a link that Unleashes one, which is harder to meet among a hundred Boons          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
+export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3, own: 1.5, ownMore: 2, fitDeck: 3.5, lateFrom: 420, needy: 3.5, tieTalus: .7};          // the last three: Nightveil's. own: a Boon made for one ability · fitDeck: a link that Unleashes one, which is harder to meet among a hundred Boons          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
 export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
@@ -37,7 +38,7 @@ export function installOffers(W) {
   };
   P.openChoice = function (q) {
     if (q.kind === 'level') { if (this.H.levels.includes(q.level) || q.augment) this.choice = this.augmentChoice(q); else this.choice = this.abilityChoice(q); this.choice.level = q.level; }
-    else if (q.kind === 'augment') { this.choice = this.augmentChoice({...q, level: this.level}); this.choice.level = this.level; } else if (q.kind === 'lean') this.choice = this.leanChoice(); else if (q.kind === 'master') this.choice = this.masterChoice(q); else if (q.kind === 'chest') this.choice = this.chest(q); else if (q.kind === 'fork') { if (q.ab.rank !== 2) return; this.choice = this.forkChoice(q.ab); }
+    else if (q.kind === 'augment') { this.choice = this.augmentChoice({...q, level: this.level}); this.choice.level = this.level; } else if (q.kind === 'lean') this.choice = this.leanChoice(); else if (q.kind === 'master') this.choice = this.masterChoice(q); else if (q.kind === 'chest') this.choice = this.chest(q); else if (q.kind === 'tie') this.choice = this.tieChoice(); else if (q.kind === 'fork') { if (q.ab.rank !== 2) return; this.choice = this.forkChoice(q.ab); }
     if (this.choice && !this.choice.options.length) this.choice = null;
   };
   P.forkChoice = function (ab) { return {kind: 'fork', ab, options: ['a', 'b'].map(k => ({type: 'fork', ab, fork: k, id: ab.id + ':' + k, starts: (ab.def[k].makes || []).find(x => !this.keys.has(x))}))}; };
@@ -56,8 +57,8 @@ export function installOffers(W) {
       rank: (a, t) => ({type: 'rank', id: a.id, ab: a, tier: t, boost: D.boost[t], rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + D.ranks[t])}),
       fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: G ? Math.max(G.start, D.start[t] + 1) : D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
       stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t}), art: a => this.show(a), both: a => ({type: 'both', id: a.id, ab: a, fork: otherSide(a), tier: 2})};
-    const needy = d => this.H.deck && d.needs.length ? ODDS.needy : 1;          // one that needs a keyword can only turn up once he has it, so it comes up more often then
-    const likes = {far: needy, art: a => this.artOdds(a), fresh: d => needy(d) * (this.H.focus ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => a.id === this.H.first ? D.first ?? this.H.firstLess ?? 1 : 1}, w = {}, got = new Set();
+    const needy = d => (this.H.deck || this.ways) && d.needs.length ? ODDS.needy * (d.scarce || 1) : 1;          // one that needs a keyword can only turn up once he has it, so it comes up more often then
+    const likes = {far: needy, art: a => this.artOdds(a), fresh: d => needy(d) * (this.H.focus ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => a.id === this.H.first ? D.first ?? this.H.firstLess ?? 1 : this.augs.some(c => this.tied[c] === a.id) ? TIES.rank : 1}, w = {}, got = new Set();
     for (const k in make) w[k] = (k === 'rank' && D.each ? Math.min(D.kinds.rank, D.each * lists.rank.reduce((n, a) => n + likes.rank(a), 0)) : G?.kinds[k] ?? D.kinds[k] ?? 0) * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
     // what he leaned into at the start: until he has an ability that grows from it, the first card is one
     const L0 = this.lean && ATTR[this.lean].key, lean = L0 && few && !this.abilities.some(a => a.id !== this.H.first && a.def.home === L0) ? lists.fresh.filter(d => d.home === L0) : []; if (lean.length) { const d = this.rnd.pick(lean); used.add(d.id); got.add('fresh'); out.push(make.fresh(d, tier(D.own))); w.fresh *= D.again; }
@@ -103,9 +104,9 @@ export function installOffers(W) {
   P.spareFor = function (d) { const all = this.abilities.filter(b => !b.silent), dets = d.needs.includes('mark') || this.keys.has('detonate'); return this.spare().filter(a => !this.night || !dets || a.def.makes.every(k => k !== 'mark') || d.makes.includes('mark') || all.some(b => b !== a && b.def.makes.includes('mark'))); };
   P.swapChoice = function (o, back) { return {kind: 'swap', gives: o.def, back, tier: o.tier, boost: o.boost || 0, level: back.level, options: this.spareFor(o.def).map(a => ({type: 'drop', id: a.id, ab: a}))}; };
   // what stops working without it: Augments, other abilities, and the keywords that go with it
-  P.without = function (a, d) {
+  P.without = function (a, d) {          // the cards he put on it are not among them: they go to another ability (`ties`)
     const all = this.abilities, on = () => this.augs.filter(id => this.works(AUG[id])), was = on(), keys = this.keys, had = all.filter(b => b !== a && this.sound(b)); this.abilities = all.filter(b => b !== a); if (d) this.abilities.push({id: d.id, def: d, rank: a.rank, fork: null, st: {}}); this.derive();
-    const now = on(), out = {augs: was.filter(id => !now.includes(id)), keys: [...keys].filter(k => !this.keys.has(k)), abilities: had.filter(b => !this.sound(b))}; this.abilities = all; this.derive(); return out;
+    const now = on(), out = {ties: was.filter(id => AUG[id].tie && this.tied[id] === a.id), augs: was.filter(id => !now.includes(id) && !(AUG[id].tie && this.tied[id] === a.id)), keys: [...keys].filter(k => !this.keys.has(k)), abilities: had.filter(b => !this.sound(b))}; this.abilities = all; this.derive(); return out;
   };
   P.giveUp = function (a) { this.silence(a); this.abilities.splice(this.abilities.indexOf(a), 1); (this.gone ||= []).push(a); this.banned.add(a.id); this.recount(); };
   // a new ability that starts above rank 1. At rank 3 he chooses its fork first
@@ -150,7 +151,7 @@ export function installOffers(W) {
   P.lives = function (a) { return this.night ? this.nightWorks(a) : this.oath ? this.oathWorks(a) : true; };
   P.wakes = function (a) { return !!WAKES[a.id] && this.lives(a) && a.keys.every(k => this.keys.has(k)) && this.fits(a.id).length > 0; };
   P.works = function (a) {
-    const A = this.aug, T = this.tset, have = !!A[a.id], spares = this.held() <= this.H.keywords; if (!a.keys.every(k => this.keys.has(k) || !have && k === a.feeds && spares)) return false;
+    const A = this.aug, T = this.tset, have = !!A[a.id], spares = this.held() <= this.H.keywords; if (!a.keys.every(k => this.keys.has(k) || !have && k === a.feeds && spares)) return false; if (a.tie && !this.tieWorks(a)) return false;
     if (this.kinds) return this.lives(a);
     if (a.own && !this.mine(a.own) || A.livewiring && a.id === 'powersurge' || A.bigpile && a.id === 'makeroom' || A.rollingstone && a.id === 'turncoat' || A.linedrive && ['hangtime', 'airmail', 'throwafit'].includes(a.id)) return false; if (!have && (a.id === 'signaturemove' && this.abilities.length < 3 || a.id === 'twelverounds' && this.t > 480)) return false;
     if (a.burst && A.holditin) return false; const live = f => this.abilities.some(b => !b.silent && f(this.T[b.id]));
@@ -162,11 +163,11 @@ export function installOffers(W) {
     return a.need.every(t => T.has(t));
   };
   // a card about an ability he has comes up more often, and more often again once he holds another one about the same ability: whatever he found, he can make it the build (heroes.js, `funnel`)
-  P.funnel = function (a) { const F = this.H.funnel; if (!F || !a.needs) return 1; const same = this.augs.some(id => AUG[id].needs?.some(n => a.needs.includes(n))); return F.own * (same ? F.more : 1); };
-  P.artOdds = function (a) { return a.own && !this.ways ? this.ownOdds(a) : this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.H.deck ? ODDS.fitDeck : this.kinds ? ODDS.fit : ODDS.wake : this.rarely(a) * (this.ways ? this.ownK(a) : this.funnel(a)); };
+  P.funnel = function (a) { const F = this.H.funnel; if (!F || !a.needs) return 1; const same = this.augs.some(id => AUG[id].needs?.some(n => a.needs.includes(n))) || a.needs.some(id => this.tiesOn(id).length > 0); return F.own * (same ? F.more : 1); };
+  P.artOdds = function (a) { return a.tie ? this.tieOdds(a) * this.rarely(a) * (this.ways ? ODDS.tieTalus : 1) : a.own && !this.ways ? this.ownOdds(a) : this.fits(a.id).some(b => !this.H.focus || b.id !== this.H.first) ? this.H.deck ? ODDS.fitDeck : this.kinds ? ODDS.fit : ODDS.wake : this.rarely(a) * (this.ways ? this.ownK(a) : this.funnel(a)); };
   P.show = function (a) { return {type: 'augment', id: a.id, aug: a, tier: this.deal ? a.tier : undefined, starts: a.feeds && !this.keys.has(a.feeds) ? a.feeds : undefined}; };
   // a card made for one ability he has: more often than its rarity says, and twice as often again once he has another one for it
-  P.ownOdds = function (a) { return ODDS.own * this.rarely(a) * (this.augs.some(id => AUG[id].own === a.own) ? ODDS.ownMore : 1) * (1 + (this.knack.trademark || 0) / 100); };
+  P.ownOdds = function (a) { return ODDS.own * this.rarely(a) * (this.cared(a.own) ? ODDS.ownMore : 1) * (1 + (this.knack.trademark || 0) / 100); };
   // how often a card of its rarity comes up. With a deck, the rare ones come up as often as the rest once the main abilities are done (`lateFrom`)
   P.rarely = function (a) { return this.H.deck && this.t > ODDS.lateFrom ? 1 : this.deal?.aug?.[a.tier] ?? 1; };
   P.augmentChoice = function (q) {
@@ -192,10 +193,11 @@ export function installOffers(W) {
   P.mastered = function () { return this.augs.some(id => AUG[id].kind === 'master'); };
   P.earned = function () { return this.kinds || this.mastered() ? [] : Object.keys(MASTER).filter(k => (this.belong[k] || 0) >= R.master && this.keys.has(k) && !(MASTER[k].burst && this.aug.holditin)); };
   P.masterChoice = function () { return {kind: 'master', options: this.earned().map(k => this.show(MASTER[k]))}; };
-  // An ability that is ready is Unleashed by the chest's first item, one a chest, as in the source. Then
+  // An ability that is ready is Unleashed by the chest's first item, one a chest, as in the source.
+  // Oathless's never picks First Cut while another one is ready. Then
   // the source's chests: a chance at 5 items, else a chance at 3, else 1. Each item is a rank for something you carry, or a stat when nothing can rank up.
   P.chest = function (q) {
-    const n = this.rnd() * 100 < q.odds[0] ? 5 : this.rnd() * 100 < q.odds[1] ? 3 : 1, got = [], at = new Map(this.abilities.map(a => [a, a.rank])), ripe = this.ripe(); if (ripe.length) { const a = this.rnd.pick(ripe); this.unleash(a); got.push({type: 'ult', id: a.id, ab: a}); }
+    const n = this.rnd() * 100 < q.odds[0] ? 5 : this.rnd() * 100 < q.odds[1] ? 3 : 1, got = [], at = new Map(this.abilities.map(a => [a, a.rank])), ripe = this.ripe(); if (ripe.length) { const others = this.oath ? ripe.filter(a => a.id !== this.H.first) : [], a = this.rnd.pick(others.length ? others : ripe); this.unleash(a); got.push({type: 'ult', id: a.id, ab: a}); }
     for (let i = got.length; i < n; i++) { const ok = this.abilities.filter(a => this.sound(a) && at.get(a) < RANKS && !(at.get(a) === 2 && a.wait)); if (!ok.length) { const b = this.stats(); if (!b.length) break; const x = this.rnd.pick(b); this.body[x.id] = (this.body[x.id] || 0) + 1; got.push({type: 'body', id: x.id, body: x}); continue; }
       const a = this.rnd.pick(ok); if (at.get(a) === 2) { a.wait = true; this.pending.unshift({kind: 'fork', ab: a}); got.push({type: 'fork?', id: a.id, ab: a, rank: 3}); continue; } at.set(a, at.get(a) + 1); a.rank++; this.habit(a); got.push({type: 'rank', id: a.id, ab: a, rank: a.rank}); }
     this.bodyApplied(got); this.recount(); this.chests = (this.chests || 0) + 1; return {kind: 'chest', n, got, options: [{type: 'ok', id: 'ok'}]};
@@ -214,19 +216,19 @@ export function installOffers(W) {
     else if (o.type === 'body') { for (let i = 0; i < (o.n || this.worth) && (o.n || (this.body[o.id] || 0) < o.body.max); i++) { this.body[o.id] = (this.body[o.id] || 0) + 1; this.bodyApplied([o]); } this.recount(); }
     else if (o.type === 'augment') this.takeAugment(o.id);
     else if (o.type === 'fist') { if (o.step) this.silence(o.ab); else o.ab.twice = true; this.recount(); if (o.step < 2) this.choice = this.fistChoice(o.step + 1); }
-    else if (o.type === 'lean') this.takeLean(o.id); else if (o.type === 'sign') { this.sign = o.id; this.recount(); }
+    else if (o.type === 'lean') this.takeLean(o.id); else if (o.type === 'sign') { this.sign = o.id; this.recount(); } else if (o.type === 'tie') this.takeTie(c.cards, o.id);
     else if (o.type === 'rest') this.heal(30);
     return true;
   };
   // One Fist asks three times: which one goes off twice, then which two stop for good
   P.fistChoice = function (step) { return {kind: 'fist', step, options: this.abilities.filter(a => !a.silent && !a.twice).map(a => ({type: 'fist', id: a.id, ab: a, step}))}; };
-  P.silence = function (a) { a.silent = true; for (const f of this.foes) { if (f.held === a.st) f.held = null; if (f.bag?.ab === a) f.bag = null; } if (a.id === 'walkitoff') this.owed = 0; if (a.st.on > 0) for (const D of a.st.dolls || []) if (D.f && D.f.held === a.st) D.f.held = null; if (a.id === 'overdrive') this.odOn = 0; a.st = {}; };
-  P.takeAugment = function (id) {
-    this.aug[id] = true; this.augs.push(id); this.recount(); if (id === 'onefist') { this.choice = this.fistChoice(0); return; } if (id === 'signaturemove') { this.choice = this.signChoice(); return; } if (id === 'lastmanstanding') { this.p.maxHp *= .6; this.p.hp = Math.min(this.p.hp, this.p.maxHp); }
+  P.silence = function (a) { a.silent = true; this.untie(a.id); for (const f of this.foes) { if (f.held === a.st) f.held = null; if (f.bag?.ab === a) f.bag = null; } if (a.id === 'walkitoff') this.owed = 0; if (a.st.on > 0) for (const D of a.st.dolls || []) if (D.f && D.f.held === a.st) D.f.held = null; if (a.id === 'overdrive') this.odOn = 0; a.st = {}; };
+  P.takeAugment = function (id, on) {          // on: the ability it goes on, for a card like that (ties.js). Without it he is asked, unless there is only one
+    this.aug[id] = true; this.augs.push(id); this.recount(); if (AUG[id].tie) { const l = this.tieList(AUG[id]); if (on || l.length === 1) this.tie(id, on || l[0].id); else if (l.length) { this.choice = this.tieChoice(); return; } } if (id === 'onefist') { this.choice = this.fistChoice(0); return; } if (id === 'signaturemove') { this.choice = this.signChoice(); return; } if (id === 'lastmanstanding') { this.p.maxHp *= .6; this.p.hp = Math.min(this.p.hp, this.p.maxHp); }
     const k = AUG[id].keys[0]; if (AUG[id].kind !== 'master' && this.earned().includes(k)) this.pending.unshift({kind: 'master'});
   };
   const redo = c => c && (c.kind === 'ability' || c.kind === 'augment');
   P.reroll = function () { const c = this.choice; if (!redo(c) || this.rerolls <= 0 || this.stuck(c)) return false; this.rerolls--; if (this.ways && c.kind === 'ability') { this.passed ||= new Set(); for (const o of c.options) if (o.type === 'new' || o.type === 'swap') this.passed.add(o.id); } const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
   P.banish = function (i) { const c = this.choice, o = c?.options[i]; if (!redo(c) || !o || this.banishes <= 0 || !['new', 'swap', 'augment', 'knack'].includes(o.type)) return false; this.banishes--; this.banned.add(o.id); const lv = c.level; this.choice = c.kind === 'augment' ? this.augmentChoice({gift: c.gift, level: lv ?? this.level}) : {...this.abilityChoice({level: lv ?? this.level}), gift: c.gift}; this.choice.level = lv; return true; };
-  P.skip = function () { const c = this.choice; if (c?.kind === 'swap') { this.choice = c.back; return true; } if (!c || ['chest', 'fork', 'fist', 'lean', 'sign'].includes(c.kind)) return false; this.choice = null; this.heal(15); return true; };
+  P.skip = function () { const c = this.choice; if (c?.kind === 'swap') { this.choice = c.back; return true; } if (!c || ['chest', 'fork', 'fist', 'lean', 'sign', 'tie'].includes(c.kind)) return false; this.choice = null; this.heal(15); return true; };
 }
