@@ -28,6 +28,9 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 3, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.2};
+// Hard is the same game with a harder street: the same cards, rules and levels as on Normal (Talus; Nightveil's Hard still has the old ones)
+//   hp, hit      how much more health a foe has on Hard, and how much harder it hits      boss   the same for Goliath, who has none of STREET
+export const HARD = {hp: 1.2, hit: 1.25, boss: {hp: 1.6, hit: 1.5}};
 export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2;
 
@@ -54,9 +57,9 @@ export class World {
   fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw}); }
 
   spawn(type, x, y, o = {}) {
-    const T = FOES[type]; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? 1.6 : 1) * (T.final ? 1 : tough(this.t)); const S = T.final ? null : this.street;
+    const T = FOES[type], H = T.final || !this.street ? HARD.boss : HARD; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * (this.hard ? H.hp : 1) * (T.final ? 1 : tough(this.t)); const S = T.final ? null : this.street;
     if (S) hp *= (1 + (S.early - 1) * ramp(this.t, 30, 90)) * (1 + (S.late - 1) * ramp(this.t, 270, 600)) * (1 + ((S.end || 1) - 1) * ramp(this.t, 600, 900));
-    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? 1.5 : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.night && !!T.armor, plated: !this.night && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
+    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * (this.hard ? H.hit : 1), speed: T.speed * PACE, r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.night && !!T.armor, plated: !this.night && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
@@ -80,10 +83,11 @@ export class World {
   }
   addXp(v) { this.xp += v * RUN.xp * (1 + (this.knack.quickstudy || 0) / 100); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, this.street?.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < this.street.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % 3 === 0}); if (this.view) this.fx.push({k: 'level', quiet}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
-  quiet(level) { return !this.hard && !!this.H.screens && !this.H.screens(level); }
+  quiet(level) { return !this.old && !!this.H.screens && !this.H.screens(level); }
   steady(level) { return level > (this.street?.flat || 1e9); }
-  get street() { return this.hard ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
-  get deal() { return !this.hard && this.H.deal || null; }
+  get old() { return this.hard && this.night; }          // Nightveil on Hard: a card on every level, and none of what STREET and `deal` do
+  get street() { return this.old ? null : this.hero === 'talus' ? STREET : this.H.street || null; }
+  get deal() { return !this.old && this.H.deal || null; }
   get worth() { return this.street?.worth || 1; }          // how many ranks one card is worth
   heal(n) { const p = this.p, was = p.hp; p.hp = Math.min(p.maxHp, p.hp + n); this.healed += p.hp - was; }
 

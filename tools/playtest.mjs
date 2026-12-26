@@ -2,9 +2,9 @@
 //   node tools/playtest.mjs [runs] [normal]         100 runs by each player on Hard: three to four minutes on four cores
 //   node tools/playtest.mjs 100 --against HEAD~3    the same again on an older version, side by side
 //   node tools/playtest.mjs --seeds 1000 100        from seed 1000: fresh runs, to check a change that was tuned on others
-//   node tools/playtest.mjs --only blind 200       one of the two players
+//   node tools/playtest.mjs --only blind 200       one of the three players
 //   node tools/playtest.mjs logs.json               the same page for real runs, from "Copy run logs" on the end screen
-// Two players (test/bot.mjs): blind takes any card at all, planner ranks his cards up and builds toward Unleashed forms. Both look four times a second, about as a person does.
+// Three players (test/bot.mjs): blind takes any card at all, planner ranks his cards up and builds toward Unleashed forms, careful weighs every card by what it is worth right now and keeps to a few abilities. All look four times a second, about as a person does.
 // Runs are kept in .playtest/ under a fingerprint of the game's code, so a version is never played twice on the same seeds.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import {createHash} from 'node:crypto'; import {fork, execFileSync} from 'node:child_process'; import {fileURLToPath, pathToFileURL} from 'node:url';
 import {GOALS} from './goals.mjs';
@@ -18,10 +18,10 @@ const digest = r => {
   return {...r, low, half: h.filter(x => x < 50).length, quiet, from};
 };
 async function play({root, seed, who, hard}) {
-  const at = f => import(pathToFileURL(path.join(root, f)).href), {World} = await at('src/sim/world.js'), {steer, pick} = await at('test/bot.mjs'), {rng} = await at('src/sim/rng.js');
+  const at = f => import(pathToFileURL(path.join(root, f)).href), {World} = await at('src/sim/world.js'), {steer, pick, judge} = await at('test/bot.mjs'), {rng} = await at('src/sim/rng.js');
   const w = new World({seed, hard}), st = {}, rnd = rng(seed + 5e5), h = [], levels = []; let mx = 0, my = 0, n = 0, full = 0;
   while (!w.over && w.t < END) {
-    while (w.choice) who === 'blind' ? w.choose(rnd.int(w.choice.options.length)) : pick(w, {aim: true});
+    while (w.choice) who === 'blind' ? w.choose(rnd.int(w.choice.options.length)) : who === 'careful' && judge ? judge(w, {few: 4}) : pick(w, {aim: true});
     if (n++ % LOOK === 0) [mx, my] = steer(w, st); w.step(1 / 60, mx, my); w.fx.length = 0;
     if (w.t >= h.length + 1) { h.push(Math.round(w.p.hp / w.p.maxHp * 100)); if (w.foes.length >= 300) full++; while (levels.length < w.level) levels.push(h.length); }
   }
@@ -86,7 +86,7 @@ else {
   if (log) { const R = [JSON.parse(fs.readFileSync(log, 'utf8'))].flat().filter(r => r.hero === 'talus').map(real).map(digest); page({'real runs': R}); }
   else {
     const n = +(args.find(a => /^\d+$/.test(a)) || 100), hard = !args.includes('normal'), jobs = [], roots = [['', ROOT]]; if (ref) roots.unshift([' before', older(ref)]);
-    const WHO = only ? [only] : ['planner', 'blind']; for (let s = first; s < first + n; s++) for (const who of WHO) for (const [tag, root] of roots) jobs.push({root, seed: s, who, hard, tag});
+    const WHO = only ? [only] : ['careful', 'planner', 'blind']; for (let s = first; s < first + n; s++) for (const who of WHO) for (const [tag, root] of roots) jobs.push({root, seed: s, who, hard, tag});
     const R = await runs(jobs), groups = {}; for (const who of WHO) for (const [tag] of roots) groups[who + tag] = R.filter(r => r.who === who && r.tag === tag);
     console.log(`Talus on ${hard ? 'Hard' : 'Normal'}, seeds ${first} to ${first + n - 1}\n`); page(groups); verdict(groups, hard);
   }

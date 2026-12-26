@@ -1,4 +1,4 @@
-import {World} from '../src/sim/world.js'; import {AUG, AUGMENTS, MASTER, FIGHT, TALUS_LEVELS} from '../src/data/augments.js'; import {R, MOMENTS} from '../src/data/keywords.js'; import {ABILITIES} from '../src/data/abilities.js'; import {ULT} from '../src/data/unleashed.js'; import {bondsOf, forkBonds, augmentBonds} from '../src/sim/bonds.js'; import {ODDS} from '../src/sim/offers.js';
+import {World, HARD, tough} from '../src/sim/world.js'; import {AUG, AUGMENTS, MASTER, FIGHT, TALUS_LEVELS} from '../src/data/augments.js'; import {R, MOMENTS} from '../src/data/keywords.js'; import {ABILITIES} from '../src/data/abilities.js'; import {ULT} from '../src/data/unleashed.js'; import {bondsOf, forkBonds, augmentBonds} from '../src/sim/bonds.js'; import {ODDS} from '../src/sim/offers.js';
 // "Talus: keywords and Augments", promise by promise: the six keywords, the chain limits, and every one of the 69 Augments does what its card says.
 // Each check sets up a small scene by hand: no waves, nobody walks, no ability goes off unless the check is about one. node test/talus.mjs [part of a name]
 let bad = 0, n = 0; const only = process.argv[2], tried = new Set();
@@ -16,19 +16,20 @@ test('all: 69 Augments, a Master for each keyword, three pairs that undo each ot
   for (const a of mine) ok(a.keys.length < 3 && a.text && !/undefined/.test(a.text), a.id); for (const a of ABILITIES.filter(a => !a.who)) { ok(a.tags.some(t => ['proj', 'melee', 'cleave'].includes(t)), a.id + ' has no way to hit'); ok(a.tags.includes('phys') !== a.tags.includes('shock'), a.id + ' needs one kind of damage'); ok(AUG[ULT[a.id].link].keys.length, a.id + ' has no partner'); } });
 
 // ── levels
-test('levels: on Normal about half bring cards, a rank or stat card counts twice, and no Augment is lost', ok => {
+test('levels: about half bring cards, a rank or stat card counts twice, and no Augment is lost', ok => {
   const to = (n, o) => { const w = new World({seed: 7, ...o}), got = []; while (w.level < n) { w.addXp(w.xpNeed); while (w.pending.length) got.push(w.pending.shift().level); } return [w, got]; };
   const [, got] = to(44); ok(got.length === 21, got.length + ' screens by level 44, the last ten levels all at once'); ok(TALUS_LEVELS.every(l => got.includes(l)), 'an Augment level has no screen');
-  ok(to(44, {hard: true})[1].length === 43 && to(44, {hero: 'nightveil', hard: true})[1].length === 43 && to(44, {hero: 'nightveil'})[1].length < 30, 'Hard has cards on every level, and Nightveil on Normal has not');
+  ok(to(44, {hard: true})[1].length === 21, 'Hard is not like Normal'); ok(to(44, {hero: 'nightveil', hard: true})[1].length === 43 && to(44, {hero: 'nightveil'})[1].length < 30, 'Nightveil has cards on every level on Hard, and not on Normal');
   const take = (rank, o = {}) => { const w = new World({seed: 7, ...o}), ab = w.abilities[0]; for (let i = 1; i < rank; i++) w.rankUp(ab, 'b'); w.abilities = [ab]; let c; for (let i = 0; i < 200 && !c; i++) { const q = w.abilityChoice({level: 8}); if (q.options.some(x => x.type === 'rank')) c = q; } w.choice = {...c, level: 8}; w.choose(c.options.findIndex(x => x.type === 'rank')); const asked = w.choice?.kind === 'fork'; if (asked) w.choose(1); return ab.rank + (asked ? ' forked ' : ' ') + (ab.fork || ''); };
-  for (const [r, want] of [[1, '3 forked b'], [2, '4 forked b'], [3, '5 b'], [4, '5 b']]) ok(take(r) === want, `from rank ${r}: ${take(r)}`); ok(take(1, {hard: true}) === '2 ', 'Hard: ' + take(1, {hard: true}));
+  for (const [r, want] of [[1, '3 forked b'], [2, '4 forked b'], [3, '5 b'], [4, '5 b']]) ok(take(r) === want, `from rank ${r}: ${take(r)}`); ok(take(1, {hard: true}) === take(1), 'Hard: ' + take(1, {hard: true}));
   const w = new World({seed: 7}), might = w.H.body.find(b => b.id === 'might'); for (const want of [2, 4, 6, 8, 8]) { w.choice = {options: [{type: 'body', id: 'might', body: might}]}; w.choose(0); ok(w.body.might === want, 'might ' + w.body.might); } });
 
 const kit = (...ids) => { const w = new World({seed: 7}); w.stepSpawner = () => {}; w.xpNeed = 1e12; w.abilities = []; w.recount(); for (const id of ids) w.gain(id); w.p.inv = 1e9; w.level = 10; return w; };
-test('Talus on Normal: low ranks are weaker and slower, the street is tougher, and three abilities at most are Unleashed', ok => {
-  const w = new World({seed: 7}), h = new World({seed: 7, hard: true}), S = w.street, d = w.abilities[0].def; ok(!h.street && !new World({seed: 7, hero: 'nightveil', hard: true}).street, 'Hard has it too');
-  const n = (v, r) => v.numbers(d, r, true); ok(near(n(w, 1).dmg / n(h, 1).dmg, S.weak) && near(n(w, 5).dmg, n(h, 5).dmg), 'damage'); ok(near(n(h, 1).cd / n(w, 1).cd, S.slow) && near(n(w, 5).cd, n(h, 5).cd), 'pace');
-  const at = (v, t, type = 'husk') => { v.t = t; return v.spawn(type, 500, 0).maxHp; }; ok(near(at(w, 0) * 1.6, at(h, 0)), 'the first foes'); ok(near(at(w, 120) * 1.6 / at(h, 120), S.early), 'early'); ok(near(at(w, 700) * 1.6 / at(h, 700), S.early * S.late * (1 + (S.end - 1) / 3)), 'late'); ok(near(at(w, 900, 'goliath') * 1.6, at(h, 900, 'goliath')), 'Goliath');
+test('Talus: low ranks are weaker and slower, the street is tougher, and three abilities at most are Unleashed', ok => {
+  const w = new World({seed: 7}), h = new World({seed: 7, hard: true}), S = w.street, d = w.abilities[0].def, n = r => w.numbers(d, r, true), all = {...d.base}; ok(h.street === S && !new World({seed: 7, hero: 'nightveil', hard: true}).street, 'Hard plays by the same rules, Nightveil on Hard by the old ones');
+  ok(near(n(1).dmg, all.dmg * S.weak * w.mul.dmg) && near(n(1).cd, all.cd / S.slow), 'rank 1: ' + [n(1).dmg, n(1).cd]);
+  const at = (v, t, type = 'husk') => { v.t = t; return v.spawn(type, 500, 0).maxHp; }, first = at(w, 0); ok(near(at(w, 120) / first, S.early), 'early'); ok(near(at(w, 700) / first, S.early * S.late * (1 + (S.end - 1) / 3) * tough(700)), 'late');
+  for (const t of [0, 120, 700, 900]) ok(near(at(h, t) / at(w, t), HARD.hp), 'Hard at ' + t); ok(near(at(h, 900, 'goliath') / at(w, 900, 'goliath'), HARD.boss.hp), 'Goliath on Hard'); ok(near(h.spawn('husk', 500, 0).dmg / w.spawn('husk', 500, 0).dmg, HARD.hit) && near(h.spawn('goliath', 500, 0).dmg / w.spawn('goliath', 500, 0).dmg, HARD.boss.hit), 'how hard they hit');
   const k = kit('piledriver', 'clothesline', 'crater', 'rubble', 'beatdown'); k.path = a => ({state: a.ult ? 'done' : 'ready', link: AUG.badbones, u: {}}); for (let i = 0; i < 6; i++) k.chest({odds: [0, 0]}); ok(k.abilities.filter(a => a.ult).length === S.forms, k.abilities.filter(a => a.ult).length + ' Unleashed'); });
 
 // ── keywords
@@ -159,9 +160,9 @@ test('offers: a feeder brings its keyword, and cards that lost their tag sleep',
 test('offers: with Hold It In no card about a Burst', ok => { const w = kit('piledriver', 'haymaker', 'groundpound'); w.takeAugment('holditin'); ok(!w.eligibleAugments().some(a => a.burst), 'offered'); ok(w.earned().length === 0, ''); ok(TALUS_LEVELS.length === 8 && Object.keys(MOMENTS).length === 5, ''); });
 
 // ── from outside the build
-test('outside: only on Normal, from the third ability on, and with six abilities it is a swap', ok => {
+test('outside: from the third ability on, and with six abilities it is a swap', ok => {
   const deck = (n, o) => { const w = new World({seed: 7, ...o}); for (const id of ['crater', 'roar', 'groundpound', 'epicenter', 'liveground'].slice(0, n - 1)) w.gain(id); return w; }, drawn = w => Array.from({length: 400}, () => w.abilityChoice({level: 9}).options).map(l => l.filter(o => o.outside));
-  ok(!drawn(deck(2)).flat().length, 'before the third ability'); ok(!drawn(deck(5, {hard: true})).flat().length, 'on Hard'); const five = drawn(deck(5)), six = drawn(deck(6)), share = l => l.filter(x => x.length).length / l.length;
+  ok(!drawn(deck(2)).flat().length, 'before the third ability'); ok(drawn(deck(5, {hard: true})).flat().length, 'none on Hard'); const five = drawn(deck(5)), six = drawn(deck(6)), share = l => l.filter(x => x.length).length / l.length;
   for (const l of [five, six]) ok(Math.abs(share(l) - ODDS.outside) < .08 && l.every(x => x.length < 2), 'on ' + share(l)); ok(five.flat().every(o => o.type === 'new' && o.starts), 'with a free slot it is a new keyword'); ok(six.flat().every(o => o.type === 'swap'), 'with six it is a swap');
   const w = deck(5); w.rankUp(w.abilities[1]); w.rankUp(w.abilities[1], 'a'); w.rankUp(w.abilities[2]); w.rankUp(w.abilities[2], 'a'); w.rankUp(w.abilities[3]); w.rankUp(w.abilities[3], 'a'); const o = drawn(w).flat()[0]; ok(o.rank === 3, 'rank ' + o.rank); w.choice = {kind: 'ability', level: 9, options: [o]}; w.choose(0); ok(w.choice?.kind === 'fork', 'it asks for the fork'); w.choose(1); const a = w.abilities.at(-1); ok(a.id === o.id && a.rank === 3 && a.fork === 'b', a.id + a.rank + a.fork); });
 test('swap: the new one takes the place and the rank, going back changes nothing, and his fists and Unleashed forms stay', ok => {

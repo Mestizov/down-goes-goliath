@@ -8,9 +8,9 @@ import {DEAL, KNACKS, NIGHT_KNACKS} from './knacks.js';
 // hold everybody's, and this says whose is whose.
 //   keywords   how many different ones a run may hold      opening   how many abilities before the rest of the deck opens up
 //   statsFrom  how many abilities before a level-up offers stats
-//   screens    the levels that bring a card screen (none given: all of them). On Normal every other level is a quiet one: no screen
-//              (world.js, STREET, says what makes up for it). Hard has a screen on every level
-//   deal       the rarities and the kinds of card a level-up deals, on Normal (knacks.js)      knacks   the ones this character can get
+//   screens    the levels that bring a card screen (none given: all of them). Every other level is a quiet one: no screen
+//              (world.js, STREET, says what makes up for it). Nightveil's Hard has a screen on every level
+//   deal       the rarities and the kinds of card a level-up deals (knacks.js), except on Nightveil's Hard      knacks   the ones this character can get
 //   street     the same for this fighter: how weak low ranks are, how tough foes get, how many forms (Talus's is in world.js)
 //   levels     the levels that bring an Augment             words     how the screens talk about this character
 const own = who => {
