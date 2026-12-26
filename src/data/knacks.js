@@ -2,7 +2,7 @@ import {KNACKS as MORE} from './more.js';
 // Rarity. The same card can come up Common, Uncommon, Rare or Legendary: a higher one has bigger numbers, and does nothing else that is new.
 export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 // What a level-up deals (offers.js, deal). Each slot first draws a kind of card, then a card of that kind, then how rare it is.
-//   kinds   how often each kind comes up: a rank for an ability he has, a fresh ability, a stat, a knack, or an ability from outside his build
+//   kinds   how often each kind comes up: a rank for an ability he has, a fresh ability, a stat, a knack, or an ability from outside his build. Knacks come only once he has his opening. At 7 a run shows about 11 of them; at 2.5 it was 2 to 6 of about 50, so nobody ever met most of them
 //   early   how much likelier a fresh ability is until he has his opening     again   what is left of a kind's chance once it is on this screen
 //   after   a kind's chance after a screen that had it     wait, most   how that chance grows with every screen without it, and where it stops
 //   own, far   the odds of the four rarities, for what fits his build and for what comes from outside it
@@ -10,16 +10,16 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 //   ranks, start, boost, stat   what the four rarities are worth: ranks for an ability he has, the rank a fresh one starts at, extra damage for that ability, how many times a stat counts
 //   wants   how likely a stat his abilities grow from is to come up, against its rarity: the first number if none of his ranks grow from it, both together if all of them do
 //   aug     how likely an Augment is to come up, by its own fixed rarity (augments.js, RARE)
-export const DEAL = {wants: [.4, 1.6], kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
+export const DEAL = {wants: [.4, 1.6], kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 7, far: 2.2}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
 // Talus's six stats are what his builds are made of, so they come up more often for him
-export const TALUS_DEAL = {...DEAL, wants: [.5, 1], kinds: {...DEAL.kinds, stat: 3, far: 1.9, both: 2.5}};
+export const TALUS_DEAL = {...DEAL, wants: [.5, 1], kinds: {...DEAL.kinds, stat: 3, far: 2.9, both: 2.5}};
 // Talus's on Hard: adapting to the cards should win more than a plan made before the run. On Normal ranking up his fists and any one other ability was enough, so nothing made a player use what turned up.
 //   each   rank cards come this often for every ability that can still go up, and at most as often as kinds.rank: a small build sees few of them
 //   first  and the ability he starts with, which every plan can count on, counts this much of one          start   a rarer new ability comes at a higher rank, so it can be worth changing course for
 export const HARD_DEAL = {...TALUS_DEAL, each: 1.5, first: .1, start: [1, 2, 3, 4]};
-// Nightveil's: more stats, because that is where the powers come from (attrs.js), and fewer knacks
-export const NIGHT_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
+// Nightveil's: more stats, because that is where the powers come from (attrs.js)
+export const NIGHT_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3.4}};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
 //   needs   he must have one of these abilities or Arts      sends   something of his must send out Afterimages (Oathless)
 //   the last part of Talus's list works on his six stats (ways.js)

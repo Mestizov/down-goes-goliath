@@ -31,8 +31,13 @@ export const HARD = {
   nightveil: {hp: 1.35, hit: 1.3},
   oathless: {hp: 1.2, hit: 1.2},
 };
+// The second half of a run, the same for all of them, so that cards keep coming and keep changing the build
+//   flat, gap    after level `flat` levels stop getting dearer, and every one brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels)
+//   every        every how manieth of those is a screen of Augments, Boons or Arts
+//   at           once this many abilities are at rank 5, a new ability comes at rank `start` or more, and the other screens hold Augments, Boons and Arts too (art) and fewer cards that only add to what he has. kinds: how often each comes up from then on, where it differs from his own `deal`
+export const LATE = {flat: 30, gap: 20, every: 2, at: 2, start: 3, kinds: {fresh: 4.5, art: 2.5, stat: 1, far: 2.8}};
 export const HEROES = {
-  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS.slice(0, -1) /* after level 30 every second card is one (world.js, STREET) */, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: [...attrStats(ATTRS).map((b, i) => ({...b, name: ATTRS[i].card})), ...BODY.filter(b => b.id !== 'might')], attrs: ATTRS, hard: HARD.talus, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
+  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: [...attrStats(ATTRS).map((b, i) => ({...b, name: ATTRS[i].card})), ...BODY.filter(b => b.id !== 'might')], attrs: ATTRS, hard: HARD.talus, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
     line: 'Fifteen minutes, thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',
@@ -43,7 +48,7 @@ export const HEROES = {
     can: 'What Nightveil can do', loose: 'Into the dark', won: 'Goliath never saw it coming', wonHard: 'Goliath never saw it coming, the hard way', lost: 'Found in the light',
     keys: 'Knives, Slashes and Shadows deal damage. A Veil hides you, so your next hits deal double damage. Marks store part of that damage, and Detonations deal it again. You get 3 of the 5 in a run, and Detonate comes with Mark: Knife, which every run starts with, and 2 you pick. An ability from outside your build can bring one more. Each has a power, and your abilities grow from the powers on their cards. For the bonuses below, an ability only counts for the first keyword on its card.',
     forms: 'The Boon you need may use a keyword you don\'t have yet, so pick an ability that brings it.', links: 'Links between two keywords'}},
-  oathless: {id: 'oathless', name: 'Oathless', ...own('oathless'), first: 'firstcut', keywords: 4, attrs: OATH_ATTRS, firstLess: .5, focus: true, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), street: OATH_STREET, hard: HARD.oathless, innate: true, funnel: {own: 1.6, more: 2}, grown: {at: 2, start: 3, kinds: {fresh: 4.5, art: 2, stat: 1, knack: 1.2, far: 2}}, deal: DEAL, knacks: OATH_KNACKS, boon: 'Art', boons: 'Arts',
+  oathless: {id: 'oathless', name: 'Oathless', ...own('oathless'), first: 'firstcut', keywords: 4, attrs: OATH_ATTRS, firstLess: .5, focus: true, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), street: OATH_STREET, hard: HARD.oathless, innate: true, funnel: {own: 1.6, more: 2}, deal: DEAL, knacks: OATH_KNACKS, boon: 'Art', boons: 'Arts',
     body: [...attrStats(OATH_ATTRS), ...BODY.filter(b => b.id !== 'might').map(b => ({...b, name: {reach: 'Longer Blade', tempo: 'Faster Draw', health: 'Harder to Kill', armor: 'Lacquered Plate', speed: 'Lighter Sandals', magnet: 'Wide Sleeves', mend: 'Slow Breath'}[b.id]}))], words: {
     first: 'Your sword eats the next hit on you. Your next Cut fires a Counter, a huge slash, and then you Rush.',
     line: 'One sword, always hungry. It eats the next hit on you, and your next Cut answers with a huge Counter. Pick five abilities to go with First Cut, then Unleash them.',
