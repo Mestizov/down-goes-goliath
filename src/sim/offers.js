@@ -36,12 +36,12 @@ export function installOffers(W) {
     const tier = odds => { const up = 1 + this.dry * D.luck, w = odds.map((x, i) => i > 1 ? x * up : x); let r = this.rnd() * w.reduce((a, b) => a + b, 0), i = 0; while (i < 3 && (r -= w[i]) > 0) i++; return i; };
     const lists = {
       rank: this.abilities.filter(a => a.rank < RANKS && this.sound(a)), fresh: this.abilities.length < SLOTS ? this.H.abilities.filter(d => !held.has(d.id) && this.open(d)) : [],
-      stat: this.abilities.length >= this.H.statsFrom ? this.H.body.filter(b => (this.body[b.id] || 0) < b.max) : [], knack: few ? [] : (this.H.knacks || []).filter(k => this.suits(k)), far: this.outside()};
+      stat: this.abilities.length >= this.H.statsFrom ? this.stats() : [], knack: few ? [] : (this.H.knacks || []).filter(k => this.suits(k)), far: this.outside()};
     const make = {
       rank: (a, t) => ({type: 'rank', id: a.id, ab: a, tier: t, boost: D.boost[t], rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + D.ranks[t])}),
       fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
       stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t})};
-    const likes = {fresh: d => (this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity}, w = {}, got = new Set();
+    const likes = {fresh: d => (this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b)}, w = {}, got = new Set();
     for (const k in make) w[k] = D.kinds[k] * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
     while (out.length < 3) {
       for (const k in w) if (!lists[k].some(d => !used.has(d.id))) w[k] = 0; let s = 0; for (const k in w) s += w[k]; if (!(s > 0)) break;
@@ -61,11 +61,15 @@ export function installOffers(W) {
     for (let i = 0; i < 2; i++) if (owned.length && this.rnd() < chance) add(as(this.rnd.pick(owned)));
     const pool = owned.map(a => [as(a), 1]);
     if (free) for (const d of this.H.abilities) if (!held.has(d.id) && this.open(d)) pool.push([this.fresh(d), (this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1)]);
-    if (this.abilities.length >= this.H.statsFrom) for (const b of this.H.body) if ((this.body[b.id] || 0) < b.max) pool.push([{type: 'body', id: b.id, body: b}, ODDS.stat * b.rarity / 100]);
+    if (this.abilities.length >= this.H.statsFrom) for (const b of this.stats()) pool.push([{type: 'body', id: b.id, body: b}, ODDS.stat * b.rarity * this.wants(b) / 100]);
     while (out.length < most) { const left = pool.filter(([o]) => !used.has(o.id)); if (!left.length) break; let s = 0; for (const [, w] of left) s += w; let r = this.rnd() * s; for (const [o, w] of left) { r -= w; if (r <= 0) { add(o); break; } } }
     if (other) out.push(other); if (!out.length) out.push({type: 'rest', id: 'rest'});
     return {kind: 'ability', options: out};
   };
+  // the stats a card or a chest may still give him: a power only once something of his grows from it
+  P.stats = function () { return this.H.body.filter(b => (this.body[b.id] || 0) < b.max && (!b.attr || (!b.key || this.keys.has(b.key)) && this.abilities.some(a => !a.silent && (a.scale[b.id] || a.scale.best)))); };
+  // the power most of his ranks grow from comes up more often: from half as likely as its rarity says to one and a half times
+  P.wants = function (b) { if (!b.attr) return 1; let all = 0, mine = 0; for (const a of this.abilities) if (!a.silent) for (const k in a.scale) { const n = a.rank * a.scale[k]; all += n; if (k === b.id) mine += n; } return .5 + (all ? mine / all : 0); };
   // does it share a keyword with something he picked? Oathless has all of his from the start, so there only what he picked counts
   P.kin = function (d) { return this.H.innate ? this.abilities.some(a => a.id !== this.H.first && a.def.home === d.home) : this.keys.has(d.home); };
   P.fresh = function (d) { return {type: 'new', id: d.id, def: d, starts: !this.keys.has(d.home) || this.kinds && d.makes.some(k => !this.keys.has(k))}; };
@@ -164,7 +168,7 @@ export function installOffers(W) {
   // the source's chests: a chance at 5 items, else a chance at 3, else 1. Each item is a rank for something you carry, or a stat when nothing can rank up.
   P.chest = function (q) {
     const n = this.rnd() * 100 < q.odds[0] ? 5 : this.rnd() * 100 < q.odds[1] ? 3 : 1, got = [], at = new Map(this.abilities.map(a => [a, a.rank])), ripe = this.ripe(); if (ripe.length) { const a = this.rnd.pick(ripe); this.unleash(a); got.push({type: 'ult', id: a.id, ab: a}); }
-    for (let i = got.length; i < n; i++) { const ok = this.abilities.filter(a => this.sound(a) && at.get(a) < RANKS && !(at.get(a) === 2 && a.wait)); if (!ok.length) { const b = this.H.body.filter(b => (this.body[b.id] || 0) < b.max); if (!b.length) break; const x = this.rnd.pick(b); this.body[x.id] = (this.body[x.id] || 0) + 1; got.push({type: 'body', id: x.id, body: x}); continue; }
+    for (let i = got.length; i < n; i++) { const ok = this.abilities.filter(a => this.sound(a) && at.get(a) < RANKS && !(at.get(a) === 2 && a.wait)); if (!ok.length) { const b = this.stats(); if (!b.length) break; const x = this.rnd.pick(b); this.body[x.id] = (this.body[x.id] || 0) + 1; got.push({type: 'body', id: x.id, body: x}); continue; }
       const a = this.rnd.pick(ok); if (at.get(a) === 2) { a.wait = true; this.pending.unshift({kind: 'fork', ab: a}); got.push({type: 'fork?', id: a.id, ab: a, rank: 3}); continue; } at.set(a, at.get(a) + 1); a.rank++; got.push({type: 'rank', id: a.id, ab: a, rank: a.rank}); }
     this.bodyApplied(got); this.recount(); this.chests = (this.chests || 0) + 1; return {kind: 'chest', n, got, options: [{type: 'ok', id: 'ok'}]};
   };

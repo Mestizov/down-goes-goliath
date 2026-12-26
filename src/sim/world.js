@@ -9,6 +9,7 @@ import {installBoss} from './boss.js';
 import {installNight} from './night.js';
 import {installOath} from './oath.js';
 import {installKnacks} from './knacks.js';
+import {installAttrs} from './attrs.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -39,7 +40,7 @@ export class World {
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
     this.p = {x: 0, y: 0, vx: 0, vy: 0, hp: RUN.hp, maxHp: RUN.hp, face: 0, side: 1, moving: false, inv: 0, guards: 0, air: 0, airT: 0, dead: false, walked: 0, anim: null, r: 15};
     this.force = 0; this.kills = 0; this.level = 1; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
-    this.abilities = []; this.aug = {}; this.augs = []; this.body = {}; this.knack = {}; this.tiers = {}; this.res = Object.fromEntries(KEYS.map(k => [k, 0]));
+    this.abilities = []; this.aug = {}; this.augs = []; this.body = {}; this.knack = {}; this.tiers = {}; this.have = {}; this.now = {}; this.res = Object.fromEntries(KEYS.map(k => [k, 0]));
     this.mul = {dmg: 1, area: 1, tempo: 1, speed: 1, magnet: 1, armor: 0, mend: 0};
     this.dealt = {}; this.bySrc = {}; this.fired = {}; this.raw = 0; this.lead = {k: 0, was: 0, dps: 0, sec: 12}; this.made = Object.fromEntries(KEYS.map(k => [k, 0])); this.paid = Object.fromEntries(KEYS.map(k => [k, 0]));
     this.grid = new Grid(); this._l = []; this._s = [];
@@ -117,7 +118,7 @@ export class World {
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
     p.vx = vx; p.vy = vy; p.x += vx * dt; p.y += vy * dt; p.walked += dist(vx, vy) * dt;
-    p.inv = Math.max(0, p.inv - dt); if (this.mul.mend) this.heal(this.mul.mend * dt); this.knackStep(dt);
+    p.inv = Math.max(0, p.inv - dt); if (this.mul.mend) this.heal(this.mul.mend * dt); this.knackStep(dt); if (this.H.attrs) this.stepAttrs(dt);
     if (this.aug.meltdown && p.hp > p.maxHp * .25 && this.near(p.x, p.y, R.meltNear).some(f => f.charge > 0)) p.hp -= R.meltHurt * dt;
     if (this.aug.handsup && this.force > R.forceMax / 2 && this.t > (this.lwT || 0) && !p.guards) { this.lwT = this.t + 4; this.fire('handsup'); this.addGuard(1); }
 
@@ -244,4 +245,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World);
