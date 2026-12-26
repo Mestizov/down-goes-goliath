@@ -1,0 +1,14 @@
+{
+  "work": "Giving up an ability in the middle of its blows no longer ends the run (Volley) or leaves foes frozen (Suplex)",
+  "team": "combat",
+  "session": "cse_011fmBmGhc6r3MWMbzo5BtsT",
+  "base": "25c7b7d", "head": "a53a12c",
+  "rounds": [
+    {
+      "at": "2026-12-26T23:39:45Z",
+      "reviewer": {"agent": "ad63c98a7620e9ccd", "model": "claude-opus-5-6", "verdict": "PASS", "findings": 2, "not_checked": ["the game in a browser", "speed and frame rate", "Hard mode", "One Fist's own card path", "forced swaps combined with chosen Augments", "npm test on the base"]},
+      "monitor": {"agent": "af37133602e07138f", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+    }
+  ],
+  "outcome": "passed"
+}
