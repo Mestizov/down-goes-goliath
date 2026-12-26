@@ -19,7 +19,7 @@ export function installNight(W) {
   P.slashReach = function () { return this.mul.area * (this.res.slash >= 2 ? 1.25 : 1) * (this.aug.closework ? N.closeR : 1) * (1 + POWER.reach * (this.have.slash || 0)) * (this.veiled && this.aug.cutandrun ? 1.3 : 1) * (1 + this.carpet / 100); };
   // what the Boons that sell something for a power take away
   P.trades = function (m) { const A = this.aug; m.dmg *= N.raw; if (A.nothingelse) m.area *= N.thin; if (A.halfhere) m.speed *= N.heavy; if (A.obsession) m.tempo *= N.late; };
-  const take = P.takeAugment; P.takeAugment = function (id) { if (id === 'bloodprice') { this.p.maxHp -= N.frail; this.p.hp = Math.min(this.p.hp, this.p.maxHp); } return take.call(this, id); };
+  const take = P.takeAugment; P.takeAugment = function (id, on) { if (id === 'bloodprice') { this.p.maxHp -= N.frail; this.p.hp = Math.min(this.p.hp, this.p.maxHp); } return take.call(this, id, on); };
   // ── how you are doing what your powers ask for (nightveil.js, ATTRS): looked at a few times a second
   P.look = function (dt) {
     const p = this.p, shut = this.veilT > this.t; let n = 0, close = false; if ((this.lookT -= dt) <= 0) {

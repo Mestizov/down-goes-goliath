@@ -5,6 +5,7 @@ import {installCombat} from './combat.js';
 import {installKit} from './kit.js';
 import {installSpawner} from './spawner.js';
 import {installOffers} from './offers.js';
+import {installTies} from './ties.js';
 import {installBoss} from './boss.js';
 import {installNight} from './night.js';
 import {installOath} from './oath.js';
@@ -62,7 +63,7 @@ export class World {
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = this.street?.rerolls ?? 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
-    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initSpawner(); this.dealPool(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
+    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initTies(); this.initSpawner(); this.dealPool(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
   }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
@@ -87,7 +88,7 @@ export class World {
   // one hit per foe per `gap` seconds from a lasting source (a chunk of street, a spin, a swung body)
   touch(f, key, gap) { const c = f.cd || (f.cd = {}); if ((c[key] || 0) > this.t) return false; c[key] = this.t + gap; return true; }
 
-  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
+  shoot(o) { const s = {id: ++this.ids, r: 12, pierce: 1, gen: 0, life: 1, kind: 'shard', at: {}, cur: this.ways || this.oath ? this.cur : null, ...o, vx: Math.cos(o.ang) * o.speed, vy: Math.sin(o.ang) * o.speed, seen: new Set()}; if (this.ways) this.mailbox(s); this.shots.push(s); return s; }
   zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
@@ -262,4 +263,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World);

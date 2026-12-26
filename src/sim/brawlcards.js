@@ -123,5 +123,5 @@ export function installBrawlCards(W) {
   };
   P.famous = function () { let b = null; for (const a of this.abilities) if (!a.silent && a.id !== this.H.first && (!b || a.rank > b.rank)) b = a; return b; };
   // ── how often a card that belongs to one ability comes up
-  P.ownK = function (a) { const id = a.own; if (!id) return 1; return (this.augs.some(x => AUG[x].own === id) ? OWN_KIN : 1) * (this.sign === id ? SIGN_KIN : 1) * (1 + (this.knack.askaround || 0) / 100); };
+  P.ownK = function (a) { const id = a.own; if (!id) return 1; return (this.augs.some(x => AUG[x].own === id || this.tied[x] === id) ? OWN_KIN : 1) * (this.sign === id ? SIGN_KIN : 1) * (1 + (this.knack.askaround || 0) / 100); };
 }
