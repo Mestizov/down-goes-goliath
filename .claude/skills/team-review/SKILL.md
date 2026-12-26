@@ -17,7 +17,7 @@ Skip it for changes the player can't notice, such as notes or comments.
 ## Steps
 
 1. **Commit.** The review compares two commits, so commit first. Base is where this piece of work started.
-2. **Start `work-reviewer`** with: the owner's request, quoted; the finish line; base and head; your summary, labelled "builder's claims". Don't tell it what you expect it to find or what to go easy on. Note its agent id.
+2. **Start `work-reviewer`** with: the owner's request, quoted; the finish line; base and head; your summary, labelled "builder's claims". Don't tell it what you expect it to find or what to go easy on. Note its agent id. If the work has parts that don't touch each other, such as three fighters, start one reviewer for each part at the same time, and act on each report as it comes. Each gets its own monitor and its own round in the record.
 3. **Start `review-monitor`** once the report is in, with: the reviewer's agent id; this session's id (`echo $CLAUDE_CODE_REMOTE_SESSION_ID`); base and head. Nothing else: it reads the brief and the report from the record, so nobody can tidy them first. Always a new monitor.
 4. **Act on it:**
    - Monitor says REDO: start a new reviewer with the monitor's "what to redo" added, then a new monitor. At most 2 redos.
@@ -27,7 +27,7 @@ Skip it for changes the player can't notice, such as notes or comments.
    - Out of rounds: stop, and show the owner the best version and what is still open.
 5. **Record every round** in `.claude/reviews/<date>-<short-name>.json` on the same branch, including failed ones. Never rewrite an old round.
 
-If the reviewer or monitor isn't in your list of agents, say the review did not happen. Don't play the part yourself.
+If the reviewer or monitor isn't in your list of agents, your session or your branch is probably older than these files. Merge `main` into your branch and look again. If they still aren't listed, ask the project's coordinator to open a new thread that reviews your commits with this skill. Until that is done, say the review did not happen. Don't play the part yourself.
 
 ## Record
 

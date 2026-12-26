@@ -25,6 +25,10 @@ You lead your own task. Before the first edit, list the parts and mark which don
 - **Run independent checks side by side**, such as before and after, or separate test scripts, up to the number of CPU cores. Timing and frame rate tests run alone, because a busy machine spoils them.
 - **Give every slow command a time limit**, and do something else that's useful while it runs.
 - **While you fix something, rerun only the check that failed.** Run everything once at the end.
+- **Tune with small batches.** Use quick, small runs to find the direction, and one large run at the end to confirm it. Don't run every test after every small change.
+- **Don't tune what is about to change.** If another task is rebuilding something your numbers depend on, wait for it and do other work.
+- **Waiting on another task?** Take the next part of your own work, or say you have nothing to do so the manager can hand you some.
+- **Send the link as soon as it plays.** A video can follow. Report finished work at once, even if the owner has been quiet.
 - The review is never skipped to save time.
 
 The project's manager looks in on long tasks and may ask you to split one. If it can't be split, answer in one line why and carry on.
