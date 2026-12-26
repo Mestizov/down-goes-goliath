@@ -143,7 +143,7 @@ export function installPool(W) {
   P.everyThird = function (ab) { if (ab.def.type !== 'trap' || !this.aug.twojobs || ++this.trapN % 3) return false; this.fire('twojobs'); return true; };
   P.favorite = function () { let b = null; for (const a of this.abilities) if (!a.silent && (!b || a.rank >= b.rank)) b = a; return b; };
   P.sooner = function (id, by) { const a = this.abilities.find(a => a.id === id && !a.silent); if (!a || !(a.cd > 0)) return false; a.cd = Math.max(0, a.cd - by); return true; };
-  P.useNow = function (id, how, use) { const a = this.abilities.find(a => a.id === id && !a.silent); if (!a) return false; a.st.now = how; const was = this.cur; this.cur = a; const ok = use(this, a, a.s) !== false; this.cur = was; a.st.now = null; if (ok) { a.casts++; a.cd = a.s.cd; } return ok; };
+  P.useNow = function (id, how, use) { const a = this.abilities.find(a => a.id === id && !a.silent); if (!a) return false; a.st.now = how; const was = this.cur; this.cur = a; const ok = use(this, a, a.s) !== false; this.cur = was; a.st.now = null; if (ok) { a.cd = a.s.cd; this.also(a); } return ok; };
   // a Knife that comes down: it hits everybody where it lands, and with Left Standing it stays there
   P.fallKnife = function (x, y, r, dmg, src, stay, seen) {
     const keen = this.count(), h = {vx: 0, vy: 1, src, dmg: dmg * (keen ? this.keenMul() : 1)}; this.made.knife++; this.fxn('strike', x, y, {ang: 1.57, r: r * .5, fall: true, seen, keen, src});
@@ -224,7 +224,7 @@ export function installPool(W) {
     this.as(ab, () => { const p = this.p;
       if (ab.id === 'upyoursleeve') { const was = st.up; st.up = s.n; st.gap = 0; k.step(this, ab, s, 0); ok = ab.casts > casts; if (!ok) st.up = was; }
       else if (ab.id === 'badfeeling') { const l = this.near(p.x, p.y, s.r).slice(); ok = l.length > 0; for (const f of l) { this.addMark(f, s.dmg, {src: ab.id, holds: true}); this.hit(f, s.dmg, src(ab.id)); } }
-      else if (ab.id === 'lastbreath') { const was = st.set; st.set = true; k.unveil(this, ab, s); ok = ab.casts > casts; if (!ok) st.set = was; }
+      else if (ab.id === 'lastbreath') { const was = st.set; st.set = true; k.unveil(this, ab, s); ok = ab.casts > casts; st.set = was; }
       else if (ab.id === 'hollowcloak') this.onBlock?.(null);
       else if (ab.id === 'wireddoor') { const l = (st.l || []).filter(z => !z.gone && !z.lit); if (l.length) for (const z of l) z.trip(0); else ok = k.cast(this, ab, s) !== false; }
       else { if (this.steadyOn(ab)) ab.ult = false; st.now = ab.id === 'shadowstep' ? p.face : 1; ok = k.cast(this, ab, s) !== false; st.now = null; ab.ult = ult; } });
@@ -243,7 +243,8 @@ export function installPool(W) {
     if (this.tiedOn('overthere', id) && !(this.t - this.overT < 1)) { const q = standing(this).pop(); if (q) { this.overT = this.t; this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.fire('overthere'); } else this.overT = -99; }); } }
   };
   P.tieWound = function () { const ab = this.tieOf('hadtoask'); if (ab && !(this.t - this.askT < 3) && this.goNow(ab)) { this.askT = this.t; this.fire('hadtoask'); this.also(ab); } };
-  P.tieVeil = function () { const ab = this.tieOf('whiletheylook'); if (!ab || this.nowIn) return; const k = this.veiled ? 'lookIn' : 'lookOut'; if (this.t - this[k] < 2) return; if (this.goNow(ab)) { this[k] = this.t; this.fire('whiletheylook'); this.also(ab); } };
+  // Last Breath goes off by itself when a Veil ends: then that is its use, not one more
+  P.tieVeil = function () { const ab = this.tieOf('whiletheylook'); if (!ab || this.nowIn || !this.veiled && ab.st.own === this.t) return; const k = this.veiled ? 'lookIn' : 'lookOut'; if (this.t - this[k] < 2) return; if (this.goNow(ab)) { this[k] = this.t; this.fire('whiletheylook'); this.also(ab); } };
   P.tieSlain = function (f, o) {
     const id = o.src, w = this; if (!id) return;
     if (this.tiedOn('whileimhere', id) && !this.nowIn) { const ab = this.tieOf('whileimhere'); if ((ab.killN = (ab.killN || 0) + 1) >= 8 && !(this.t - this.hereT < 1)) { ab.killN = 0; this.hereT = this.t; this.later(.05, () => { if (this.goNow(ab)) { this.fire('whileimhere'); this.also(ab); } }); } }

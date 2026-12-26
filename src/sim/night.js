@@ -27,7 +27,7 @@ export function installNight(W) {
       let m = 0; if (this.keys.has('mark')) for (const f of this.foes) if (f.markT > 0 && !f.dead && this.inView(f)) m++; this.lookPool(); this.markN = this.aug.onename && this.named?.markT > 0 ? POWER.marks : m;
       let d = 1e9; for (const s of this.shades) if (!s.follow && !s.dash && !s.brief) d = Math.min(d, hyp(s.x - p.x, s.y - p.y)); this.shadeAt = POWER.by + (1 - POWER.by) * Math.min(1, Math.max(0, (d - 50) / (POWER.apart - 50)));
     }
-    if (this.veiled && !shut) { this.veiled = false; this.tieVeil(); for (const a of this.abilities) if (!a.silent) if (NK[a.id].unveil) this.as(a, () => NK[a.id].unveil(this, a, a.s)); this.fxn('unveil', p.x, p.y, {}); }
+    if (this.veiled && !shut) { this.veiled = false; for (const a of this.abilities) if (!a.silent) if (NK[a.id].unveil) this.as(a, () => NK[a.id].unveil(this, a, a.s)); this.tieVeil(); this.fxn('unveil', p.x, p.y, {}); }
   };
   // a foe got through: what it costs besides health
   P.nightWound = function (f) { this.poolWound(f); this.streak *= 1 - POWER.hurt; if (this.keys.has('shadow') && !this.aug.onlyone) { const s = this.shades.find(s => !s.free && !s.follow); if (s) this.dropShade(s); } if (this.aug.behindyou) { this.fire('behindyou'); for (let i = 0; i < N.behind; i++) { const a = i * TAU / N.behind + this.p.face; this.flicker(this.p.x + Math.cos(a) * 46, this.p.y + Math.sin(a) * 46, 2); } } };
@@ -377,7 +377,7 @@ export const NK = {
   }},
   // its time is up, but it waits for a Veil to end
   lastbreath: {cast(w, ab) { ab.st.set = true; return false; }, unveil(w, ab, s) {
-    if (!ab.st.set) return; const p = w.p, l = w.near(p.x, p.y, s.range).slice().sort((a, b) => b.hp - a.hp).slice(0, s.n); if (!l.length) return; ab.st.set = false; ab.cd = s.cd; ab.casts++; if (!w.nowIn) w.twice(ab); const k = 1 + .2 * Math.min(10, w.ambushed); w.act('point', w.aim(l[0]), .4, true);
+    if (!ab.st.set) return; const p = w.p, l = w.near(p.x, p.y, s.range).slice().sort((a, b) => b.hp - a.hp).slice(0, s.n); if (!l.length) return; ab.st.set = false; ab.cd = s.cd; ab.casts++; if (!w.nowIn) { ab.st.own = w.t; w.twice(ab); } const k = 1 + .2 * Math.min(10, w.ambushed); w.act('point', w.aim(l[0]), .4, true);
     l.forEach((f, i) => w.later(.05 + i * .06, () => { if (f.dead) return; const x = f.x, y = f.y; w.fxn('kill', x, y - f.z, {ang: 1.2, r: f.r, big: true}); if (ab.ult) w.addMark(f, s.dmg * .3, {src: ab.id, holds: true}); w.hit(f, s.dmg * k, src(ab.id)); if (w.forkIs(ab, 'foregone') && !f.dead && !f.boss && !f.final && f.hp < f.maxHp * .25) w.hit(f, f.hp + 1, src(ab.id));
       if (w.forkIs(ab, 'guiltbyassociation')) { const m = w.near(x, y, 190).filter(q => q !== f && !q.dead).sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - (b.x - x) ** 2 - (b.y - y) ** 2).slice(0, 4); m.forEach((q, j) => w.later(.05 + j * .04, () => { if (!q.dead) { w.fxn('strike', q.x, q.y - q.z, {ang: j, r: q.r}); w.hit(q, s.dmg * k * .5, src(ab.id)); } })); } }));
   }},
