@@ -23,8 +23,8 @@ export function installBrawlCards(W) {
       const A = this.aug, p = this.p, d = dist(x - p.x, y - p.y), v = A.noelevator && f.crashSrc !== 'skyvault' && d < 260 && this.mine('skyvault'); if (v && v.cd > 0 && (v.st.sped || 0) < 3) { v.st.sped = (v.st.sped || 0) + .3; v.cd -= .3; this.fired1('noelevator'); }
       const c = A.rebound && d < 150 && this.mine('clothesline'); if (c && this.t > (c.st.back || 0) && K.clothesline.cast(this, c, c.s) !== false) { c.st.back = this.t + 1.5; this.fire('rebound'); }
     });
-    this.hurtHooks.push((d, f) => { if (d >= 10) this.counter(); if (this.knack.adrenaline && d >= 8) this.pumped = this.t + 3; if (this.aug.longmemories && f) this.grudgeOn = f; });
-    const old = this.onBlock; this.onBlock = f => { old?.(f); this.counter(); const w = this.aug.revolvingdoor && this.mine('flywheel'); if (w) { w.st.door = 2; this.fire('revolvingdoor'); this.boom('wheel', this.p.x, this.p.y, w.s.r); } };
+    this.hurtHooks.push((d, f) => { this.tieSore(); if (d >= 10) this.counter(); if (this.knack.adrenaline && d >= 8) this.pumped = this.t + 3; if (this.aug.longmemories && f) this.grudgeOn = f; });
+    const old = this.onBlock; this.onBlock = f => { old?.(f); this.tieSore(); this.counter(); const w = this.aug.revolvingdoor && this.mine('flywheel'); if (w) { w.st.door = 2; this.fire('revolvingdoor'); this.boom('wheel', this.p.x, this.p.y, w.s.r); } };
     this.killHooks.push((f, o) => {
       const A = this.aug, p = this.p, N = this.knack; if (this.grudgeOn === f) { this.grudgeOn = null; if (A.longmemories && this.keys.has('force')) { this.fire('longmemories'); this.addForce(R.forceMax / 4); } }
       if (A.notfinished && o.src === 'beatdown' && !o.kw) { const b = this.mine('beatdown'); if (b) b.st.more = Math.min(12, (b.st.more || 0) + 1); }
@@ -38,7 +38,8 @@ export function installBrawlCards(W) {
 
   // ── what a foe takes from him, all of it one factor
   // what his cards for one ability add to it and to all it sets off
-  P.pushOf = function (id) { if (this.pushN !== this.augs.length) { this.pushN = this.augs.length; this.push1 = {}; for (const a of this.augs) { const of = AUG[a].own; if (of) this.push1[of] = (this.push1[of] || 1) + PUSH[of] / 100; } } return this.push1[id] || 1; };
+  P.pushOf = function (id) { if (this.pushN !== this.augs.length) { this.pushN = this.augs.length; this.push1 = {}; for (const a of this.augs) { const of = AUG[a].own || this.tied[a]; if (of) this.push1[of] = (this.push1[of] || 1) + (AUG[a].tie ? PUSH.tie : PUSH[of]) / 100; } } return this.push1[id] || 1; };
+  P.onTie = function (card, id, was) { this.pushN = -1; this.onTie1?.(card, id, was); };
   P.brawlIn = function (f, dmg, o) {
     const A = this.aug, N = this.knack, t = this.t, mine = o.src && !o.kw; let k = o.src ? this.pushOf(o.src) : o.kw === 'force' ? this.pushOf('flywheel') : 1;
     if (f.book) k *= 1.3; if (f.trashT > t) k *= 1 + f.trash / 100; if (this.boxed) k *= 1.25; if (this.owed > 0 && this.has('useit')) k *= 1 + Math.min(50, this.owed) / 100;
@@ -55,7 +56,7 @@ export function installBrawlCards(W) {
   };
   // and what his hit does besides
   P.brawlOut = function (f, real, o) {
-    if (real <= 0) return;
+    if (real <= 0) return; this.tieHit(f, real, o);
     if (f.clamp && !this.sharing && !f.clamp.gone) { this.sharing = true; const z = f.clamp; for (const q of z.list) if (q !== f && !q.dead) this.hit(q, real * z.share, {src: 'jumpercables', kw: 'share'}); this.sharing = false; }
     const arm = f.held?.arms && !this.sharing && this.mine('headlock'); if (arm && f.held === arm.st) { this.sharing = true; this.as(arm, () => { for (const q of this.near(this.p.x, this.p.y, 120).slice(0, 12)) if (q !== f && !q.dead && !q.held) this.hit(q, real * arm.s.share / 100, {src: 'headlock', kw: 'share'}); }); this.sharing = false; }
     const b = f.bag; if (b && !this.swinging && o.kw !== 'burn' && o.src !== 'punchingbag') { this.swingBag(b, real); if (!f.dead && b.hits % 5 === 0 && this.has('goodform')) { this.swinging = true; this.hit(f, real, {src: 'punchingbag'}); this.swinging = false; } }

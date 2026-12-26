@@ -91,7 +91,7 @@ export function installKit(W) {
       if (ab.more && !(ab.st.on > 0) && ab.cd > .25) { ab.more = false; ab.free = true; ab.cd = .25; }          // And Another One: it goes off once more, and that one does not count
       if (ab.cd > 0) { ab.cd -= dt * fast; if (ab.cd > 0) continue; }
       ab.idle = k.cast(this, ab, s) === false; if (ab.idle) { ab.cd = .08; continue; }          // ready, but nobody in reach
-      if (ab.free) ab.free = false; else { ab.casts++; if (again && ab.casts % again === 0) ab.more = true; } ab.cd = s.cd || 1;
+      if (ab.free) ab.free = false; else { ab.casts++; if (again && ab.casts % again === 0) ab.more = true; } if (this.ways) this.used(ab); ab.cd = s.cd || 1;
       if (ab.twice && !DOUBLED.has(ab.id)) this.later(.2, () => k.cast(this, ab, ab.s));
     }
     this.cur = null; if (this.p.air > 0) { this.p.air -= dt; if (this.p.air <= 0) { this.p.air = 0; this.p.inv = Math.max(this.p.inv, .15); this.onLand?.(); } }
