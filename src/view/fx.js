@@ -11,12 +11,12 @@ import {BY_ID} from '../data/abilities.js';
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
 // when the screen is full, new effects skip their flash and come in thinner.
 const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), CH = 30;          // CH: the height of a fist
-const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste, veil: PAL.veil};
+const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste, image: PAL.haste, veil: PAL.veil};
 const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
 
 const bright = c => { const m = 1 / Math.max(c[0], c[1], c[2], .01); return m > 1 ? c.map(v => v * m) : c; };
 // Events that belong to a keyword, not to the ability that set them off: these look the same whoever does them. Everything else is drawn with the ability's own stroke and rim
-const KEYED = new Set(['num', 'shatter', 'boom', 'crash', 'quake', 'det', 'ambush', 'mark', 'markend', 'letout', 'devour', 'rush', 'burst', 'full', 'veil', 'unveil', 'tick', 'hungry', 'block', 'level', 'hurt', 'die', 'dead', 'unleash', 'stand', 'shade', 'shadego', 'finish', 'cross']);
+const KEYED = new Set(['num', 'shatter', 'boom', 'crash', 'quake', 'det', 'ambush', 'mark', 'markend', 'letout', 'devour', 'rush', 'burst', 'full', 'veil', 'unveil', 'tick', 'hungry', 'block', 'level', 'hurt', 'die', 'dead', 'unleash', 'stand', 'shade', 'shadego', 'finish', 'cross', 'image', 'eaten', 'howl']), keyed = e => KEYED.has(e.k) || e.shade && (e.k === 'sheathed' || e.k === 'dashed');
 const ROUND = new Map([[K.slam, 1.25], [K.seismic, 1], [K.swirl, 1], [K.blast, 1.1], [K.glass, .8]]), ARC = new Set([K.swipe, K.cone, K.cut]), OWNS = {shadowslash: K.cut, firstcut: K.cut, roar: K.cone, crater: K.cracks, epicenter: K.cracks, earthquake: K.cracks, faultline: K.cracks};
 export class FX {
   constructor(r) { this.r = r; this.set = {shake: 1, flash: 1, nums: true}; this.clear(); }
@@ -51,7 +51,7 @@ export class FX {
   // whatever an Unleashed ability does has a gold edge to it
   gild(e) { if (this.t < (this.gilt || 0)) return; this.gilt = this.t + .09; const r = Math.min(e.r, 460); this.s('ground', K.light, e.x, e.y, 0, r * 1.25, r * 1.25, {life: .3, pal: PAL.tremor, alpha: .3, minor: true}); this.sparks(e.x, e.y, 14, 7, 560, [1, .86, .4]); }
   // ── one event from the simulation
-  event(e, w) { if (e.src && !kwOf.has(e.src)) kwOf.set(e.src, BY_ID[e.src]?.home); if (!stage(this, e, w)) { this.look = LOOK[e.src] && !KEYED.has(e.k) ? e : null; this.draw(e, w); this.look = null; } grow(this, e, w); }
+  event(e, w) { if (e.src && !kwOf.has(e.src)) kwOf.set(e.src, BY_ID[e.src]?.home); if (!stage(this, e, w)) { this.look = LOOK[e.src] && !keyed(e) ? e : null; this.draw(e, w); this.look = null; } grow(this, e, w); }
   draw(e, w) {
     const p = w.p, pal = kwPal[e.kw] ?? PAL.force, S = this.sound, lv = w.force >= 100 ? 2 : w.force >= 45 ? 1 : 0;
     if (e.ult && e.r && !e.small) this.gild(e); if (w.night ? nightEvent(this, e, w) : w.oath && oathEvent(this, e, w)) return;

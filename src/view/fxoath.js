@@ -1,6 +1,7 @@
 import {SHAPE as K, PAL} from './gl.js';
 import {LENS} from './stage.js';
 import {giantBody} from './anime.js';
+import {stroke as ownStroke} from './looks.js';
 // Oathless's effects, made the way fxnight.js makes Nightveil's. Three colours, one for each power: a Cut is white steel, what the sword Devours and
 // lets out again is dark red around white teeth, and Rush is ghost blue, wolves and fires with it. The red is deeper than the pink that means danger, and never
 // lies on the ground as a plain ring, so the two cannot be taken for each other.
@@ -41,6 +42,8 @@ export function oathEvent(fx, e, w) {
     case 'snap': fx.s('air', K.spark, e.x, e.y, 22, e.big ? 50 : 26, e.big ? 50 : 26, {life: .15, pal: PAL.haste, rot: R() * 6, p0: 6, minor: true}); for (const q of [-1, 1]) fx.p('fang', e.x, e.y + q * 6, {z: 22 - q * 14, vz: q * 90, rot: q < 0 ? 0 : Math.PI, size: e.big ? 26 : 15, life: .13, end: .8}); if (e.big) fx.s('ground', K.slam, e.x, e.y, 0, e.r, e.r, {life: .26, pal: PAL.haste, minor: true}); S.push(['snapjaw', e.big ? .7 : .4]); return true;
     // an Afterimage sets out: a row of held poses along its line, each a drawing of a film, that snap into the Cut one after the other. e: ang, len, w, t (until it Cuts)
     case 'image': if (e.len) { const n = Math.max(3, Math.min(7, Math.round(e.len / 46))), T = e.t || .5; for (let i = 0; i < n; i++) { const d = e.len * (i + .5) / n, wait = i * .03; fx.images.push({x: e.x + c * d, y: e.y + s * d, ang: e.ang, wait, late: Math.max(.05, T - wait - .05 + i * .02), life: T - wait + .22}); } if (fx.images.length > 42) fx.images.splice(0, fx.images.length - 42); fx.s('air', K.smear, e.x + c * e.len / 2, e.y + s * e.len / 2, 16, e.len * .55, (e.w || 60) * .4, {life: .3, rot: e.ang, pal: PAL.haste, minor: true}); S.push(['shade', .7]); return true; }
+    case 'path': { const P = e.pts || [], lv = lvOf(e), n = P.length, xy = q => Array.isArray(q) ? q : [q.x, q.y]; for (let i = 0; i + 1 < n; i++) { const [x0, y0] = xy(P[i]), [x1, y1] = xy(P[i + 1]), a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0); fx.after(i / n * .22, () => { ownStroke(fx, 'whereyouwere', lv, (x0 + x1) / 2, (y0 + y1) / 2, 6, a, L * 1.15, Math.min(60, (e.w || 40) * (.5 + .07 * lv)), PAL.haste, {life: .6}); if (lv >= 4 && i % 2) ownStroke(fx, 'whereyouwere', lv, (x0 + x1) / 2, (y0 + y1) / 2, 5, a, L * 1.15, 26, PAL.ink, {life: .5}); }); } return true; }
+    case 'eaten': fx.p('fang', e.x, e.y, {z: 24, vz: 60, size: 18, life: .22, end: .6}); return true;
     case 'echo': { const a = e.ang + rr(-1, 1), x = e.x + Math.cos(a) * 46, y = e.y + Math.sin(a) * 46; fx.images.push({x, y, ang: a}); if (fx.images.length > 8) fx.images.shift(); fx.s('ground', K.swirl, x, y, 0, 50, 50, {life: .3, pal: PAL.haste, minor: true}); S.push(['shade', .5]); return true; }
     case 'flare': fx.s('air', K.blast, e.x, e.y, 18, e.r, e.r, {life: .34, pal: PAL.haste, minor: true}); S.push(['fire', .7]); return true;
     case 'block': return true;          // the jaws are what it looks like

@@ -103,6 +103,14 @@ export const LOOK = {
   loosethepack: L([13, 3], [8, 5], null, 1, q => fly({...q, x: q.p.x, y: q.p.y}, 'wolf', 1.45 * q.k, 10, 190, .24, {yaw: q.c < 0 ? PI : 0, roll: max(-.6, min(.6, -atan2(q.s, abs(q.c)))), lean: .45, up: 56 * q.k, beside: q.c < 0 ? 44 : -44})),
   afterimage: L([2.75, 7], [9.25, 12], /image|echo|arc/, 1.2, q => body(q, q.a, 'cut', q.ult ? 1.7 : 1.15, {x: -q.c * 40, y: -q.s * 40 - (q.ult ? 40 : 10)})),
   burningsteps: L([6.25, 13], [6, 17], null, 2.2, q => put(q, 'firewheel', .95, t => { const d = -60 + 330 * t; return {x: q.c * d, y: q.s * d - 26, up: 0, yaw: max(-1, min(1, -atan2(q.s, abs(q.c)) * .8)), roll: 0, lean: .4, s: .95 * q.k, ...(q.c < 0 ? {sx: -1} : {}), gone: apart(t, .66, .28)}; })),
+  secondthought: L([0.75, 4], [7.75, 6], /stroke|cut|arc|iai/, .3, q => put(q, 'cornerblade', .56, t => ({x: q.c * 30, y: q.s * 30, up: 38, lean: 1.3, roll: -q.a - 1.57 + 1.57 * out(t / .16), s: 1.35 * q.k, gone: apart(t, .32)}))),
+  cleanplate: L([3.75, 5], [5.75, 7], /bite|eaten/, .7, q => put(q, 'supper', .74, t => ({x: 0, y: -10, up: 40 * q.k * abs(sin(min(t, .3) * 10.5)), lean: .3, yaw: .3 * sin(t * 9), s: 1.15 * q.k * out(t / .08), gone: apart(t, .5)}))),
+  longstride: L([15.75, 6], [0, 8], /arc/, .4, q => fall(q, 'geta', 1.35 * q.k, {y: -46 * q.k, t: .07, lean: .35, hold: .34, yaw: q.c < 0 ? PI : 0})),
+  alreadythere: L([9, 7], [10, 9], /image/, 1, q => rise({...q, x: q.p.x, y: q.p.y}, 'torii', 1.45 * q.k, {y: -34 * q.k, hold: .56, h: 130, lean: .36})),
+  zigzag: L([4, 8], [12, 10], /dashed/, .16, q => rise({...q, x: q.x + q.c * (q.e.len || 90), y: q.y + q.s * (q.e.len || 90)}, 'shide', 1.15 * q.k, {y: -16, hold: .5, h: 130, move: t => ({roll: .22 * sin(t * 16) * (1 - t)})})),
+  whereyouwere: L([15, 9], [14, 11], /path/, .6, q => put({...q, x: q.p.x, y: q.p.y}, 'scroll', .9, t => ({x: 0, y: -62 * q.k, up: 30 * q.k, lean: .5, sx: .12 + .88 * out(t / .3), s: 1.35 * q.k, gone: apart(t, .62)}))),
+  wrongone: L([2, 10], [2, 12], /image|dashed/, .4, q => put(q, 'stump', .82, t => ({x: 0, y: 0, up: t < .1 ? 60 * (1 - t / .1) : 0, roll: t > .34 ? 1.3 * clamp((t - .34) / .2) ** 2 : 0, lean: .3, s: 1 * q.k, gone: apart(t, .56)}))),
+  allatonce: L([5.25, 11], [11, 13], /image|finish|sheathed/, 1.1, q => put({...q, x: q.x + q.c * (q.e.len || 0) / 2, y: q.y + q.s * (q.e.len || 0) / 2}, 'bladestar', .8, t => ({x: 0, y: 0, up: 26, yaw: t < .4 ? 1.2 * (1 - out(t / .4)) : 0, s: 1.25 * q.k * (.3 + .7 * out(t / .2)) * (t > .46 ? 1.12 : 1), gone: apart(t, .56)}))),
 };
 const unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
 const LINE = [[1, .62, .2], [.62, .5, .98], [.75, .86, 1]];
