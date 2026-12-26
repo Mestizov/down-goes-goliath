@@ -10,7 +10,6 @@ import {moved} from './anime.js';
 import {THINGS, makeThing} from './things.js';
 import {town, signs, palette, ASIS} from './neon.js';
 import {Drawn, DRAWN} from './sprites3.js';
-import {Live} from './rig3.js';
 // The 3D view. Same fight, same effects and the same calls as the flat one (scene.js): draws a World and never changes it.
 const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1]; let PITCH = 1, FOV = .5;
 const UPRIGHT = new Set([K.ink, K.clash, K.spark, K.puff, K.blast, K.glass]);
@@ -61,9 +60,7 @@ export class Scene3D {
   // which look: the poster, or the neon street (neon.js), where a fighter may also have been drawn (sprites3.js)
   look(name) { this.neon = name === 'neon'; this.g?.setNeon(this.neon); if (this.neon && this.g) this.drawing = this.paint(this.want || this.who); return this.drawing; }
   // the pictures of one fighter, fetched when he is first played in the neon street; until they are there, and if they never come, he is the model
-  // the pictures; with ?rig a moving rig where there is one (a trial, rig3.js), and the pictures if that can't be loaded
-  portrait(id) { const flat = () => Drawn.load(this.g, this.base, id); return DRAWN[id].rig && /[?&]rig\b/.test(globalThis.location?.search || '') ? Live.load(this.g, this.base, DRAWN[id]).catch(e => { console.warn(e); return flat(); }) : flat(); }
-  paint(id) { if (!DRAWN[id]) return; this.cards ||= {}; return this.cards[id] ||= this.portrait(id).then(d => { d.id = id; return d; }).catch(e => { console.warn(e); this.cards[id] = null; }).then(d => { if (d && (this.want || this.who) === id) this.drawn = d; this.drawn?.wear(this.g); return d; }); }
+  paint(id) { if (!DRAWN[id]) return; this.cards ||= {}; return this.cards[id] ||= Drawn.load(this.g, this.base, id).then(d => { d.id = id; return d; }).catch(e => { console.warn(e); this.cards[id] = null; }).then(d => { if (d && (this.want || this.who) === id) this.drawn = d; this.drawn?.wear(this.g); return d; }); }
   // held poses of a body, for Nightveil's Shadows and for what Oathless leaves behind while they Rush. Three of standing, so the cloak moves
   snap(h, list) {
     const out = {}; h.calm = .55; for (const [name, anim] of Object.entries(list)) { h.reset(); h.yaw = 0; const run = anim?.[0] === 'run', w = {t: 1, abilities: [], p: {x: 0, y: 0, vx: 0, vy: run ? 170 : 0, face: Math.PI / 2, moving: run, air: 0, airT: 1, walked: run ? anim[1] * 132 : 0, anim: anim && !run && {name: anim[0], t: 1 - anim[1] * 100, dur: 100, ang: Math.PI / 2}}}; for (let i = 0; i < 60; i++) h.update(w, 1 / 60); out[name] = []; for (let k = 0; k < (anim ? 1 : 3); k++) { out[name].push(this.g.body(h, h.data, this.g.gl.STATIC_DRAW).v); for (let i = 0; i < 16; i++) h.update(w, 1 / 60); } } return out;
@@ -125,7 +122,7 @@ export class Scene3D {
     const h = FOV / 2, up = 30 + dist * Z * Math.sin(PITCH), back = dist * Z * Math.cos(PITCH), far = up / Math.tan(PITCH - h) - back, near = back - up / Math.tan(PITCH + h), wide = up / Math.sin(PITCH - h) * Math.sin(h) * this.VW / this.VH; w.vw = wide * 2; w.vh = far * 2; this.box = [cx - wide - 90, cx + wide + 90, cy - far - 60, cy + near + 130];
     const dim = 1 - .72 * Math.min(1, fx.dark * 1.6), H = stage.hour(w), hue = (w.frozen > 0 ? [.62, .82, 1.12] : H.hue).map(v => v * dim * (this.pale || 1)); g.castOff = this.lean; /* a phone that can't keep up draws small round shadows instead of the long ones */ g.air = H.air; g.dusk = H.dusk;
     const T = this.neon ? town(w) : null; if (T) { g.air = T.air.map(v => v * dim); g.dusk = [.004, .004, .02, .62]; hue.forEach((_, i) => hue[i] = (w.frozen > 0 ? [.75, 1, 1.35] : T.hue)[i] * dim); g.signs = signs(cx, cy, T, t); for (const s of g.signs) g.glow.add(s.x, s.y, 120, 300, s.c, .5 * s.a); for (const l of w.lamps) if (this.vis(l)) g.glow.add(l.x, l.y, 90, 250, [1, .72, .34], .85); if (!p.dead) g.glow.add(p.x + 40, p.y + 90, 150, 300, [.72, .82, 1], this.drawn?.id === this.who ? .3 : .5); g.glow.settle(cx, cy, dt); }
-    const card = T && this.drawn?.id === this.who && this.want === this.who ? this.drawn.pick(w, t, fx.freeze > 0 ? dt * .1 : dt, this.lean) : null, P = !T ? null : this.who === 'talus' ? palette(w) : {...ASIS, pt: DRAWN[this.who]?.pt || ASIS.pt, glow: DRAWN[this.who]?.glow || 0}; if (card && P.lv !== this.lv) { if (P.lv > (this.lv ?? 9)) { this.shift = 1; this.gained = P; } this.lv = P.lv; } this.shift = Math.max(0, (this.shift || 0) - dt * 1.6);
+    const card = T && this.drawn?.id === this.who && this.want === this.who ? this.drawn.pick(w, t) : null, P = !T ? null : this.who === 'talus' ? palette(w) : {...ASIS, pt: DRAWN[this.who]?.pt || ASIS.pt, glow: DRAWN[this.who]?.glow || 0}; if (card && P.lv !== this.lv) { if (P.lv > (this.lv ?? 9)) { this.shift = 1; this.gained = P; } this.lv = P.lv; } this.shift = Math.max(0, (this.shift || 0) - dt * 1.6);
     g.floor([cx - wide * 1.3, cy - far * 1.3, cx + wide * 1.3, cy + near * 1.4], TILE, hue, 1 / stage.LENS.high);
     stage.drawFloorFx(this, w, t); fx.drawShapes(fx.ground); g.flush('S', false);
     for (const f of w.foes) if (!f.held && this.vis(f)) this.shadow(f.x, f.y, f.r * (f.final ? 1.3 : 1.05) * (f.z > 0 ? Math.max(.6, 1 - f.z / 200) : 1), f.z > 0 ? .45 : .7); this.shadow(p.x, p.y, 30, .85); stage.drawPickups(this, w, t); g.flush('P', false);
