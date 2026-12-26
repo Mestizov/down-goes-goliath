@@ -2,7 +2,7 @@
 //   damage = what the ability has at its rank x (1 + the sum of weight x power / PER)
 // so a rank is worth more the more of its power he has, and the other way round. A fighter without `attrs` has none of this.
 //   id, name   what it is called                key    its keyword: its card only comes up once he has that one (none: always)
-//   icon       the keyword whose sign it wears, if not its own key          text   what it does besides damage, and when it counts in full
+//   icon       the keyword whose sign it wears, if not its own key          text   what it does besides damage, and when it counts in full (also: {keyword: more}, once he has that one)
 //   base       what he starts with              step   what one Common stat card adds            rarity   how often its card comes up (100: as often as an ability)
 //   live(w, n) how much of his n points counts right now, if that depends on how he plays. Looked at four times a second
 // On an ability, a side of its rank 3 choice or an Unleashed form:  scale: {knife: 1, slash: .5}, or `best` for whichever is highest. A side's takes the ability's place, a form's comes on top

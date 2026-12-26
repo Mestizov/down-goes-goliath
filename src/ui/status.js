@@ -10,7 +10,9 @@ const ART = {
   heavy: 'M2 22L13 11l-3-3 5-6 7 7-6 5-3-3L4 22z', shield: 'M12 1l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V4z', slow: 'M3 3h7v10l9 3c2 1 3 3 3 5H3zM13 3h8v2h-8zM14 7h7v2h-7z', heal: 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z', might: 'M12 1l10 10h-6v12H8V11H2z'};
 const RED = '#ff6b7a', BLUE = '#7cc0ff', WHITE = '#eef2ff', GOLD = '#ffd27a', GREEN = '#8fe3a0', sec = v => v >= 9.5 ? Math.round(v) : Math.max(.1, v).toFixed(1);
 export function statuses(w) {
-  const out = [], p = w.p, A = w.aug, N = w.knack, add = o => out.push({fill: 1, num: '', ...o}); if (!w.oath) return out;
+  const out = [], p = w.p, A = w.aug, N = w.knack, add = o => out.push({fill: 1, num: '', ...o});
+  if (w.night && w.veiled) { const left = w.veilT - w.t; add({id: 'veil', name: 'Veiled', d: SIGN.veil, col: BLUE, num: sec(left), fill: Math.min(1, left / 2.5), tip: 'Foes lost sight of you. Your first hit on each foe is an Ambush that deals double damage. The number is the seconds left.'}); }
+  if (!w.oath) return out;
   const max = w.jawsMax(), wait = A.starving ? D.hungryFast : D.hungry, full = p.guards >= max, soon = Math.max(0, w.hunger);
   add({id: 'devour', name: 'Devour', d: SIGN.devour, col: RED, fill: full ? 1 : p.guards ? 1 : 1 - soon / wait, num: p.guards ? max > 1 ? 'x' + p.guards : '' : Math.ceil(soon), wait: !p.guards,
     tip: p.guards ? `The sword will eat the next ${p.guards > 1 ? p.guards + ' hits' : 'hit'} on you.` : `The sword can Devour again in ${Math.ceil(soon)} seconds. Every foe you kill while you Rush makes it sooner.`});

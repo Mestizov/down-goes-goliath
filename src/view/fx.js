@@ -8,7 +8,7 @@ import {oathEvent} from './fxoath.js';
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
 // when the screen is full, new effects skip their flash and come in thinner.
 const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), CH = 30;          // CH: the height of a fist
-const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste};
+const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste, veil: PAL.veil};
 const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
 
 const bright = c => { const m = 1 / Math.max(c[0], c[1], c[2], .01); return m > 1 ? c.map(v => v * m) : c; };

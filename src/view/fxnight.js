@@ -26,6 +26,14 @@ export function nightEvent(fx, e, w) {
     case 'doom': fx.props.push({t: 0, life: .55, draw: (r, k) => { const f = e.f, q = k < .3 ? 1 + 3 * (1 - k / .3) ** 2 : 1, z = (r.top ? r.top(f) : f.r * 2.5) + 8; r.spr('eyemark', f.x, f.y + 4, z * .75, 84 * q, 0, [1, 1, 1], 1, 1, k > .28 && k < .42 ? .8 : 0, 1); }}); fx.after(.16, () => { fx.s('ground', K.swirl, e.x, e.y, 0, 90, 90, {life: .35, pal: PAL.eye}); fx.s('air', K.spark, e.x, e.y, 24, 58, 58, {life: .2, pal: PAL.eye, p0: 8}); fx.shake(.05); S.push(['doom', 1]); }); return true;
     case 'markend': fx.p('dot', e.x, e.y, {z: 20 + e.r, vz: 50, size: 8, life: .3, c: GOLD, a: 0}); return true;
     case 'det': { const g = Math.max(0, e.gen || 0), q = e.r / 100, first = !g && !e.small; fx.s('ground', K.slam, e.x, e.y, 0, e.r * 1.08, e.r * 1.08, {life: first ? .38 : .28, pal: PAL.det, minor: !first}); if (first || R() < .5) fx.s('air', K.glass, e.x, e.y, 20, e.r * .95, e.r * .95, {life: .3, pal: PAL.det, minor: true}); if (first) { fx.s('ground', K.light, e.x, e.y, 0, e.r * 1.5, e.r * 1.5, {life: .24, pal: PAL.eye, alpha: .5, minor: true}); smoke(fx, e.x, e.y, 3, e.r * .6, 22 * Math.min(1.4, q)); } for (let i = 0; i < (first ? 5 : 2); i++) { const a = R() * TAU; fx.p('spark', e.x + Math.cos(a) * e.r * .4, e.y + Math.sin(a) * e.r * .4, {z: 24, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, rot: a, size: rr(22, 46), life: rr(.12, .24), drag: 5, c: i % 2 ? GOLD : LILAC, a: 0}); } fx.shake(first ? .04 + .03 * Math.min(2, q) : .012); S.push(['det', first ? Math.min(1.2, .7 + q * .2) : .4]); return true; }
+    // the Veil: the light goes out where you stood
+    case 'veil': fx.s('ground', K.swirl, e.x, e.y, 0, 92, 92, {life: .5, pal: PAL.veil, key: true}); smoke(fx, e.x, e.y, 7, 36, 32); scraps(fx, e.x, e.y, 10, 220); fx.p('eyes', e.x, e.y, {z: 112, size: 60, life: .4, end: 1.5, c: [.8, 1.1, 1.5]}); S.push(['cloak', .7]); return true;
+    case 'unveil': smoke(fx, e.x, e.y, 3, 22, 22); fx.p('eyes', e.x, e.y, {z: 112, size: 64, life: .3, end: 1.6}); S.push(['shadego', .6]); return true;
+    case 'ambush': { const a = R() * TAU; for (const q of [-.45, .45]) fx.p('spark', e.x, e.y, {z: 26, rot: a + q, size: 104 + e.r, life: .17, c: q < 0 ? PALE : [.56, .78, 1], a: 0, stretch: 1.1}); fx.s('air', K.spark, e.x, e.y, 24, 34, 34, {life: .18, pal: PAL.veil, p0: 7, minor: true}); S.push(['keen', .5]); return true; }
+    case 'strike': fx.p('spark', e.x, e.y, {z: 26, rot: e.ang, size: 130, life: .14, c: PALE, a: 0, stretch: 1.1}); fx.sparks(e.x, e.y, 24, 3, 340, [.56, .78, 1], e.ang, .7); S.push(['cut', .5]); return true;
+    case 'kill': for (const q of e.big ? [0, .25] : [0]) fx.p('spark', e.x, e.y, {z: 28, rot: e.ang + 1.1 + q, size: e.big ? 240 : 170, life: .2, c: q ? LILAC : PALE, a: 0, stretch: 1.3}); fx.s('air', K.spark, e.x, e.y, 26, 40 + e.r, 40 + e.r, {life: .2, pal: PAL.slash, p0: 5, key: e.big}); fx.sparks(e.x, e.y, 26, 6, 460, PALE, e.ang, .8); fx.shake(e.big ? .12 : .05, c * 4, s * 4); if (e.big) fx.hold(.03); S.push(['cut', e.big ? 1.1 : .9]); return true;
+    case 'fade': for (const q of [0, 1, 2]) fx.s('air', K.cut, e.x, e.y, 18 + q * 12, e.r * (1 - q * .2), e.r * (1 - q * .2) * (q % 2 ? -1 : 1), {life: .26 + q * .05, rot: R() * TAU, p0: 1.7, pal: q ? PAL.veil : PAL.slash, key: !q}); smoke(fx, e.x, e.y, 5, e.r * .6, 26); fx.shake(.05); S.push(['cut', 1]); return true;
+    case 'lightsout': fx.s('ground', K.slam, e.x, e.y, 0, e.r, e.r, {life: .35, pal: PAL.veil}); smoke(fx, e.x, e.y, 6, e.r * .7, 40); S.push(['blackout', .45]); return true;
     // gear
     case 'can': fx.props.push({spr: 'can', x: e.x2, y: e.y2, x0: e.x, y0: e.y, arc: 120, t: 0, life: e.t, size: 26 * LENS.small, stay: 0, side: 0}); S.push(['knife', .8]); return true;
     case 'smoke': smoke(fx, e.x, e.y, 9, e.r * .72, 44); fx.s('ground', K.slam, e.x, e.y, 0, e.r, e.r, {life: .3, pal: PAL.smoke}); scraps(fx, e.x, e.y, 6, 160); S.push(['smoke', 1]); return true;
@@ -45,11 +53,13 @@ const rope = (r, x0, y0, x1, y1, z, w, c) => { const l = Math.hypot(x1 - x0, y1 
 
 // ── things that stay up between events. r is the view that is drawing (see stage.js)
 export function nightFloor(r, w, t) {
-  const p = w.p; if (!p.dead) r.fx(K.light, p.x, p.y, 0, 112, 112, 0, 0, 0, 0, 0, PAL.slash, .52, 0);
+  const p = w.p; if (w.veiled && r.vis(w.veilAt)) r.fx(K.swirl, w.veilAt.x, w.veilAt.y, 0, 54, 54, 0, .3 + .08 * Math.sin(t * 9), 3, 0, 0, PAL.veil, .9, 0);          // where foes think you are
+  if (!p.dead) r.fx(K.light, p.x, p.y, 0, 112, 112, 0, 0, 0, 0, 0, PAL.slash, .52, 0);
   for (const s of w.shades) if (r.vis(s)) r.fx(K.light, s.x, s.y, 0, 74, 74, 0, 0, 0, 0, 0, PAL.slash, .26, 0);
   for (const z of w.zones) {
     const k = z.t / z.life; if (z.kind === 'pyre' && r.vis(z)) r.fx(K.embers, z.x, z.y, 0, z.r * 1.05, z.r * 1.05, 0, k, z.id * 1.7, 0, 0, PAL.det, .9, 0);
     else if (z.kind === 'smoke' && (r.vis(z))) { if (z.ult) r.fx(K.light, z.x, z.y, 0, z.r * 1.35, z.r * 1.35, 0, 0, 0, 0, 0, PAL.tremor, .5 * Math.min(1, z.t * 4), 0); r.fx(K.cloud, z.x, z.y, 0, z.r * 1.12, z.r * 1.12, 0, k, z.id * 1.7, 0, 0, PAL.smoke, 1, 0); }
+    else if (z.kind === 'dark' && r.vis(z)) { const q = Math.min(1, z.t * 5, (z.life - z.t) * 3); r.fx(K.light, z.x, z.y, 0, z.r * 1.35, z.r * 1.35, 0, 0, 0, 0, 0, PAL.night, .95 * q, 0); r.fx(K.cloud, z.x, z.y, 0, z.r * 1.1 * q, z.r * 1.1 * q, 0, .3, z.id * 1.7, 0, 0, PAL.night, 1, 0); r.fx(K.swirl, z.x, z.y, 0, z.r, z.r, 0, .25 + .1 * Math.sin(t * 2), z.id, 0, 0, PAL.veil, .5 * q, 0); }
     else if (z.kind === 'wire') { const c = Math.cos(z.ang), s = Math.sin(z.ang); const L = z.len * Math.min(1, z.t * 8), q = Math.min(1, (1 - k) * 6); rope(r, z.x, z.y, z.x + c * L, z.y + s * L, 8, 5 * q, [.05, .04, .08]); rope(r, z.x, z.y, z.x + c * L, z.y + s * L, 9, 2.4 * q, Math.floor(t * 6) % 3 ? LILAC : PALE); }
     else if (z.kind === 'moon' && r.vis(z)) r.shadow(z.x, z.y + 4, 26, .7);
   }

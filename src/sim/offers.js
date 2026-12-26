@@ -1,10 +1,10 @@
 import {RANKS, SLOTS} from '../data/abilities.js';
 import {AUG, MASTER, FIGHT} from '../data/augments.js';
-import {MOMENT_OF, R} from '../data/keywords.js';
+import {MOMENT_OF, R, KW} from '../data/keywords.js';
 import {ULT, WAKES, path} from '../data/unleashed.js';
 // Level-ups, augments, chests. The odds never change during a run: no pity, no ramps.
 //   Owned abilities get the source's own check (30% on odd levels, 60% on even, rolled twice), then the rest is drawn from
-//   everything you could still take. A new ability of a keyword you have counts 1.6 times; a stat
+//   everything you could still take. A new ability of a keyword you have counts 1.6 times (with powers, attrs.js: once more and 1.2 times for each he has picked of it, so a build can find its own); a stat
 //   counts what its twin in Vampire Survivors does (`rarity`, 100 = 1, as much as an ability). What leads to an Unleashed form counts
 //   for more: twice for a link that one of his abilities needs and for an ability whose link he holds, one and a half times for an ability whose link he could still get.
 //
@@ -18,7 +18,7 @@ import {ULT, WAKES, path} from '../data/unleashed.js';
 //                         comes at the rank of his best one, up to 4; with none it takes the place, and the rank, of one he gives up. On Normal the
 //                         source's own check for owned abilities works a third as often from his third ability on (`ownedLess`), so a plan made before the run is not enough
 //   stats                 from the first level-up (heroes.js, `statsFrom`)
-export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
+export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3};          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
 export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
@@ -41,7 +41,7 @@ export function installOffers(W) {
       rank: (a, t) => ({type: 'rank', id: a.id, ab: a, tier: t, boost: D.boost[t], rank: Math.min(a.id === 'beatdown' && this.aug.stonebreaker && a.rank < 2 ? 2 : RANKS, a.rank + D.ranks[t])}),
       fresh: (d, t) => ({...this.fresh(d), tier: t, boost: D.boost[t], rank: D.start[t]}), far: (d, t) => ({...this.stray(d), tier: t, boost: D.boost[t]}),
       stat: (b, t) => ({type: 'body', id: b.id, body: b, tier: t, n: D.stat[t]}), knack: (k, t) => ({type: 'knack', id: k.id, knack: k, tier: t})};
-    const likes = {fresh: d => (this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b)}, w = {}, got = new Set();
+    const likes = {fresh: d => (this.H.attrs ? 1 + ODDS.more * this.abilities.filter(a => a.id !== this.H.first && a.def.home === d.home).length : this.kin(d) ? ODDS.kin : 1) * ({held: ODDS.fit, open: ODDS.near}[this.path({id: d.id, rank: 1}, new Set([...this.keys, d.home, ...(this.kinds ? d.makes : [])])).state] || 1), stat: b => b.rarity * this.wants(b), rank: a => this.H.firstLess && a.id === this.H.first ? this.H.firstLess : 1}, w = {}, got = new Set();
     for (const k in make) w[k] = D.kinds[k] * (L[k] || 1) * (few && k === 'fresh' ? D.early : 1);
     while (out.length < 3) {
       for (const k in w) if (!lists[k].some(d => !used.has(d.id))) w[k] = 0; let s = 0; for (const k in w) s += w[k]; if (!(s > 0)) break;
@@ -68,15 +68,15 @@ export function installOffers(W) {
   };
   // the stats a card or a chest may still give him: a power only once something of his grows from it
   P.stats = function () { return this.H.body.filter(b => (this.body[b.id] || 0) < b.max && (!b.attr || (!b.key || this.keys.has(b.key)) && this.abilities.some(a => !a.silent && (a.scale[b.id] || a.scale.best)))); };
-  // the power most of his ranks grow from comes up more often: from half as likely as its rarity says to one and a half times
-  P.wants = function (b) { if (!b.attr) return 1; let all = 0, mine = 0; for (const a of this.abilities) if (!a.silent) for (const k in a.scale) { const n = a.rank * a.scale[k]; all += n; if (k === b.id) mine += n; } return .5 + (all ? mine / all : 0); };
+  // the power most of his ranks grow from comes up more often: from under half as likely as its rarity says to twice
+  P.wants = function (b) { if (!b.attr) return 1; let all = 0, mine = 0; for (const a of this.abilities) if (!a.silent) for (const k in a.scale) { const n = a.rank * a.scale[k]; all += n; if (k === b.id) mine += n; } return .4 + (all ? 1.6 * mine / all : 0); };
   // does it share a keyword with something he picked? Oathless has all of his from the start, so there only what he picked counts
   P.kin = function (d) { return this.H.innate ? this.abilities.some(a => a.id !== this.H.first && a.def.home === d.home) : this.keys.has(d.home); };
   P.fresh = function (d) { return {type: 'new', id: d.id, def: d, starts: !this.keys.has(d.home) || this.kinds && d.makes.some(k => !this.keys.has(k))}; };
   // what a level-up would otherwise not offer him any more: abilities of a fourth keyword, or any at all once his six slots are taken
   P.outside = function () {
     if (!this.street || this.abilities.length < this.H.opening) return []; const full = this.abilities.length >= SLOTS; if (full && !this.spare().length) return [];
-    return this.H.abilities.filter(d => !this.abilities.some(a => a.id === d.id) && !this.banned.has(d.id) && d.needs.every(k => this.keys.has(k)) && (full ? this.spareFor(d).length > 0 : !this.open(d)));
+    return this.H.abilities.filter(d => !this.abilities.some(a => a.id === d.id) && !this.banned.has(d.id) && d.needs.every(k => this.keys.has(k)) && (full ? this.spareFor(d).length > 0 : !this.open(d)) && (!this.H.attrs || this.held(new Set([...this.keys, ...d.makes])) <= this.H.keywords + 1));          // with powers, a build that spreads over everything grows from nothing
   };
   P.stray = function (d) { return {...this.fresh(d), type: this.abilities.length >= SLOTS ? 'swap' : 'new', outside: true, rank: Math.min(ODDS.strayMax, Math.max(...this.abilities.map(a => a.rank)))}; };
   // the abilities he could give up: not his fists, and nothing that is Unleashed
@@ -93,11 +93,13 @@ export function installOffers(W) {
   // a new ability that starts above rank 1. At rank 3 he chooses its fork first
   P.raise = function (ab, to, level) { while (ab.rank < to && ab.rank !== 2) this.rankUp(ab); if (ab.rank < to) { this.choice = this.forkChoice(ab); this.choice.level = level; this.choice.to = to; } };
   P.boost = function (ab, k) { if (k) { ab.boost = (ab.boost || 0) + k; this.recount(); } return ab; };
+  // how many of the keywords a run may hold he has. One that goes with another (KW, `with`) is not counted
+  P.held = function (keys = this.keys) { let n = 0; for (const k of keys) if (!KW[k].with) n++; return n; };
   P.open = function (d) {
     if (this.banned.has(d.id)) return false;
     if (this.abilities.length < this.H.opening && !d.first) return false;
-    if (this.kinds) return d.needs.every(k => this.keys.has(k)) && new Set([...this.keys, ...d.makes]).size <= this.H.keywords;          // two of Nightveil's bring two keywords at once
-    return d.needs.every(k => this.keys.has(k)) && (this.keys.has(d.home) || this.keys.size < this.H.keywords);
+    if (this.kinds) return d.needs.every(k => this.keys.has(k)) && this.held(new Set([...this.keys, ...d.makes])) <= this.H.keywords;          // two of Nightveil's bring two keywords at once
+    return d.needs.every(k => this.keys.has(k)) && (this.keys.has(d.home) || this.held() < this.H.keywords);
   };
   // One Fist can silence the only ability that made a keyword. Whatever was living off that keyword is not offered again.
   P.sound = function (a) { return !a.silent && a.def.needs.every(k => this.keys.has(k)) && !(a.id === 'beatdown' && a.rank === 2 && this.aug.stonebreaker); };          // under Stonebreaker his punches break nothing, and both of Beatdown's forks live off that
@@ -130,7 +132,7 @@ export function installOffers(W) {
   P.lives = function (a) { return this.night ? this.nightWorks(a) : this.oath ? this.oathWorks(a) : true; };
   P.wakes = function (a) { return !!WAKES[a.id] && this.lives(a) && a.keys.every(k => this.keys.has(k)) && this.fits(a.id).length > 0; };
   P.works = function (a) {
-    const A = this.aug, T = this.tset, have = !!A[a.id], spares = this.keys.size <= this.H.keywords; if (!a.keys.every(k => this.keys.has(k) || !have && k === a.feeds && spares)) return false;
+    const A = this.aug, T = this.tset, have = !!A[a.id], spares = this.held() <= this.H.keywords; if (!a.keys.every(k => this.keys.has(k) || !have && k === a.feeds && spares)) return false;
     if (this.kinds) return this.lives(a);
     if (a.burst && A.holditin) return false; const live = f => this.abilities.some(b => !b.silent && f(this.T[b.id]));
     if (a.id === 'throwstreet') return live(t => t.street) || this.abilities.some(b => !b.silent && b.def.home === 'crack' && this.T[b.id].melee); if (a.id === 'blunt') return have || live(t => t.proj);
@@ -145,14 +147,14 @@ export function installOffers(W) {
     // Nightveil and Oathless: while there is a free slot, one of the three opens a new keyword. The manifesto wants a way to turn in every offer, and it brings more Boons
     const l = this.kinds && this.abilities.length < SLOTS ? this.H.abilities.filter(d => d.first && !this.abilities.some(a => a.id === d.id) && this.open(d) && d.makes.some(k => !this.keys.has(k))) : [];
     // a rare Augment comes up less often (DEAL.aug), but never one that Unleashes something he carries
-    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.fits(a.id).length ? this.kinds ? ODDS.fit : ODDS.wake : this.deal?.aug?.[a.tier] ?? 1; let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
+    const pool = this.eligibleAugments(), out = [], most = l.length ? 2 : 3; while (out.length < most && pool.length) { const wt = a => this.fits(a.id).some(b => !this.H.attrs || b.id !== this.H.first) ? this.kinds ? ODDS.fit : ODDS.wake : this.deal?.aug?.[a.tier] ?? 1; let s = 0, i = 0; for (const a of pool) s += wt(a); let r = this.rnd() * s; for (; i < pool.length - 1; i++) { r -= wt(pool[i]); if (r <= 0) break; } out.push(this.show(pool[i])); pool.splice(i, 1); }
     let opens = false; while (out.length < 3 && l.length) { opens = true; out.push(this.fresh(l.splice(this.rnd.int(l.length), 1)[0])); }
     if (!out.length) return {...this.abilityChoice(q), gift: !!q.gift}; if (out.length < 3) for (const o of this.abilityChoice(q).options) if (out.length < 3 && o.type !== 'rest' && !out.some(p => p.id === o.id)) out.push(o);          // whatever is left of the screen is filled up
     return {kind: 'augment', gift: !!q.gift, options: out, opens};
   };
   // Unleashed: how far along each ability is, which ones he carries that a link would finish, and what the next chest will do
   // No new keyword can come once he has three, or once this ability has taken the last slot. An ability that cannot rank up any more never gets there either.
-  P.path = function (a, keys = this.keys) { const full = keys.size >= this.H.keywords || this.abilities.length + (this.abilities.some(b => b.id === a.id) ? 0 : 1) >= SLOTS, p = path(a.id, a.rank, keys, this.aug, a.ult && (a.with || ULT[a.id].link), id => !this.barred(id), full); if (a.def && !a.ult && a.rank < RANKS && !this.sound(a)) p.state = 'never'; return p; };
+  P.path = function (a, keys = this.keys) { const full = this.held(keys) >= this.H.keywords || this.abilities.length + (this.abilities.some(b => b.id === a.id) ? 0 : 1) >= SLOTS, p = path(a.id, a.rank, keys, this.aug, a.ult && (a.with || ULT[a.id].link), id => !this.barred(id), full); if (a.def && !a.ult && a.rank < RANKS && !this.sound(a)) p.state = 'never'; return p; };
   P.fits = function (link) { return (WAKES[link] || []).map(id => this.abilities.find(a => { if (a.id !== id || a.silent || a.ult) return false; const p = this.path(a); return !p.got && p.state !== 'never'; })).filter(Boolean); };
   P.full = function () { return this.abilities.filter(a => a.ult).length >= (this.street?.forms ?? SLOTS); };          // he has Unleashed all he may
   P.ripe = function () { return this.full() ? [] : this.abilities.filter(a => !a.silent && !a.ult && this.path(a).state === 'ready'); };

@@ -10,6 +10,8 @@ export const TIERS = ['Common', 'Uncommon', 'Rare', 'Legendary'];
 //   aug     how likely an Augment is to come up, by its own fixed rarity (augments.js, RARE)
 export const DEAL = {kinds: {rank: 3, fresh: 2.5, stat: 2, knack: 2.5, far: 1.5}, early: 4, again: .4, after: .7, wait: 1.4, most: 2.5, own: [.52, .3, .14, .04], far: [.25, .37, .28, .1], luck: .25,
   ranks: [1, 1, 2, 2], start: [1, 1, 2, 3], boost: [0, .2, .3, .6], stat: [1, 2, 3, 5], aug: [1, .75, .5, .3]};
+// Nightveil's: more stats, because that is where the powers come from (attrs.js), and fewer knacks
+export const NIGHT_DEAL = {...DEAL, kinds: {...DEAL.kinds, stat: 3.4, knack: 1.6}};
 // Knacks: small things that suit many builds. One of each at most. {v} in a text is the number, by rarity.
 //   tag   he must have an ability with this tag      type   an Attack, Trap or Defense (Nightveil's three kinds of ability)      key   he must have this keyword      many   how many abilities he must have
 const N = (id, name, text, v, o) => ({id, name, text, v, ...o});
@@ -54,6 +56,7 @@ const OWN = [
   N('badcompany', 'Bad Company', 'Your Shadows deal {v}% more damage.', [12, 18, 28, 45], {key: 'shadow'}),
   N('coldcase', 'Cold Case', 'Marks deal {v}% more damage when they run out or the foe dies.', [20, 30, 45, 75], {key: 'mark'}),
   N('loudgoodbye', 'Loud Goodbye', 'Your Detonations deal {v}% more damage.', [12, 18, 28, 45], {key: 'detonate'}),
+  N('surprise', 'Surprise', 'Your Ambushes deal {v}% more damage.', [15, 23, 35, 55], {key: 'veil'}),
   N('streetlight', 'Out of the Streetlight', 'You deal {v}% more damage while no foe is near you.', [12, 18, 28, 45]),
 ];
 export const NIGHT_KNACKS = [same('underdog'), same('onetrack', {text: 'Your abilities deal {v}% more damage for each ability you have of your most common keyword. Only the first keyword on an ability card counts.'}),

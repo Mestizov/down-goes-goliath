@@ -62,7 +62,7 @@ export class World {
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
-      air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0, 
+      air: 0, airT: 0, crashDmg: 0, crashSrc: null, crashWide: 1, bowl: 0, juggle: 0, groundT: 0, rain: false, fly: null, tame: false, tremorT: 0, tremor: 0, tremorSrc: null, loose: false, quakeT: 0, loudT: 0, loud: 1, pile: null, balled: false, cd: null, veilN: 0, veilHits: 0, meAt: -9, markT: 0, markDmg: 0, markK: 1, markSrc: null, dimT: 0, 
       // Set later, by some foes only. They are named here so that every foe has the same shape: with a dozen shapes on the street, stepFoes took over twice as long.
       barbT: undefined, tremorAt: undefined, stage: undefined, gate: undefined, jump: undefined, shellT: undefined, free: undefined, held: undefined, drop: undefined, smokeN: undefined, smokeT: undefined, markDet: undefined, markAt: undefined, markHold: undefined, detAt: undefined, blastT: undefined, blastN: undefined, cross: undefined, spreadN: undefined, haul: undefined};
     this.foes.push(f); return f;
@@ -100,7 +100,7 @@ export class World {
       for (const q of this.near(p.x, p.y, 70)) this.push(q, Math.atan2(q.y - p.y, q.x - p.x), 260);
       this.onBlock?.(f); return false;
     }
-    let d = Math.max(1, dmg - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
+    let d = Math.max(1, dmg - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
     for (const fn of this.hurtHooks) fn(d, f);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.over = {won: false, by: f?.T?.name || 'the street'}; if (this.view) this.fx.push({k: 'dead', x: p.x, y: p.y}); }
@@ -113,7 +113,7 @@ export class World {
     this.t += dt; const p = this.p;
     // the player
     const ml = dist(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
-    let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : 1);
+    let sp = RUN.speed * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : 1);
     if (go && !(p.air > 0)) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
@@ -136,7 +136,7 @@ export class World {
   stepFoes(dt) {
     const p = this.p, A = this.aug, frozen = this.frozen > 0; if (frozen) this.frozen -= dt;
     let hitBy = null, crowd = 0; const foes = this.foes, half = (this.frame = (this.frame || 0) + 1) & 1, wild = A.wildfire;
-    const lures = this.night && this.lures.length > 0, quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500;
+    const lures = this.night && (this.lures.length > 0 || this.veiled), quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500;
     for (let i = 0; i < foes.length; i++) {
       const f = foes[i]; if (f.dead) continue; if (f.held) { if (f.flash > 0) f.flash -= dt; f.kx = f.ky = 0; f.dragT = 0; continue; }          // in his hands, or on its way out of them
       if (f.flash > 0) f.flash -= dt; if (f.stunT > 0) f.stunT -= dt; if (f.rootT > 0) { f.rootT -= dt; if (f.rootT <= 0) { f.pinned = false; if (f.haul) { f.haul = false; this.drag(f, p.x, p.y, .4, 46); } } }
