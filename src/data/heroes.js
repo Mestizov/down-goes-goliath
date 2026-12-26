@@ -2,7 +2,7 @@ import {ABILITIES, FIRST} from './abilities.js';
 import {AUGMENTS, TALUS_LEVELS, BODY} from './augments.js';
 import {STREET as NIGHT_STREET, ATTRS as NIGHT_ATTRS} from './nightveil.js';
 import {attrStats} from './attrs.js';
-import {STREET as OATH_STREET} from './oathless.js';
+import {STREET as OATH_STREET, ATTRS as OATH_ATTRS} from './oathless.js';
 import {ULT} from './unleashed.js';
 import {KW} from './keywords.js';
 import {DEAL, HARD_DEAL, NIGHT_DEAL, KNACKS, NIGHT_KNACKS, OATH_KNACKS} from './knacks.js';
@@ -39,8 +39,8 @@ export const HEROES = {
     can: 'What Nightveil can do', loose: 'Into the dark', won: 'Goliath never saw it coming', wonHard: 'Goliath never saw it coming, the hard way', lost: 'Found in the light',
     keys: 'Knives, Slashes and Shadows deal damage. A Veil hides you, so your next hits deal double damage. Marks store part of that damage, and Detonations deal it again. You get 3 of the 5 in a run, and Detonate comes with Mark: Knife, which every run starts with, and 2 you pick. An ability from outside your build can bring one more. Each has a power, and your abilities grow from the powers on their cards. For the bonuses below, an ability only counts for the first keyword on its card.',
     forms: 'The Boon you need may use a keyword you don\'t have yet, so pick an ability that brings it.', links: 'Links between two keywords'}},
-  oathless: {id: 'oathless', name: 'Oathless', ...own('oathless'), first: 'firstcut', keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), street: OATH_STREET, hard: HARD.oathless, innate: true, deal: DEAL, knacks: OATH_KNACKS, boon: 'Art', boons: 'Arts',
-    body: BODY.map(b => ({...b, name: {might: 'Sharper Edge', reach: 'Longer Blade', tempo: 'Faster Draw', health: 'Harder to Kill', armor: 'Lacquered Plate', speed: 'Lighter Sandals', magnet: 'Wide Sleeves', mend: 'Slow Breath'}[b.id]})), words: {
+  oathless: {id: 'oathless', name: 'Oathless', ...own('oathless'), first: 'firstcut', keywords: 3, attrs: OATH_ATTRS, firstLess: .5, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), street: OATH_STREET, hard: HARD.oathless, innate: true, deal: DEAL, knacks: OATH_KNACKS, boon: 'Art', boons: 'Arts',
+    body: [...attrStats(OATH_ATTRS), ...BODY.filter(b => b.id !== 'might').map(b => ({...b, name: {reach: 'Longer Blade', tempo: 'Faster Draw', health: 'Harder to Kill', armor: 'Lacquered Plate', speed: 'Lighter Sandals', magnet: 'Wide Sleeves', mend: 'Slow Breath'}[b.id]}))], words: {
     first: 'Your sword eats the next hit on you. Your next Cut fires a Counter, a huge slash, and then you Rush.',
     line: 'One sword, always hungry. It eats the next hit on you, and your next Cut answers with a huge Counter. Pick five abilities to go with First Cut, then Unleash them.',
     can: 'What Oathless can do', loose: 'Let it eat', won: 'Goliath, eaten', wonHard: 'Goliath, eaten the hard way', lost: 'Still hungry',

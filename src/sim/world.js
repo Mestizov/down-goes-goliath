@@ -27,7 +27,7 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
 //   early        how much more health the street has from 1:30 on            late   how much more on top of that, growing from 4:30 to 10:00
 //   flat, gap    levels stop getting dearer here, and every one after it brings a card, at most one every `gap` seconds (one lucky pickup can be worth ten levels), every third an Augment. So the last minutes do not run dry. 2026-12-25: cards fell from 2 or 3 a minute to one in three minutes
-//   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00
+//   end, hit     how much more health the street has, and how much harder it hits, by the end: growing from 10:00 to 15:00 (hit: from second `hitFrom` to `hitTo`, if they are given)
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, early: 2.2, late: 3, form: 1.5, forms: 3, flat: 34, gap: 20, end: 3, hit: 2.2};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
@@ -91,7 +91,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f);
-    const S = this.street; if (f && !f.final && S?.hit) dmg *= 1 + (S.hit - 1) * ramp(this.t, 600, 900);
+    const S = this.street; if (f && !f.final && S?.hit) dmg *= 1 + (S.hit - 1) * ramp(this.t, S.hitFrom ?? 600, S.hitTo ?? 900);
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;

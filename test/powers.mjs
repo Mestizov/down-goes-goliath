@@ -1,7 +1,7 @@
 import {World} from '../src/sim/world.js'; import {HEROES} from '../src/data/heroes.js'; import {BY_ID} from '../src/data/abilities.js'; import {AUG} from '../src/data/augments.js'; import {attrStats, PER} from '../src/data/attrs.js';
 // The shared rules of powers (data/attrs.js, sim/attrs.js), tried on a fighter made up for it: Oathless with two powers
 let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.log('FAIL', m); } }, near = (a, b, m) => ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${m}: ${a}, not ${b}`);
-const H = HEROES.oathless, first = BY_ID[H.first], was = new World({seed: 5, hero: 'oathless'}).abilities[0].s.dmg; let half = 1;
+const H = HEROES.oathless, first = BY_ID[H.first]; delete H.attrs; H.body = H.body.filter(b => !b.attr); for (const a of H.abilities) for (const d of [a, a.a, a.b, a.ult]) if (d) delete d.scale; const was = new World({seed: 5, hero: 'oathless'}).abilities[0].s.dmg; let half = 1;
 H.attrs = [{id: 'x', name: 'X power', key: 'cut', text: '', base: 0, step: 10, live: (w, n) => n * half}, {id: 'y', name: 'Y power', key: 'rush', text: '', base: 25, step: 10}]; H.body = [...H.body, ...attrStats(H.attrs)];
 const fresh = () => new World({seed: 5, hero: 'oathless'}); let w = fresh(), a = w.abilities[0];
 near(a.s.dmg, was, 'an ability without a scale is left alone'); ok(!w.stats().some(b => b.attr), 'no stat card for a power nothing grows from');
