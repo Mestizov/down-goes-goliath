@@ -77,7 +77,7 @@ export function installOath(W) {
   P.biteAll = function (dmg, r, src, o) { const p = this.p; this.fxd('bite', p.x, p.y, {r}); this.strike(this.near(p.x, p.y, r).slice(), dmg, {src, kw: 'devour', push: 200, ...o}); this.strikeLamps(p.x, p.y, r); };
   P.devoured = function (f) {
     const A = this.aug, p = this.p; this.paid.devour++; this.meals++; this.ateT = this.t; this.eaten = Math.min(D.held, this.eaten + 1); this.act('devour', f ? this.aim(f) : undefined, .4, true); this.fxd('devour', p.x, p.y, {ang: f ? this.aim(f) : p.face});
-    const a = this.abilities.find(b => b.id === 'openjaws'); if (a) { this.biteAll(a.s.dmg, a.s.r, a.id); if (this.has('bitetwice')) this.later(.5, () => this.biteAll(a.s.dmg, a.s.r, a.id)); } if (this.has('lickwounds')) this.heal(6);
+    const a = this.abilities.find(b => b.id === 'openjaws'); if (a) this.as(a, () => { this.biteAll(a.s.dmg, a.s.r, a.id); if (this.has('bitetwice')) this.later(.5, () => this.biteAll(a.s.dmg, a.s.r, a.id)); }); if (this.has('lickwounds')) this.heal(6);
     if (A.goodmeal) { this.fire('goodmeal'); this.heal(D.meal); } if (A.answer) this.answers = D.answer; if (A.theycome) { this.fire('theycome'); this.pack(5, this.wolfDmg(), 'firstcut'); } if (A.headstart) { this.fire('headstart'); this.startRush(); }
     if (A.feedthemtoo) { this.fire('feedthemtoo'); this.sendOut(D.them); }
     if (A.cutbothways) { const r = 150 * this.mul.area * this.cutReach(); this.fire('cutbothways'); this.fxd('arc', p.x, p.y, {r, ang: p.face, arc: TAU}); this.strike(this.near(p.x, p.y, r).slice(), this.sOf('firstcut').dmg * 2, {src: 'firstcut', cut: true, at: {}}); }

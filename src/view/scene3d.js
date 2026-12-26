@@ -7,6 +7,7 @@ import {Night} from './night3d.js';
 import {Oath} from './oath3d.js';
 import * as stage from './stage.js';
 import {moved} from './anime.js';
+import {THINGS, makeThing} from './things.js';
 // The 3D view. Same fight, same effects and the same calls as the flat one (scene.js): draws a World and never changes it.
 const TAU = Math.PI * 2, img = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, WHITE = [1, 1, 1]; let PITCH = 1, FOV = .5;
 const UPRIGHT = new Set([K.ink, K.clash, K.spark, K.puff, K.blast, K.glass]);
@@ -59,8 +60,9 @@ export class Scene3D {
   }
   // Oathless's giants: the sword, turned so that it points down, 100 long, and the jaws in it
   arms() { const m = this.heroes.oathless.m, blade = m.verts.filter(v => v.bone === 13), tip = Math.max(...blade.map(v => v.p[2])), Q = 100 / (tip - Math.min(...blade.map(v => v.p[2]))), mid = blade.reduce((a, v) => [a[0] + v.p[0] / blade.length, a[1] + v.p[1] / blade.length], [0, 0]), turn = v => v.bone === 13 ? {...v, p: [(v.p[0] - mid[0]) * Q, (tip - v.p[2]) * Q, (v.p[1] - mid[1]) * Q], n: [v.n[0], -v.n[2], v.n[1]]} : v; this.parts.blade = this.g.part({m: {...m, still: null, verts: m.verts.map(turn)}}, [0, 0, 0], v => v.bone === 13); const J = makeJaw(); this.parts.jaw = this.g.part({m: J}, [0, 0, 0], () => true); }
+  partOf(n) { return n && (this.parts[n] ||= THINGS.includes(n) ? this.g.part({m: makeThing(n)}, [0, 0, 0], () => true) : null); }
   // the giants of anime.js, where they are now
-  giantsOf() { const l = [], m = this.hero.m, P = this.poses || this.runs || {}; for (const s of this.fxs.giants) { const q = s.at(s.t); if (!q) continue; const part = this.parts[s.part], e = s.pose === 'echo' ? s.body ||= this.echo.length ? this.echo[this.echo.length - 1].b : null : null, pose = s.pose && (P[s.pose] || P.cut || P.stand); if (part) l.push({...s, ...part, ...q}); else if (s.pose === 'echo' ? false : pose) l.push({...s, v: pose[0], solid: m.solid, sheet: m.sheet, ...q}); } return l; }
+  giantsOf() { const l = [], m = this.hero.m, P = this.poses || this.runs || {}; for (const s of this.fxs.giants) { const q = s.at(s.t); if (!q) continue; const part = this.partOf(s.part), e = s.pose === 'echo' ? s.body ||= this.echo.length ? this.echo[this.echo.length - 1].b : null : null, pose = s.pose && (P[s.pose] || P.cut || P.stand); if (part) l.push({...s, ...part, ...q}); else if (s.pose === 'echo' ? false : pose) l.push({...s, v: pose[0], solid: m.solid, sheet: m.sheet, ...q}); } return l; }
   // a pose held at rank 4 and up leaves its last drawings standing behind it, one more for each step. `echo` is the ring of bodies they are kept in
   echoes(w) {
     const p = w.p, a = p.anim, l = [], n = a?.ult ? 4 : a?.rk >= 5 ? 3 : a?.rk >= 4 ? 2 : 0, H = this.hero; if (this.echoOf !== this.who) { this.echo = []; this.echoOf = this.who; }

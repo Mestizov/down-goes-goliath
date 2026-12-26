@@ -1,11 +1,13 @@
 import {KNACK} from '../data/knacks.js';
 import {ATTR} from '../data/ways.js';
+import {AUGMENTS} from '../data/augments.js';
+const MADE = new Set(AUGMENTS.map(a => a.own).filter(Boolean));          // the abilities with Boons of their own
 // What the knacks he has do. this.knack holds {id: its number}. What they add to an attack is not added again to what the attack sets off.
 const PAYS = {crack: 'weakspots', charge: 'kindling', burn: 'kindling', launch: 'hardstreet', tremor: 'foundations', pile: 'packedin', mark: 'coldcase', detonate: 'loudgoodbye'}, TAG = {brass: 'melee', goodarm: 'proj', shoulders: 'cleave', roughedges: 'phys', wiring: 'shock'}, TYPE = {blade: 'steadyhand', trap: 'homework', cover: 'sharpcorners'};
 export function installKnacks(W) {
   const P = W.prototype;
   P.takeKnack = function (id, tier) { this.knack[id] = KNACK[id].v[tier]; this.tiers[id] = tier; if (id === 'goodeye') this.rerolls += this.knack[id]; if (KNACK[id].cost) this.pay(KNACK[id].cost); this.recount(); };
-  P.suits = function (k) { return !this.knack[k.id] && !this.banned.has(k.id) && (!k.tag || this.tset.has('ab:' + k.tag)) && (!k.key || this.keys.has(k.key)) && (!this.oath || this.oathSuits(k)) && (!k.ease || this.have[k.ease] > 0) && (!k.turn || this.have[k.turn[0]] > 0 && this.keys.has(ATTR[k.turn[1]].key)) && (!k.type || this.abilities.some(a => a.def.type === k.type)) && this.abilities.length >= (k.many || 0) && !(k.id === 'packedin' && this.aug.rollingstone) && !(k.id === 'coldcase' && this.aug.countdown && this.aug.massgrave); };
+  P.suits = function (k) { return !this.knack[k.id] && !this.banned.has(k.id) && (!k.tag || this.tset.has('ab:' + k.tag)) && (!k.key || this.keys.has(k.key)) && (!this.oath || this.oathSuits(k)) && (!k.ease || this.have[k.ease] > 0) && (!k.turn || this.have[k.turn[0]] > 0 && this.keys.has(ATTR[k.turn[1]].key)) && (!k.type || this.abilities.some(a => a.def.type === k.type)) && this.abilities.length >= (k.many || 0) && (!k.lure || this.has('decoy') || this.has('vanish') || this.has('neitherherenorthere') || this.aug.takemyplace) && (k.id !== 'trademark' || this.abilities.some(a => MADE.has(a.id))) && !(k.id === 'packedin' && this.aug.rollingstone) && !(k.id === 'coldcase' && this.aug.countdown && this.aug.massgrave); };
   // damage for all his abilities, in recount(), and for one of them
   P.knackDmg = function () { const N = this.knack, live = this.abilities.filter(a => !a.silent), homes = {}; for (const a of live) homes[a.def.home] = (homes[a.def.home] || 0) + 1; return 1 + ((N.jack || 0) * this.keys.size + (N.onetrack || 0) * Math.max(0, ...Object.values(homes)) + (N.trophies || 0) * (this.trophies || 0)) / 100; };
   P.highest = function () { let b = null; for (const a of this.abilities) if (!a.silent && (!b || a.rank > b.rank)) b = a; return b; };
