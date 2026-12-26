@@ -1,0 +1,31 @@
+{
+  "work": "Nightveil's rule for which uses count merged in, and the card texts that count uses worded for it; the five last findings on the card texts",
+  "team": "combat",
+  "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
+  "base": "a60862d",
+  "head": "bf35516",
+  "rounds": [
+    {
+      "at": "2026-12-26T23:26:00Z",
+      "reviewer": {
+        "agent": "a680802d614146ac0",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 6,
+        "not_checked": [
+          "the look of the falling Knives",
+          "whether the rule is what the owner wanted",
+          "Unleashed Wired Door while walking",
+          "real phone"
+        ]
+      },
+      "monitor": {
+        "agent": "a235455464cd43ae5",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    }
+  ],
+  "outcome": "in progress"
+}

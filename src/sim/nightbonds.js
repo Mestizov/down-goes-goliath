@@ -39,6 +39,8 @@ function general(it, k, same, rest) {
   if (k === 'detonate') return same.length ? `${it} and ${and(same.map(star))} both Detonate your Marks.` : '';
   if (same.length && ['cut', 'devour', 'rush', 'image'].includes(k)) return `${it} and ${and(same.map(star))} count together for the ${KW[k].name} bonuses.`; return '';
 }
+// the Boons that count uses, and the uses of which types. An ability that never stops has none of its own
+const COUNTS = {setup: ['trap'], twojobs: ['trap'], exitstrategy: ['cover'], alibi: ['cover', 'blade']};
 // a Boon: what sets it off in this build, and which Boons in hand go with it
 export function augmentBonds(w, a) {
   const out = [], add = (n, text) => out.push({n, text}), l = live(w);
@@ -47,7 +49,7 @@ export function augmentBonds(w, a) {
   else if (a.id === 'favoritetool') { if (w.favorite()) add(2, `Your highest-ranked ability is ${star(w.favorite())} now.`); } else if (a.own) { const b = l.find(b => b.id === a.own); if (b) add(4, `Your ${star(b)} is rank ${b.rank}.`); const r = w.augs.filter(id => id !== a.id && AUG[id].own === a.own); if (r.length) add(3, `${aug(a.id)} goes with ${and(r.map(aug))}, made for the same ability.`); }
   else if (a.tie) { const t = w.tieList(a).find(b => w.cared(b.id, a.id)), r = t && w.augs.filter(id => id !== a.id && (w.tied[id] === t.id || AUG[id].own === t.id || AUG[id].kind === 'own' && AUG[id].needs?.includes(t.id))); if (t) add(4, `On ${star(t)}, ${aug(a.id)} goes with ${and(r.map(aug))}.`); }
   else if (a.needs) add(2, `${aug(a.id)} works on ${and(l.filter(b => a.needs.includes(b.id)).map(star))}.`);
-  else if (a.kind === 'type') add(2, up([...new Set(a.types)].map(t => `${TYPES[t]}: ${and(l.filter(b => b.def.type === t).map(star))}`).join('. ')) + '.');
+  else if (a.kind === 'type') add(2, up([...new Set(a.types)].map(t => `${TYPES[t]}: ${and(l.filter(b => b.def.type === t).map(star))}`).join('. ')) + '.' + l.filter(b => w.steadyOn(b) && COUNTS[a.id]?.includes(b.def.type)).map(b => ` ${star(b)} never stops, so ${star(b)} ${a.id === 'twojobs' ? 'only counts when another Boon sets it off' : `doesn't count for ${aug(a.id)}`}.`).join(''));
   else for (const k of a.keys) { const m = l.filter(b => makes(b).includes(k) && (k !== 'detonate' || detonates(b) || b.ult)); if (m.length) add(2, `You get ${KW[k].name} from ${and(m.map(star))}.`); }
   if (out.length > 1 && a.kind !== 'type') out.splice(0, out.length, {n: 2, text: out.map((b, i) => i ? b.text.replace('You get ', '').replace(/\.$/, '') : b.text.replace(/\.$/, '')).join('; ') + '.'});
   for (const [p, s] of Object.entries(FEEDS)) {

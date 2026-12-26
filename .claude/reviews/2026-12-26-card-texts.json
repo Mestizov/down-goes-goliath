@@ -3,7 +3,7 @@
   "team": "other",
   "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
   "base": "2f0e790",
-  "head": "d8ea92e",
+  "head": "a60862d",
   "rounds": [
     {
       "at": "2026-12-26T22:58:00Z",
@@ -82,8 +82,36 @@
           "rank-up, chest and tooltip screens"
         ]
       },
-      "monitor": null
+      "monitor": {
+        "agent": "a99cb319da02ab557",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-26T23:22:51Z",
+      "part": "all three, d8ea92e to a60862d",
+      "reviewer": {
+        "agent": "a15e7812404e24158",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 5,
+        "not_checked": [
+          "real phone",
+          "3D view",
+          "the swap card and Pile Driver's highest-stat line",
+          "most \"when you use the ability\" wordings read, not run",
+          "36 of 39 screenshots checked by script only"
+        ]
+      },
+      "monitor": {
+        "agent": "a60e5b7e711e66183",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
     }
   ],
-  "outcome": "in progress"
+  "outcome": "stopped: out of rounds. The five findings of round 3 were fixed after it, in the first commit of 2026-12-26-counted-uses.json"
 }
