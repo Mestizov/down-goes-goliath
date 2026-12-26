@@ -3,7 +3,7 @@
   "team": "combat",
   "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
   "base": "a60862d",
-  "head": "17cf6d0",
+  "head": "63f028a",
   "rounds": [
     {
       "at": "2026-12-26T23:26:00Z",
@@ -47,7 +47,23 @@
         "verdict": "SOUND",
         "cut_corners": []
       }
+    },
+    {
+      "at": "2026-12-26T23:48:00Z",
+      "reviewer": {
+        "agent": "aa3e03bc78af72c77",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 2,
+        "not_checked": [
+          "real phone",
+          "the opened With your build panel",
+          "seven of nine screenshots by eye",
+          "texts outside the diff"
+        ]
+      },
+      "monitor": null
     }
   ],
-  "outcome": "in progress"
+  "outcome": "stopped: out of rounds. The two findings were fixed after round 3; those fixes and the texts for 025da9d were not reviewed"
 }

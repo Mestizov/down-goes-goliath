@@ -10,6 +10,7 @@ for (const d of H.abilities) for (const how of ['a', 'b', 'unleashed']) for (con
   for (let i = 0; i < 36; i++) { const f = w.spawn('husk', Math.cos(i * 2.4) * (46 + Math.sqrt(i) * 30), Math.sin(i * 2.4) * (46 + Math.sqrt(i) * 30)); f.maxHp = f.hp = 3000; }
   const ab = w.abilities.find(a => a.id === d.id) || w.gain(d.id); while (ab.rank < (how === 'unleashed' ? 5 : 3)) w.rankUp(ab, how === 'a' ? 'a' : 'b'); if (how === 'unleashed') w.unleash(ab);
   try { const was = ab.casts; while (ab.casts === was && w.t < 5) run(w, 1 / 60); run(w, wait); w.giveUp(ab); run(w, 4); if (broken(w)) { bad++; console.log('  FAIL', name + ': something is nowhere'); }
-    if (w.foes.some(f => f.held && !f.dead && !w.zones.includes(f.held) && !w.shots.some(s => s.body === f))) { bad++; console.log('  FAIL', name + ': a foe stays frozen'); } } catch (e) { bad++; console.log('  FAIL', name + ': ' + e.message); }
+    if (w.foes.some(f => f.held && !f.dead && !w.zones.includes(f.held) && !w.shots.some(s => s.body === f))) { bad++; console.log('  FAIL', name + ': a foe stays frozen'); }
+    if (w.foes.some(f => f.markHold && !f.dead)) { bad++; console.log('  FAIL', name + ': a Mark that never runs out, and nobody left to end it'); } } catch (e) { bad++; console.log('  FAIL', name + ': ' + e.message); }
 }
 console.log(bad ? `${bad} of ${n} failed` : `swap ok: ${who}, ${n} swaps`); if (bad) process.exitCode = 1;

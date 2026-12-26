@@ -329,7 +329,7 @@ export const NK = {
     const f = w.toughest(s.range); if (!f) return false; const store = ab.rank >= 5 ? 2 : 1, hold = w.forkIs(ab, 'grudge'), list = (ab.ult ? w.foes.filter(q => !q.dead && w.inView(q)) : w.near(f.x, f.y, 260)).filter(q => q !== f).sort((a, b) => (a.x - f.x) ** 2 + (a.y - f.y) ** 2 - (b.x - f.x) ** 2 - (b.y - f.y) ** 2).slice(0, ab.ult ? 999 : s.n); w.act('point', w.aim(f), .42);
     const was = ab.st.held; if (was && was !== f) was.markHold = false; ab.st.held = hold ? f : null;          // one grudge at a time: the last one's Mark runs out and pays like any other
     if (hold && f.markT > 0) { const d = f.markDmg * w.markPay(); f.markDmg = 0; w.paid.mark++; w.fxn('markend', f.x, f.y, {r: f.r}); w.callName(f, d / w.markPay(), ab.id); w.hit(f, d, {src: ab.id, kw: 'mark'}); }
-    [f, ...list].forEach((q, i) => w.later(Math.min(.35, i * .03), () => { if (q.dead) return; w.addMark(q, s.dmg, {src: ab.id, store, holds: true}); if (q === f) { q.markHold = hold; q.markDet = !hold; w.fxn('doom', q.x, q.y, {f: q}); } if (q === f && ab.ult) w.later(.25, () => { if (!q.dead && w.detonate(q, 0) && hold && !q.dead) { w.addMark(q, 0, {src: ab.id, store, holds: true}); q.markHold = true; } }); }));
+    [f, ...list].forEach((q, i) => w.later(Math.min(.35, i * .03), () => { if (q.dead) return; w.addMark(q, s.dmg, {src: ab.id, store, holds: true}); if (q === f) { q.markHold = hold && !ab.silent; q.markDet = !hold; w.fxn('doom', q.x, q.y, {f: q}); } if (q === f && ab.ult) w.later(.25, () => { if (!q.dead && w.detonate(q, 0) && hold && !q.dead) { w.addMark(q, 0, {src: ab.id, store, holds: true}); q.markHold = !ab.silent; } }); }));
   }},
   grapple: {cast(w, ab, s) {
     const p = w.p, a0 = w.busiest(s.len, s.w); if (a0 === null) return false; w.act('hook', a0, .5);
@@ -377,7 +377,7 @@ export const NK = {
   }},
   // its time is up, but it waits for a Veil to end
   lastbreath: {cast(w, ab) { ab.st.set = true; return false; }, unveil(w, ab, s) {
-    if (!ab.st.set) return; const p = w.p, l = w.near(p.x, p.y, s.range).slice().sort((a, b) => b.hp - a.hp).slice(0, s.n); if (!l.length) return; ab.st.set = false; ab.cd = s.cd; ab.casts++; if (!w.nowIn && w.everyThird(ab)) w.later(.5, () => { if (w.abilities.includes(ab)) w.goNow(ab); }); const k = 1 + .2 * Math.min(10, w.ambushed); w.act('point', w.aim(l[0]), .4, true);
+    if (!ab.st.set) return; const p = w.p, l = w.near(p.x, p.y, s.range).slice().sort((a, b) => b.hp - a.hp).slice(0, s.n); if (!l.length) return; ab.st.set = false; ab.cd = s.cd; ab.casts++; if (!w.nowIn) w.twice(ab); const k = 1 + .2 * Math.min(10, w.ambushed); w.act('point', w.aim(l[0]), .4, true);
     l.forEach((f, i) => w.later(.05 + i * .06, () => { if (f.dead) return; const x = f.x, y = f.y; w.fxn('kill', x, y - f.z, {ang: 1.2, r: f.r, big: true}); if (ab.ult) w.addMark(f, s.dmg * .3, {src: ab.id, holds: true}); w.hit(f, s.dmg * k, src(ab.id)); if (w.forkIs(ab, 'foregone') && !f.dead && !f.boss && !f.final && f.hp < f.maxHp * .25) w.hit(f, f.hp + 1, src(ab.id));
       if (w.forkIs(ab, 'guiltbyassociation')) { const m = w.near(x, y, 190).filter(q => q !== f && !q.dead).sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - (b.x - x) ** 2 - (b.y - y) ** 2).slice(0, 4); m.forEach((q, j) => w.later(.05 + j * .04, () => { if (!q.dead) { w.fxn('strike', q.x, q.y - q.z, {ang: j, r: q.r}); w.hit(q, s.dmg * k * .5, src(ab.id)); } })); } }));
   }},
