@@ -13,14 +13,14 @@ const detonates = a => ['wireddoor', 'chainletter'].includes(a.id) || a.id === '
 
 // the Boons that count uses, and the uses of which types. An ability that never stops has none of its own, except for Two Jobs at Once: there every 3 seconds count as one
 const COUNTS = {setup: ['trap'], twojobs: ['trap'], exitstrategy: ['cover'], alibi: ['cover', 'blade']};
-const endless = (w, id, a) => w.steadyOn(a) && !!COUNTS[id]?.includes(a.def.type), neverCounts = (w, id, a) => id === 'alibi' && a.id === w.H.first || id !== 'twojobs' && endless(w, id, a);
+const endless = (w, id, a) => w.steadyOn(w.abilities.find(b => b.id === a.id) || a) && !!COUNTS[id]?.includes(a.def.type), neverCounts = (w, id, a) => id === 'alibi' && a.id === w.H.first || id !== 'twojobs' && endless(w, id, a);
 // does a Boon in hand do anything with this ability?
 export function worksOn(w, id, a) {
   const b = AUG[id]; if (!w.works(b) || neverCounts(w, id, a)) return false; if (id === 'firstfoot' || id === 'allfootwork' && a.id === 'firstcut') return a.id === 'firstcut'; if (b.tie) return w.tied[id] === a.id; if (b.own) return a.id === b.own; if (b.needs) return b.needs.includes(a.id) || b.types?.includes(a.def.type) || false; if (b.id === 'followmylead' || b.id === 'samewound') return makes(a).includes('cut'); if (b.kind === 'type') return b.types.includes(a.def.type);
   if (LIVES[id]) return LIVES[id].some(k => makes(a).includes(k)); return b.keys.some(k => makes(a).includes(k));
 }
 export function bondsOf(w, d, {fork, off} = {}) {
-  const out = [], add = (n, text) => out.push({n, text}), me = {def: d, id: d.id, fork, ult: w.abilities.find(a => a.id === d.id)?.ult}, mine = makes(me), held = live(w).filter(a => a.id !== d.id && a !== off), it = star(me), had = new Set(held.flatMap(makes)), by = k => held.filter(a => makes(a).includes(k));
+  const out = [], add = (n, text) => out.push({n, text}), me = {def: d, id: d.id, fork}, mine = makes(me), held = live(w).filter(a => a.id !== d.id && a !== off), it = star(me), had = new Set(held.flatMap(makes)), by = k => held.filter(a => makes(a).includes(k));
   for (const k of mine) if (!had.has(k)) for (const a of held) for (const x of [a.def, forkOf(a)]) if (x.also?.[k]) add(3, `${star(a)} gets more: ${x.also[k][0].toLowerCase() + x.also[k].slice(1)}`);
   for (const [id, [k, text]] of Object.entries(USES)) {
     if (id === d.id) { const l = by(k); if (l.length) add(3, up(text.replace('{u}', it).replace('{m}', and(l.map(star))))); }
