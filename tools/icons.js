@@ -1,4 +1,4 @@
-// Which moment of each move makes its icon, and what stands around him.
+// Which moment of each move tools/moves.html shows, and what stands around him.
 export const PICK = {
   piledriver: {t: .06, dx: 22}, crater: {t: .06, vh: 230, n: 4}, faultline: {t: .14, vh: 215, dx: 26, up: 10}, rubble: {t: .09, d: 120, dx: 30, pre: 'c', n: 2}, beatdown: {t: .1, dx: 26},
   overdrive: {t: .3, vh: 200, up: 14}, liveground: {t: .06, vh: 235, dx: 34, up: 4}, roar: {t: .07, dx: 26}, flashpoint: {t: .27, pre: 'e', n: 4, vh: 270}, debris: {t: .3, vh: 260, up: 4, dx: 0},

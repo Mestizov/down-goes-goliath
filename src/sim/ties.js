@@ -2,7 +2,7 @@ import {AUG} from '../data/augments.js';
 // Cards that go on ONE of his abilities, whichever he likes: whatever he happened to find can become the build. All three fighters have some (`tie: true` in their data), and each
 // fighter's own file does what they do. This one holds what is the same for all: the choice, how often they come up, and what happens when the ability goes.
 //
-// A card:   {kind: 'tie', tie: true, sort: (w, ab) => may it go on this ability?, text: '... {x} ...'}      {x} is the ability's name, or "that ability" before he has chosen
+// A card:   {kind: 'tie', tie: true, sort: (w, ab) => may it go on this ability?, text: '... {x} ...'}      {x} is the ability's name, or "the ability you pick" before he has chosen
 //           note: (w, ab) => one more sentence for this ability, where the card works a little differently on it. ab is undefined until he has chosen
 //           It changes WHEN the ability goes off or WHAT it sets off. None of them only adds damage.
 // w.tied      {card: ability}, both ids      tiesOn(ability)   the cards on it, Talus's Signature Move with them
@@ -23,7 +23,7 @@ export function installTies(W) {
   P.tieOdds = function (c) { return TIES.odds * (this.tieList(c).some(a => this.cared(a.id)) ? TIES.more : 1); };
   // the ability a card is on, or the only one it could go on. Nothing while that is still to be chosen
   P.tiedTo = function (c) { if (this.aug[c.id]) return this.abilities.find(a => a.id === this.tied[c.id]); const l = this.tieList(c); return l.length === 1 ? l[0] : undefined; };
-  P.tieName = function (c) { return this.tiedTo(c)?.def.name || 'that ability'; };
+  P.tieName = function (c) { return this.tiedTo(c)?.def.name || 'the ability you pick'; };
   P.tie = function (card, id) { const was = this.tied[card]; this.tied[card] = id; this.recount(); this.onTie?.(card, id, was); };
   // the cards that are on nothing: he chooses one ability for all of them. One that can't go there does nothing until that ability goes too
   P.loose = function () { return this.augs.filter(c => AUG[c].tie && !this.tied[c]); };
