@@ -123,7 +123,7 @@ async function start() {
 }
 // the drawings of whoever is chosen are fetched as soon as the choice is made, so the fight can start at once
 function dress() { game.dataset.hero = set.hero; return scene?.wear?.(set.hero); }
-const SAY = {boss: () => 0, wall: () => hud.toast('Closing in', 'A wall of thorns. Break a way through.'), finale: () => hud.toast('Goliath', 'Watch the ground. Everything it does is marked first.')};
+const SAY = {boss: () => 0, wall: () => hud.toast('Closing in', 'A wall of thorns. Break a way through.'), finale: () => hud.toast('Goliath', 'Watch the ground. Everything it does is marked first.'), level: e => e.quiet && hud.quiet(w, e.level)};
 let last = 0, acc = 0, idle = 0, tick = 0;
 function frame(t) {
   requestAnimationFrame(frame); if (phone.touch && t - last < 9.5) return; /* a 120 a second screen gets 60: half the battery */ const ms = t - last, dt = Math.min(.1, ms / 1000); last = t; if (!scene) return; pad(); audio.pump(); if (!w || state === 'title') return;

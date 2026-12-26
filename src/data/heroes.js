@@ -3,7 +3,7 @@ import {AUGMENTS, TALUS_LEVELS, BODY} from './augments.js';
 import {STREET as NIGHT_STREET} from './nightveil.js';
 import {ULT} from './unleashed.js';
 import {KW} from './keywords.js';
-import {DEAL, KNACKS, NIGHT_KNACKS} from './knacks.js';
+import {DEAL, TALUS_DEAL, KNACKS, NIGHT_KNACKS} from './knacks.js';
 // Who there is to play. Ids (of abilities, boons and keywords) are never shared between two characters, so the tables in this folder
 // hold everybody's, and this says whose is whose.
 //   keywords   how many different ones a run may hold      opening   how many abilities before the rest of the deck opens up
@@ -18,7 +18,7 @@ const own = who => {
   return {abilities, keys, augments: AUGMENTS.filter(a => (a.who || 'talus') === who), forms: abilities.map(a => a.id).filter(id => ULT[id])};
 };
 export const HEROES = {
-  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: BODY, deal: DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
+  talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: BODY, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
     line: 'Fifteen minutes, thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',
