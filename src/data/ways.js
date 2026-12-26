@@ -26,7 +26,7 @@ export const LEANS = [
 ];
 export const LEAN = Object.fromEntries(LEANS.map(l => [l.id, l]));
 // What an ability grows from: the stat of its keyword, unless it says otherwise here. `best` is whichever stat he has most of
-export const SCALE = {piledriver: {best: .5}, debris: {heat: .7, fists: .3}, haymaker: {spite: .7, throw: .3}, epicenter: {weight: 1.2}, swat: {throw: 1.2}, undertow: {grip: 1.2}};
+export const SCALE = {piledriver: {best: .35}, debris: {heat: .7, fists: .3}, haymaker: {spite: .7, throw: .3}, epicenter: {weight: 1.2}, swat: {throw: 1.2}, undertow: {grip: 1.2}};
 // Rank 3: the side of an ability that grows from another stat, or from two
 export const FORKS = {
   meteor: {throw: 1}, aftershock: {weight: 1}, openground: {weight: 1}, boulder: {throw: 1}, whosnext: {fists: .7, spite: .5}, letfly: {throw: 1}, outerring: {heat: .6, grip: .6}, crucible: {heat: .6, fists: .6}, powderkeg: {heat: .6, throw: .6},
@@ -35,4 +35,4 @@ export const FORKS = {
 };
 // Unleashing one adds half of the stat that goes with the other keyword in its link
 export const formScale = other => STAT_OF[other] ? {[STAT_OF[other]]: .5} : {};
-export function growFrom(abilities) { for (const d of abilities) { d.scale = SCALE[d.id] || {[STAT_OF[d.home]]: 1}; for (const k of ['a', 'b']) if (FORKS[d[k].id]) d[k].scale = FORKS[d[k].id]; } }
+export function growFrom(abilities) { for (const d of abilities) { d.scale = SCALE[d.id] || d.scale || {[STAT_OF[d.home]]: 1}; for (const k of ['a', 'b']) if (FORKS[d[k].id]) d[k].scale = FORKS[d[k].id]; } }

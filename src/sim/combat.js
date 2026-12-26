@@ -16,16 +16,16 @@ export function installCombat(W) {
   // ── tags
   P.tint = function (t) { const A = this.aug; if (A.thunderhands && t.phys) { t.phys = false; t.shock = true; t.k = R.thunder; } else if (A.bareknuckles && t.shock) { t.shock = false; t.phys = true; t.k = R.bare; } return t; };
   P.tag = function (...l) { const t = {k: 1}; for (const x of l) t[x] = true; return this.tint(t); };
-  P.tagsFor = function (def, fork) {
-    const A = this.aug, t = {k: 1}; for (const x of def.tags || []) t[x] = true; Object.assign(t, fork && def[fork].tags);
+  P.tagsFor = function (def, fork, both) {
+    const A = this.aug, t = {k: 1}; for (const x of def.tags || []) t[x] = true; Object.assign(t, fork && def[fork].tags, both && def[fork === 'a' ? 'b' : 'a'].tags);
     if (A.throwstreet && def.home === 'crack' && t.melee) { t.melee = false; t.proj = true; t.street = true; }
     if (A.blunt && t.proj) { t.proj = false; t.melee = t.cleave = true; }
-    if (t.proj && !def.through && !(fork && def[fork].through)) t.stops = true;          // not a tag anyone sees: Ricochet needs it (offers.js, works)
+    if (t.proj && !def.through && !(fork && def[fork].through) && !(both && (def.a.through || def.b.through))) t.stops = true;          // not a tag anyone sees: Ricochet needs it (offers.js, works)
     if (A.tunnelvision && t.cleave) { t.cleave = false; t.tunnel = true; }
     return this.tint(t);
   };
   P.retag = function () { this.T = {}; for (const a of [...this.gone || [], ...this.abilities])          // what he gave up may still have a blow on its way
-    if (a.def.tags) this.T[a.id] = this.tagsFor(a.def, a.fork); this.M = {}; for (const [k, l] of Object.entries(MOMENTS)) this.M[k] = this.tag(...l); };
+    if (a.def.tags) this.T[a.id] = this.tagsFor(a.def, a.fork, a.both); this.M = {}; for (const [k, l] of Object.entries(MOMENTS)) this.M[k] = this.tag(...l); };
   // what a card or a Burst does by itself: it grows with his level, so it stays worth having
   Object.defineProperty(P, 'pow', {get() { return powAt(this.level) * this.mul.dmg; }});
   P.isUp = f => f.air > 0 && !f.fly;          // in the air. A Line Drive is a Projectile: it is not
@@ -35,15 +35,15 @@ export function installCombat(W) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
     if (f.rootT > 0 && f.pinned) dmg *= 1.35;
     if (o.src && !f.final && this.street?.form > 1 && this.abilities.some(a => a.ult && a.id === o.src)) dmg *= this.street.form;
-    if (this.ways && f === this.target) dmg *= this.onMark(); if (f.starT > this.t) dmg *= 1.3; dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o); else if (this.oath) dmg = this.oathIn(f, dmg, o);
+    if (this.ways && f === this.target) dmg *= this.onMark(); if (f.starT > this.t) dmg *= 1.3; dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o); else if (this.oath) dmg = this.oathIn(f, dmg, o); else dmg = this.brawlIn(f, dmg, o);
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
     f.hp -= dmg; f.flash = .09;
     const key = o.kw || o.src || 'other';
     this.dealt[key] = (this.dealt[key] || 0) + real;
     if (o.src) this.bySrc[o.src] = (this.bySrc[o.src] || 0) + real;
-    if (f.tremorT > 0 && o.kw !== 'tremor' && !(this.aug.slowboil && o.kw === 'charge')) f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare);
-    if (this.night) this.nightOut(f, real, o);
+    if (f.tremorT > 0 && o.kw !== 'tremor' && !(this.aug.slowboil && o.kw === 'charge')) f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare) * (this.ways ? this.stored(f, o) : 1);
+    if (this.night) this.nightOut(f, real, o); else if (this.ways) this.brawlOut(f, real, o);
     if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big});
     if (f.hp <= 0 && !f.dead) this.kill(f, o);
     return real;
@@ -52,12 +52,13 @@ export function installCombat(W) {
   P.blow = function (target, dmg, o = {}) {
     const A = this.aug, t = o.t || this.T[o.src]; o = {...o, t, at: o.at || {}}; if (READY.has(o.kw)) o.ready = true;
     let list = (typeof target === 'function' ? target() : target).filter(f => !f.dead); if (!list.length) return 0;
+    if (t.melee && !o.kw && !o.part) { const st = this.arms1?.(); if (st) for (const f of st) if (!f.dead && !list.includes(f)) { if (list === this._l) list = list.slice(); list.push(f); } }          // whoever he has in a headlock is hit too
     let k = t.k || 1; if (t.tunnel && !o.tuned) { list = [this.toughestOf(list)]; k *= R.tunnel; }
     if (t.melee && !o.part) { this.meleeN = (this.meleeN || 0) + (o.rep ? 0 : 1); if (A.upyougo && !o.rep && this.meleeN % 3 === 0) { o.lift = true; this.fire('upyougo'); } if (A.returntosender) this.sendBack(); }
     const n = list.length, deal = f => (typeof dmg === 'function' ? dmg(f) : dmg) * (o.tuned ? 1 : k);
     for (const f of list) if (!f.dead) this.strikeOne(f, deal(f), o);
     if (o.part) return n;
-    if (t.melee) this.addForce(R.forceMelee);
+    if (t.melee) this.addForce(R.forceMelee * (1 + (this.knack.longfuse || 0) / 100));
     if (t.melee && A.onetwo && o.src !== 'piledriver' && n === 1 && !o.rep && !list[0].dead) { const f = list[0], d = deal(f); this.fire('onetwo'); this.later(.09, () => this.blow([f], d, {...o, at: null, rep: true, tuned: true, lift: false})); }
     if (t.cleave && A.packedhouse && n >= 5 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 1; this.fire('packedhouse'); const c = {x: 0, y: 0}; for (const f of list) { c.x += f.x / n; c.y += f.y / n; } this.later(.3, () => { this.boom('slam', c.x, c.y, 120, {small: true}); this.blow(target, dmg, {...o, at: null, rep: true}); }); }
     return n;
@@ -72,11 +73,12 @@ export function installCombat(W) {
     const soft = A.unsteady && t.cleave && o.kw !== 'tremor', shaken = soft && !o.kw && this.shaking(o.at); if (soft) d *= .75; if (A.standback && t.cleave) d *= 1.2;
     if (A.badbones && t.phys) d *= 2 / 3;
     if (t.phys && f.armor) { if (!o.pierce) d *= R.armor; if (A.canopener && ++f.opened >= 3) this.openCan(f, src); }
-    if (o.airMul && was.up) d *= o.airMul; if (!o.kw && src) d *= this.knackTag(t);
+    if (o.airMul && was.up) d *= o.airMul; if (!o.kw && src) d *= this.knackTag(t); if (this.ways) d *= this.attackK(f, o, t);
     // Crush: the rest of the Pile takes 30% of the hardest hit this attack lands in it. Before armor, because it is not the armored one they feel
     if (was.pile && f.pile && !zero && !this.ball && !(o.at.crush >= full)) { const more = full - (o.at.crush || 0); o.at.crush = full; this.crush(f, more * R.pileShare, src); }
     if (!zero) this.hit(f, d, from);
     if (was.up && A.jugglingact && f.juggle < R.juggleMax && o.kw !== 'launch') { f.juggle++; this.fire('jugglingact'); }
+    if (this.ways) this.attackOn(f, o, t, full, by);
     if (!f.dead) {
       if (o.lift) this.launch(f, {src, dmg: full, ang: this.aim(f), throw: 60});
       if (wired) this.addCharge(f, 2, leave, by);
@@ -155,7 +157,7 @@ export function installCombat(W) {
 
   // ── Charge
   P.chargeCap = function () { return this.aug.meltdown ? R.meltMax : this.has('whiteheat') ? 20 : R.chargeMax; };
-  P.chargeTime = function () { return R.chargeTime + (this.has('whiteheat') ? 2 : 0); };
+  P.chargeTime = function () { return (R.chargeTime + (this.has('whiteheat') ? 2 : 0)) * (1 + (this.knack.longburn || 0) / 100); };
   P.addCharge = function (f, n, dmg, o = {}) {
     if (f.dead || n <= 0) return; const A = this.aug; if (A.meltdown && !o.ready && !o.mirror) n *= 1.5; const hold = A.whitehot && (o.ready || f.overT > this.t);
     const per = o.perStack ?? Math.max(.6, dmg * R.chargeShare), total = f.charge + n, keep = Math.min(hold ? Math.max(f.charge, R.chargeMax - 1) : this.chargeCap(), total);
@@ -184,7 +186,7 @@ export function installCombat(W) {
   // ── Launch. o: ang, throw (distance), time, dmg (of the hit that did it), wide, hard, bowl · tame its Crash throws nobody · free it does not count for Everybody Up
   P.launch = function (f, o = {}) {
     if (f.dead || f.held || f.fly || f.jump) return false; const A = this.aug, heavy = f.armor || f.boss, dmg = (o.dmg || 0) * R.crashShare * (o.hard || 1), up = f.air > 0;
-    if (!up && f.groundT > this.t) return false; this.made.launch++;
+    if (!up && f.groundT > this.t) return false; if (this.ways) o = this.toss(f, o, heavy && !A.heavyweight); this.made.launch++;
     if (A.heave && f.pile && !o.mirror) { this.fire('heave'); for (const q of f.pile.m.slice()) if (q !== f) this.launch(q, {...o, hard: (o.hard || 1) * 2, mirror: true}); }
     if (A.everybodyup && !o.free && (this.tossed = (this.tossed || 0) + 1) % 20 === 0) { this.fire('everybodyup'); for (const q of this.foes) if (q !== f && !q.dead && this.inView(q)) this.launch(q, {src: o.src, dmg: o.dmg, throw: 0, time: .9, free: true, mirror: true}); }
     f.balled = false; f.crashSrc = o.src || f.crashSrc; f.crashWide = Math.max(up ? f.crashWide : 1, o.wide || 1); f.tame = !!o.tame; f.free = !!o.free;
@@ -192,9 +194,9 @@ export function installCombat(W) {
     if (heavy) this.fire('heavyweight'); if (!up) f.juggle = 0;
     f.crashDmg = (up ? Math.max(f.crashDmg, dmg) + Math.min(f.crashDmg, dmg) * .35 : dmg);
     if (A.linedrive) return this.drive(f, 0);
-    const small = f.final ? .4 : 1, time = (o.time || R.airTime) * small, far = this.pts('throw'), d = (o.throw || 0) * small * Math.min(2, 1 + far / 60);
+    const small = f.final ? .4 : 1, time = (o.time || R.airTime) * small, far = this.pts('throw'), d = o.to ? dist(o.to.x - f.x, o.to.y - f.y) : (o.throw || 0) * small * Math.min(2, 1 + far / 60);
     if (A.raincheck && (this.p.moving && !o.free || f.rain)) { if (!f.rain) { f.rain = true; f.air = f.airT = f.boss ? 1 : R.rainMax; } this.fire('raincheck'); return true; }
-    f.air = up ? Math.max(f.air, time * .7) : time; f.airT = up ? Math.max(f.airT, f.air) : time; f.kx = Math.cos(o.ang || 0) * d / time; f.ky = Math.sin(o.ang || 0) * d / time; f.bowl = Math.max(o.bowl || 0, far > 0 && d > 40 ? Math.min(1, .25 + far / 90) : 0);
+    f.air = up ? Math.max(f.air, time * .7) : time; f.airT = up ? Math.max(f.airT, f.air) : time; f.kx = Math.cos(o.ang || 0) * d / f.air; f.ky = Math.sin(o.ang || 0) * d / f.air; if (o.to) { f.kx = (o.to.x - f.x) / f.air; f.ky = (o.to.y - f.y) / f.air; } f.bowl = Math.max(o.bowl || 0, far > 0 && d > 40 ? Math.min(1, .25 + far / 90) : 0);
     return true;
   };
   // Line Drive: the foe is the Projectile. `n`: how many times it has bounced
@@ -205,11 +207,11 @@ export function installCombat(W) {
   };
   P.crash = function (f, mul = 1) {
     const A = this.aug, x = f.x, y = f.y, src = f.crashSrc, rain = f.rain && A.raincheck ? 2 : 1, fly = f.fly, burning = f.charge > 0, shaking = f.tremorT > 0; f.air = 0; f.z = 0; f.kx = f.ky = 0; f.bowl = 0; f.rain = false; f.fly = null; f.groundT = this.t + R.again; this.paid.launch++;
-    const free = f.free, dmg = ((f.crashDmg || 0) + R.crashFlat * this.mul.dmg) * mul * rain * (1 + R.juggle * f.juggle) * (A.heavyweight && (f.boss || f.plated) ? 2 : 1) * this.pays('throw'), r = R.crashR * (f.crashWide || 1) * this.mul.area; f.juggle = 0;
+    const free = f.free, dmg = ((f.crashDmg || 0) + R.crashFlat * this.mul.dmg) * mul * rain * (1 + R.juggle * f.juggle) * (A.heavyweight && (f.boss || f.plated) ? 2 : 1) * this.pays('throw') * (f.glass || 1), r = R.crashR * (f.crashWide || 1) * this.mul.area; f.juggle = 0; f.glass = 1;
     if (this.view) this.fx.push({k: 'crash', x, y, r});
     const thin = Math.min(1, R.packed / Math.max(1, this.near(x, y, r).length)), tame = f.tame;
     if (fly && A.sweepup) { const q = this.nearestFrom(f, r, q => q !== f && !q.pile && this.room(q)); if (q) { this.fire('sweepup'); this.pileAdd([q], {src}); } }          // the foe it flew into is swept up
-    this.blow(() => { const l = this.near(x, y, r).filter(q => q === f || !(q.air > 0)); return l; }, q => q === f ? dmg : dmg * R.crashSplash * thin, {src, kw: 'launch', t: this.M.crash, on: q => { if (A.carom && !tame && q !== f && !q.dead && this.launch(q, {src, dmg: dmg * .45, time: .42, ang: Math.atan2(q.y - y, q.x - x), throw: 55, tame: true, mirror: true, free})) this.fire('carom'); }});
+    this.blow(() => { const l = this.near(x, y, r).filter(q => q === f || !(q.air > 0)); return l; }, q => q === f ? dmg : dmg * R.crashSplash * thin, {src, kw: 'launch', t: this.M.crash, on: q => { if (A.aftershocked && !q.dead && this.touch(q, 'badland', 2)) { this.addTremor(q, dmg * R.hand, {src}); this.fired1('aftershocked'); } if (A.carom && !tame && q !== f && !q.dead && this.launch(q, {src, dmg: dmg * .45, time: .42, ang: Math.atan2(q.y - y, q.x - x), throw: 55, tame: true, mirror: true, free})) this.fire('carom'); }});
     for (const fn of this.crashHooks) fn(x, y, f);
     if (A.comet && burning && this.overload(f, {died: f.dead, mul: 1.5})) this.fire('comet');
     // a foe too heavy to lift Crashes from the blow that threw it: a Tremor that same blow left waits for the next Crash, so it has something to store
@@ -227,7 +229,7 @@ export function installCombat(W) {
   P.quake = function (f, o = {}) {
     if (!(f.tremorT > 0) || !(o.died || f.dead) && f.quakeT > this.t) return false;
     const A = this.aug, x = f.x, y = f.y, z = f.z, src = f.tremorSrc, r = R.quakeR * this.mul.area * Math.min(2.4, this.plus('weight', 70)), loose = f.loose, loud = f.loudT > this.t ? f.loud : 1, far = A.walkaway && dist(x - this.p.x, y - this.p.y) > R.farAway;
-    const dmg = f.tremor * (o.mul || 1) * loud * (far ? 2 : 1) * this.pays('weight'); f.tremorT = 0; f.tremor = 0; f.loose = false; f.loudT = 0; f.quakeT = this.t + R.again; if (far) this.fire('walkaway');
+    const dmg = f.tremor * (o.mul || 1) * loud * (far ? 2 : 1) * this.pays('weight'); f.tremorT = 0; f.tremor = 0; f.loose = false; f.loudT = 0; f.quakeT = this.t + R.again; if (this.ways) { if (f.shook) this.fired1('stillshaking'); f.shook = !!A.stillshaking; } if (far) this.fire('walkaway');
     const go = (k, rep) => { const thin = Math.min(1, R.packedQuake / Math.max(1, this.near(x, y, r).length)); this.paid.tremor++; if (this.view) this.fx.push({k: 'quake', x, y: y - z * .5, r, kw: 'tremor', echo: rep});
       this.blow(() => this.near(x, y, r), q => k * dmg * (q === f ? R.quakeSelf * (o.landed ? R.landed : 1) : thin), {src, kw: 'tremor', t: this.M.quake, rep, on: (q, was) => { if (q === f || q.dead) return; if (loose) this.addCrack(q, 1, dmg * k * R.hand, {src, ready: true}); if (A.domino && was.tremor) this.later(.08, () => { if (!q.dead && this.quake(q, {mul: 2.5})) this.fire('domino'); }); }}); };
     go(1, false); if (A.rumble) this.later(.4, () => { this.fire('rumble'); go(.5, true); });
@@ -237,12 +239,12 @@ export function installCombat(W) {
   };
 
   // ── Pile. There is one: this.heap. piles is the same thing as a list, for the drawings
-  P.pileCap = function () { return this.aug.bigpile ? Infinity : R.pileMax + Math.floor((this.have.grip || 0) / 6); };
+  P.pileCap = function () { return this.aug.bigpile ? Infinity : R.pileMax + (this.knack.biggerheap || 0) + Math.floor((this.have.grip || 0) / 6); };
   P.room = function (f) { return !f.fixed && !f.held && !(this.aug.rollingstone && f.boss) && (!this.heap || this.heap.m.length < this.pileCap()); };
   P.pileAdd = function (list, o = {}) {
     const A = this.aug; let n = 0;
     for (const f of list) {
-      if (f.dead || f.pile || !this.room(f)) continue;
+      if (this.aug.makeroom && !f.dead) this.makeSpace(f); if (f.dead || f.pile || !this.room(f)) continue;
       const c = this.heap ||= {m: [], x: f.x, y: f.y, src: o.src, id: ++this.ids, boss: null}; if (!c.m.length) { c.x = f.x; c.y = f.y; }
       f.pile = c; c.m.push(f); n++; this.made.pile++; if (o.src) c.src = o.src;
       if (f.boss) c.boss = f; else if (c.m.length > 1 && !(f.air > 0)) this.drag(f, c.x, c.y, .35, 24 + c.m.length * 2);
@@ -254,7 +256,7 @@ export function installCombat(W) {
   P.snapPile = function () { const l = this.heap ? this.heap.m.slice() : []; for (const f of l) this.unpile(f); return l; };
   P.crush = function (f, d, src) { d *= this.pays('grip'); const m = f.pile.m, alone = m.length === 1 && f.boss; this.paid.pile++; if (alone) this.hit(f, d, {src, kw: 'pile'}); else for (const q of m.slice()) if (q !== f) this.hit(q, d, {src, kw: 'pile'}); };
   P.stepPiles = function (dt) {
-    const c = this.heap; if (!c) return; const b = c.boss; if (this.aug.rollingstone) return this.roll(c, dt); this.ball = null;
+    const c = this.heap; if (!c) return; const b = c.boss; if (this.aug.rollingstone) return this.roll(c, dt); this.ball = null; if (this.aug.crowdsurfing) this.surf(c, dt);
     if (b) { c.x = b.x; c.y = b.y; } else { let x = 0, y = 0; for (const f of c.m) { x += f.x; y += f.y; } c.x = x / c.m.length; c.y = y / c.m.length; }
     for (const f of c.m) { if (f.boss || f.air > 0 || f.dragT > 0 || f.held) continue; const dx = c.x - f.x, dy = c.y - f.y, d = dist(dx, dy); if (d > 26 + Math.sqrt(c.m.length) * 12) { const v = R.pilePull * (b ? 3 : 1) * dt; f.x += dx / d * v; f.y += dy / d * v; } }
   };
@@ -271,7 +273,7 @@ export function installCombat(W) {
   P.addForce = function (n) { if (n <= 0 || !this.keys.has('force')) return; const was = this.force; this.force = Math.min(R.forceMax, was + n * (this.aug.mountain ? 2 : 1) * (1 + (this.knack.shortfuse || 0) / 100)); this.made.force += this.force - was; if (was < R.forceMax && this.force >= R.forceMax && this.view) this.fx.push({k: 'full'}); };
   P.stepForce = function (dt) {
     const p = this.p, near = this.near(p.x, p.y, R.forceNear).length > 0; if (near) this.nearT = this.t; else if (this.t - (this.nearT || 0) > 5) this.red = 0;
-    if (!this.keys.has('force')) return; if (!near) this.force = Math.max(0, this.force - R.forceDrain * dt);
+    if (!this.keys.has('force')) return; if (!near && !(this.owed > 0)) this.force = Math.max(0, this.force - R.forceDrain / (1 + (this.knack.longfuse || 0) / 100) * dt);
     if (this.force >= R.forceMax && near && !this.aug.holditin && !(this.burstT > this.t) && !(p.air > 0)) this.burst();
   };
   P.burst = function () {
@@ -287,7 +289,7 @@ export function installCombat(W) {
 
   // ── moving foes about
   P.pull = function (f, x, y, time = .3, stop = 0) { if (f.boss || f.final || f.held || f.balled) return; const dx = x - f.x, dy = y - f.y, d = dist(dx, dy); if (d < 4) return; const go = Math.max(0, d - stop) * (f.weight >= 1 ? .5 : 1); f.kx = dx / d * go / time; f.ky = dy / d * go / time; f.dragT = time; };
-  P.push = function (f, ang, v) { if (f.boss || f.dragT > 0 || f.air > 0 || f.balled) return; const k = Math.max(.12, Math.min(1, f.kb)); f.kx += Math.cos(ang) * v * k; f.ky += Math.sin(ang) * v * k; };
+  P.push = function (f, ang, v) { if (f.wetT > this.t) v *= 2; if (f.boss || f.dragT > 0 || f.air > 0 || f.balled) return; const k = Math.max(.12, Math.min(1, f.kb)); f.kx += Math.cos(ang) * v * k; f.ky += Math.sin(ang) * v * k; };
 
   // ── things that fly
   // pieces of a foe: they go for the nearest foes, and what they Crack is only made ready

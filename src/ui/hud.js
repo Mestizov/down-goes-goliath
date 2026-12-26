@@ -44,7 +44,7 @@ export class Hud {
   }
   powered(w) { let s = ''; for (const a of w.H.attrs || []) s += '|' + Math.round(w.now[a.id]) + '/' + Math.round(w.have[a.id]); return s; }
   // How it is going, in a word: how long he would need to put down everyone on the street (world.js, stepLead). It has to hold for two seconds before the word changes
-  mooded(w) { const s = w.lead.sec, v = w.t < 40 || w.finale ? -1 : s < 8 ? 3 : s < 18 ? 2 : s < 45 ? 1 : 0, m = this.mood; if (v !== m.next) { m.next = v; m.t = w.t; } if (v !== m.v && (v < 0 || m.v < 0 || w.t - m.t > 2)) m.v = v; return m.v; }
+  mooded(w) { const s = w.lead.sec, v = w.t < 40 || w.finale ? -1 : s < 8 ? 3 : s < (w.ways ? 24 : 18) ? 2 : s < (w.ways ? 60 : 45) ? 1 : 0, m = this.mood; if (v !== m.next) { m.next = v; m.t = w.t; } if (v !== m.v && (v < 0 || m.v < 0 || w.t - m.t > 2)) m.v = v; return m.v; }
   update(w) {
     const q = this.q, p = w.p, pct = v => Math.round(v * 200) / 200;
     this.on('xp', pct(Math.min(1, w.xp / w.xpNeed)), v => q.xp.style.transform = `scaleX(${v})`); this.on('t', time(w.t), v => q.clock.textContent = v); this.on('wave', w.finale ? 'Goliath' : `Wave ${Math.max(1, w.wave + 1)} of ${WAVES}`, v => q.wave.textContent = v); this.on('lv', w.level + '|' + w.kills, () => q.lv.innerHTML = `Level ${w.level} <small>${w.kills.toLocaleString('en')} down</small>`);

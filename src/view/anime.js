@@ -1,6 +1,6 @@
 import {SHAPE as K, PAL} from './gl.js';
 import {SHOW} from './nightmore.js';
-import {LOOK, show, stroke, rim} from './looks.js';
+import {LOOK, PART, lay, show, stroke, rim} from './looks.js';
 // How an ability grows, drawn. Every event says which ability it comes from (`src`), how far along that is (`rk`, 1 to 5; `fk`, the side chosen at 3)
 // and whether it is Unleashed (`ult`); see P.whose in src/sim/kit.js. Each step adds a drawing, never more light:
 //   1  the blow itself, one clean shape          2  the stroke the blow came along, or a second ring          3  the side: a = two thin ones, b = one broad one
@@ -15,7 +15,7 @@ const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), clam
 export const aim = (x, up, y, dir, s, stretch = 1, roll = 0) => { const Y = dir.map(v => -v), ref = Math.abs(Y[1]) > .9 ? [0, 0, 1] : [0, 1, 0]; let X = unit(cross(ref, Y)), Z = cross(X, Y); if (roll) { const c = Math.cos(roll), q = Math.sin(roll), A = X; X = A.map((v, i) => v * c + Z[i] * q); Z = Z.map((v, i) => v * c - A[i] * q); } return [X[0] * s, X[1] * s, X[2] * s, 0, Y[0] * s * stretch, Y[1] * s * stretch, Y[2] * s * stretch, 0, Z[0] * s, Z[1] * s, Z[2] * s, 0, x, up, y, 1]; };
 // a whole body, leaned back from the camera so that its outline is seen and not only the top of its head
 const stand = (x, up, y, yaw, s, lean = .62) => { const c = Math.cos(yaw) * s, q = Math.sin(yaw) * s, C = Math.cos(lean), S = Math.sin(lean); return [c, -q * S, -q * C, 0, 0, C * s, -S * s, 0, q, c * S, c * C, 0, x, up, y, 1]; };
-export const giant = (fx, g) => { if (!fx.r.giants) return false; if (fx.giants.length > 9) fx.giants.shift(); fx.giants.push({t: 0, ...g}); return true; };
+export const giant = (fx, g) => { if (!fx.r.giants) return false; if (fx.giants.length > 9) { const i = fx.giants.findIndex(q => !q.keep); fx.giants.splice(i < 0 ? 0 : i, 1); } /* keep: it goes along with something that is still there */ g.t = 0; fx.giants.push(g); return true; };
 
 // what a heavy thing does to the street: a print of it, blocks thrown up, ink
 export function impact(fx, x, y, r, o = {}) {
@@ -71,7 +71,7 @@ const SPOTS = new Set(['epicenter', 'wolftrap', 'downthehall', 'tradingplaces'])
 export const kwOf = new Map();          // which power an ability belongs to; filled by fx.js from the cards
 export function grow(fx, e, w) {
   clash(fx, e); const id = e.src, look = LOOK[id]; if (!look) return; const lv = e.ult ? 6 : e.rk || 1; if (look.on?.test(e.k) && (!e.shade || id === 'afterimage') && e.x !== undefined && !(e.back && e.k === 'ring')) show(fx, id, e, w);
-  if (lv < 2 || e.shade || e.small && lv < 4 && id !== 'epicenter') return; const L = OWN.has(id) ? 0 : LINE[e.k], O = ROUND[e.k]; if (!L && !O) return; const key = id + (O ? 'o' : '') + (SPOTS.has(id) ? Math.round(e.x / 70) : ''); if (fx.stepT[key] > fx.t && fx.stepT[key] < fx.t + 1) return; fx.stepT[key] = fx.t + .1;
+  if (lv < 2 || e.shade || e.small && lv < 4 && id !== 'epicenter') return; const L = OWN.has(id) || e.x2 !== undefined && e.k === 'arc' ? 0 : LINE[e.k], O = ROUND[e.k]; if (!L && !O) return; const key = id + (O ? 'o' : '') + (SPOTS.has(id) ? Math.round(e.x / 70) : ''); if (fx.stepT[key] > fx.t && fx.stepT[key] < fx.t + 1) return; fx.stepT[key] = fx.t + .1;
   const pal = w.night ? PAL.shade : w.oath ? e.k === 'heavy' || e.k === 'letout' || e.k === 'bite' || e.k === 'beckon' ? PAL.maw : PAL.blade : COLOR[kwOf.get(id)] ?? PAL.force, side = lv >= 3 ? e.fk : null;
   if (L) { const len = Math.min(e.len || e.r || 90, 330), c = Math.cos(e.ang || 0), s = Math.sin(e.ang || 0), x = e.x + c * len * L[0], y = e.y + s * len * L[0], W = Math.min(76, (e.w || len * .5) * L[1] * .8);
     const one = (off, wd, p = pal, o) => stroke(fx, id, lv, x - c * len * .5 - s * off, y - s * len * .5 + c * off, 22, e.ang || 0, len * 1.25, wd, p, o); if (side === 'a') { one(-W * .42, W * .6); one(W * .42, W * .6); } else one(0, side === 'b' ? W * 1.6 : W);
@@ -81,7 +81,20 @@ export function grow(fx, e, w) {
 
 // ── what each ability does of its own. Returns true when nothing else should be drawn for the event
 export const every = (fx, id, s) => { if (fx.stageT[id] > fx.t && fx.stageT[id] < fx.t + 6) return false; fx.stageT[id] = fx.t + s; return true; };
+const wired = (fx, e) => { if (e.k !== 'arc') return false; const lv = e.ult ? 6 : e.rk || 1, dx = e.x2 - e.x, dy = e.y2 - e.y, a = Math.atan2(dy, dx); if (e.src !== 'loosecable') stroke(fx, e.src, lv, (e.x + e.x2) / 2, (e.y + e.y2) / 2, 20, a, Math.hypot(dx, dy) * 1.1, 20 + 4 * lv + (e.fk === 'b' && lv >= 3 ? 14 : 0), COLOR.charge, {life: .2}); return true; };
+const struck = (fx, e, pal) => { const lv = e.ult ? 6 : e.rk || 1, c = Math.cos(e.ang), s = Math.sin(e.ang); fx.s('air', K.spark, e.x, e.y, 28, e.r * 1.05, e.r * 1.05, {life: .22, pal, p0: 6, rot: R() * 6, key: true}); rim(fx, e.src, lv, e.x, e.y, e.r * (1.1 + .13 * lv), pal, {life: .36}); stroke(fx, e.src, lv, e.x - c * e.r, e.y - s * e.r, 26, e.ang, e.r * (2 + .2 * lv), e.w * .8, pal); cubes(fx, e.x, e.y, 2 + lv, e.r * .5, .8); fx.shake(.1, c * 6, s * 6); fx.sound.push(['punch', 1.2]); return true; };
 const TALUS = {
+  // the lightning of the three that wire the street up: each has its own
+  loosecable: wired, fusebox: wired, jumpercables: wired,
+  // what hits is the foe he threw, not his fist
+  longtoss(fx, e) { return e.k === 'punch' && struck(fx, e, PAL.launch); },
+  // a kick, and a cover knocked back out
+  manholecover(fx, e) { return e.k === 'punch' && struck(fx, e, PAL.crack); },
+  // no fist in this one: his forehead lands, and the street behind the foe takes what is left of it
+  headbutt(fx, e) { if (e.k !== 'jab') return false; const lv = e.ult ? 6 : e.rk || 1, c = Math.cos(e.ang), s = Math.sin(e.ang); fx.s('air', K.spark, e.x, e.y, 30, e.r * 1.1, e.r * 1.1, {life: .2, pal: PAL.crack, p0: 5, key: true}); rim(fx, e.src, lv, e.x, e.y, e.r * (.95 + .12 * lv), PAL.crack, {life: .34}); for (const o of [-.5, 0, .5]) stroke(fx, e.src, lv, e.x + Math.cos(e.ang + o) * 62, e.y + Math.sin(e.ang + o) * 62, 18, e.ang + o, 70 + 8 * lv, 15 + 2 * lv, PAL.crack, {life: .22}); cubes(fx, e.x + c * 20, e.y + s * 20, 2 + lv, 30, .7); fx.shake(.1, c * 7, s * 7); fx.sound.push(['punch', 1.1], ['thud', .8]); return true; },
+  // the car itself flies, end over end, and the dumpster comes down as a dumpster
+  compactcar(fx, e, w) { if (e.k === 'punch') return struck(fx, e, PAL.launch); if (e.k !== 'fall' || !fx.r.giants) return false; const {x, y} = w.p, dx = e.x - x, dy = e.y - y, a = Math.atan2(dy, dx), s = e.r * .55 * (e.ult ? 1.4 : 1) / 58, lv = e.ult ? 6 : e.rk || 1; fx.s('ground', K.tellRound, e.x, e.y, 0, e.r, e.r, {life: e.t, pal: PAL.launch, alpha: .5, p1: 1}); for (let i = 0; i < (lv >= 5 ? 4 : lv >= 3 ? 2 : 1); i++) giant(fx, {part: PART.car, life: e.t + i * .035, dye: i ? [.6, .75, 1.3] : undefined, at: t => { t -= i * .035; if (t < 0) return null; const u = t / e.t; return {m: lay(x + dx * u, 40 + Math.sin(u * Math.PI) * (150 + 14 * lv) - 40 * u, y + dy * u, {yaw: -a + .5 * u, roll: u * TAU * (dx < 0 ? 1 : -1), s}), gone: i ? .3 + .16 * i : 0}; }}); return true; },
+  dumpster(fx, e) { if (e.k !== 'fall' || !fx.r.giants) return false; fx.s('ground', K.tellRound, e.x, e.y, 0, e.r, e.r, {life: e.t, pal: PAL.pile, alpha: .5, p1: 1}); giant(fx, {part: PART.bin, life: e.t, at: t => ({m: lay(e.x, 560 * (1 - (t / e.t) ** 2), e.y, {s: e.r / 62, roll: .35 * (1 - t / e.t)}), gone: 0})}); return true; },
   // the sky fists: one arm; then harder and faster; from 4 on the second arm follows the first into the same spot; Unleashed they rain
   hammerblow(fx, e) { if (e.k !== 'fist') return false; skyFist(fx, e.x, e.y, e.r * (e.ult ? 1.05 : .8 + (e.rk || 1) * .04), {t: e.t, pal: PAL.tremor, ult: e.ult, hold: .3 + .03 * (e.rk || 1)}); if (e.rk >= 4 || e.ult) for (const q of e.ult ? [-1, 1] : [1]) skyFist(fx, e.x + q * e.r * .7, e.y + rr(-.3, .3) * e.r, e.r * .55, {t: e.t + .09 + (q > 0 ? .05 : 0), pal: PAL.tremor, side: q, hold: .22}); return true; },
   // the hole throws up more of the street with every rank

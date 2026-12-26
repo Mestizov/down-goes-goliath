@@ -2,6 +2,7 @@ import {ABILITIES, BY_ID, RANKS} from './abilities.js';
 import {AUG} from './augments.js';
 import {ULT as NIGHT} from './nightveil.js';
 import {ULT as OATH} from './oathless.js';
+import {ULT as MORE} from './more.js';
 import {formScale} from './ways.js';
 // UNLEASHED: what an ability turns into. This is the game's answer to Vampire Survivors' evolutions, and it follows the same rule:
 //   the ability at its last rank  +  its partner, held  +  a boss's chest   =   a new form that plays differently.
@@ -12,9 +13,9 @@ import {formScale} from './ways.js';
 //   link  the augment it needs     name, text  what it becomes (the text may only name the two keywords of that link)
 //   any, by  any link of this keyword will do; what the other keyword adds
 //   set   its numbers on top of rank 5, written like a rank: '+2' adds, 1.5 multiplies
-export const ULT = {
+export const ULT = {...MORE,
   // Crack
-  piledriver: {link: 'livewound', any: 'crack', name: 'Jackhammer', text: '*Every punch uses both fists*, not only the third, and reaches 40% wider', by: {charge: 'and each applies 2 Charge', tremor: 'and each applies Tremor', pile: 'and each applies Pile', force: 'and each gives you 4 more Force'}, set: {r: 1.4, wave: 1.4}},
+  piledriver: {link: 'livewound', any: 'crack', name: 'Jackhammer', text: '*Every punch uses both fists*, not only the third, and reaches 40% wider', by: {charge: 'and each applies 2 Charge', tremor: 'and each applies Tremor', pile: 'and each applies Pile', force: 'and each gives you 4 more Force', launch: 'and each Launches the foe it hits'}, set: {r: 1.4, wave: 1.4}},
   crater: {link: 'carom', name: 'Ground Zero', text: 'The blast is 50% wider and *Launches every foe that survives it*.', set: {r: 1.5, dmg: 1.3}},
   faultline: {link: 'shakenloose', name: 'Every Which Way', text: 'The street *splits in six directions at once* and applies Tremor to every foe hit.', set: {dmg: 1.4}},
   rubble: {link: 'packedtight', name: 'Avalanche', text: 'Throws 4 more, bigger slabs in a fan. *Every foe they hit is Piled*.', set: {n: '+4', pierce: '+4', dmg: 1.7}},

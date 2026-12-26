@@ -1,20 +1,22 @@
 import {AUGMENTS as NIGHT, FIGHT as NIGHT_FIGHT} from './nightveil.js';
 import {AUGMENTS as OATH, FIGHT as OATH_FIGHT} from './oathless.js';
-// Talus's 69 Augments, from "Talus: keywords and Augments". An Augment belongs to the first keyword in `keys`.
+import {AUGMENTS as MORE, FIGHT as MORE_FIGHT} from './more.js';
+// Talus's first 69 Augments (48 more are in more.js), from "Talus: keywords and Augments". An Augment belongs to the first keyword in `keys`.
 //   change  changes a tag or a rule for the whole build, and costs something (14)
 //   deep    works on one keyword        link    joins two keywords: one's payoff starts the other
 //   tag     works on everything that is a Projectile, Melee, a Cleave, Physical or Shock, whatever it is
+//   own     belongs to one ability (`own`), and only comes up while he has it
 //   master  the reward for four Augments of one keyword. One a run (6)
 // keys   the keywords it belongs to, first one first         tags   the other tags in its line of the design
 // tier   how rare it is, see RARE below
 // feeds  it puts this keyword on foes by itself, so it can also be how he gets that keyword
 // need   he must have something with each of these tags for it to do anything (offers.js, works). `stops`: a Projectile that stops at a foe
 const C = (id, name, kind, keys, tags, text, o) => ({id, name, kind, keys, tags, text, need: [], ...o});
-export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands', ...NIGHT_FIGHT, ...OATH_FIGHT};          // they undo each other: with one, the other is never offered
+export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands', ...MORE_FIGHT, ...NIGHT_FIGHT, ...OATH_FIGHT};          // they undo each other: with one, the other is never offered
 
 export const AUGMENTS = [
   // ── cards that change everything
-  C('throwstreet', 'Throw the Street', 'change', ['crack'], ['melee', 'proj'], 'Pile Driver, Crater and Beatdown *throw slabs of street from a distance* instead of hitting up close. They count as Projectiles instead of Melee.', {cost: "Your Melee Augments don't work with them, they no longer fill your Force bar, and Pile Driver deals 30% less damage.", costBare: "Your Melee Augments don't work with them, and Pile Driver deals 30% less damage."}),
+  C('throwstreet', 'Throw the Street', 'change', ['crack'], ['melee', 'proj'], 'Your Melee Crack abilities *throw slabs of street from a distance* instead of hitting up close. They count as Projectiles instead of Melee.', {cost: "Your Melee Augments don't work with them, they no longer fill your Force bar, and Pile Driver deals 30% less damage.", costBare: "Your Melee Augments don't work with them, and Pile Driver deals 30% less damage."}),
   C('linedrive', 'Line Drive', 'change', ['launch'], ['proj'], 'Foes you Launch *fly into the biggest crowd nearby and Crash there*, instead of going up. They count as Projectiles.', {cost: "Foes never go up in the air, so anything that needs a foe in the air doesn't work."}),
   C('blunt', 'Blunt Instrument', 'change', [], ['proj', 'melee', 'cleave'], 'Your Projectile abilities *swing around you and hit every foe close to you* instead of being thrown. They deal triple damage and count as Melee and Cleave.', {cost: "They can't reach foes far away, and your Projectile Augments don't work with them."}),
   C('tunnelvision', 'Tunnel Vision', 'change', [], ['cleave'], 'Your Cleave abilities *hit only the highest-HP foe in range* instead of an area, for 5 times the damage.', {need: ['ab:cleave'], cost: 'They no longer count as Cleave, and they clear crowds much more slowly.'}),
@@ -94,7 +96,7 @@ export const AUGMENTS = [
   C('shakyground', 'Shaky Ground', 'master', ['tremor'], [], 'Every Quake *leaves the ground shaking for 4 seconds*, which damages every foe that walks over it.'),
   C('bigpile', 'Big Pile', 'master', ['pile'], [], 'Your Pile *can hold any number of foes instead of 12*.'),
   C('seeingred', 'Seeing Red', 'master', ['force'], [], '*Every Burst is 50% wider and stronger than the last one*, up to 2.5 times. Resets when no foe has been near you for 5 seconds.', {burst: true}),
-  ...NIGHT, ...OATH,
+  ...MORE, ...NIGHT, ...OATH,
 ];
 // How rare each Augment is, one fixed rarity as a relic has (0 Common to 3 Legendary, `tier` on the card): the more it changes a run, the rarer. Cards that change a rule for the whole build are Rare or
 // Legendary, and so is what added most damage over 20 seconds against a full street, with against without it, in 12 random builds. Masters come by themselves. How much less often a rare one comes up is in DEAL.aug (knacks.js).
