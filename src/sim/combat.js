@@ -31,11 +31,16 @@ export function installCombat(W) {
   P.isUp = f => f.air > 0 && !f.fly;          // in the air. A Line Drive is a Projectile: it is not
 
   // ── hits
-  P.hit = function (f, dmg, o = {}) {
-    if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
+  // everything that raises a hit of his: the foe's state, Boons, Augments. o.flat (what gear deals) goes without
+  P.raised = function (f, dmg, o) {
     if (f.rootT > 0 && f.pinned) dmg *= 1.35;
     if (o.src && !f.final && this.street?.form > 1 && this.abilities.some(a => a.ult && a.id === o.src)) dmg *= this.street.form;
-    if (this.ways && f === this.target) dmg *= this.onMark(); if (f.starT > this.t) dmg *= 1.3; dmg = this.knackHit(f, dmg, o); if (this.night) dmg = this.nightIn(f, dmg, o); else if (this.oath) dmg = this.oathIn(f, dmg, o); else dmg = this.brawlIn(f, dmg, o);
+    if (this.ways && f === this.target) dmg *= this.onMark(); if (f.starT > this.t) dmg *= 1.3; dmg = this.knackHit(f, dmg, o);
+    return this.night ? this.nightIn(f, dmg, o) : this.oath ? this.oathIn(f, dmg, o) : this.brawlIn(f, dmg, o);
+  };
+  P.hit = function (f, dmg, o = {}) {
+    if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
+    if (!o.flat) dmg = this.raised(f, dmg, o);
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
     f.hp -= dmg; f.flash = .09;
@@ -45,7 +50,7 @@ export function installCombat(W) {
     if (f.tremorT > 0 && o.kw !== 'tremor' && !(this.aug.slowboil && o.kw === 'charge')) f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare) * (this.ways ? this.stored(f, o) : 1);
     if (this.night) this.nightOut(f, real, o); else if (this.ways) this.brawlOut(f, real, o);
     if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big});
-    if (f.hp <= 0 && !f.dead) this.kill(f, o);
+    if (this.gear) this.gearHit(f, dmg, o); if (f.hp <= 0 && !f.dead) this.kill(f, o);
     return real;
   };
   P.toughestOf = function (list) { let b = null, h = 0; for (const f of list) if (!f.dead && f.hp > h) { h = f.hp; b = f; } return b; };
@@ -126,7 +131,7 @@ export function installCombat(W) {
       if (A.nextinline && this.heap && this.ration('line', R.lineRate)) { const c = this.heap, q = this.farthestSeen(f, q => !q.pile && !q.boss && !q.fixed && !q.held); if (q && this.pileAdd([q], {src: c.src})) this.fire('nextinline'); }
     }
     if (this.view) this.fx.push({k: 'die', x: f.x, y: f.y, r: f.r, art: f.art, big: f.boss, kw: o.kw, col: f.T.tint});
-    this.drop(f);
+    if (this.gear) this.gearKill(f, o); this.drop(f);
   };
 
   // ── Crack

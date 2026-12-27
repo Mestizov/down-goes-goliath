@@ -36,8 +36,10 @@ function stance(w, st, key) {
 // {none: true}: a player who takes nothing at all.
 // {aim: true}: a player who reads the cards and builds toward Unleashed forms.
 // plan: {want: [ability ids], forks: {id: 'a'|'b'}, augs: [ids]}  or {key: 'crack'}  or {} for a careless player
+// gear: he wears what is of a higher tier than what he has on
+function dress(w) { const c = w.choice; if (c.kind !== 'gear') return false; w.choose(c.item.rar > (w.worn[c.item.slot]?.rar ?? -1) ? 0 : 1); return true; }
 export function pick(w, plan) {
-  const c = w.choice, o = c.options; let bi = 0, bv = -1e9; if (plan.none && w.skip()) return;
+  const c = w.choice, o = c.options; if (dress(w)) return; let bi = 0, bv = -1e9; if (plan.none && w.skip()) return;
   o.forEach((x, i) => {
     let v = w.rnd() * .5;
     if (x.type === 'new') { const d = x.def; if (plan.want) v += plan.want.includes(x.id) ? 20 - plan.want.indexOf(x.id) * .5 : -8; else if (plan.key) v += d.home === plan.key ? 14 : d.makes.includes(plan.key) || d.uses.includes(plan.key) ? 8 : 1; else v += 4; }
@@ -59,6 +61,7 @@ const POWER = [0, .2, .46, .85, 1.8, 3.2];
 function gain(w, more) { let was = 0, now = 0; for (const a of w.abilities) if (!a.silent) { const d = w.dmgAt(a, a.rank), k = a.rank * (a.ult ? 2 : 1); was += k; now += k * w.growth(d.scale, w.points(more)) / w.growth(d.scale, w.have); } return now / Math.max(1, was) - 1; }
 export const OWN = new Set(Object.values(AUG).filter(a => a.own).map(a => a.own));
 export function judge(w, plan = {}) {
+  if (dress(w)) return;
   const main = typeof plan.main === 'string' ? w.find(plan.main)?.id : plan.main && w.abilities.find(a => !a.silent && OWN.has(a.id))?.id, love = plan.main ? plan.love ?? 5 : 0;
   const c = w.choice, bonds = (d, o) => plan.deaf ? 0 : Math.min(8, scoreOf(bondsOf(w, d, o))), way = s => ({ready: 2.5, held: 1.6, open: .5, done: 4})[s] || 0, own = new Set(plan.want ? [...plan.want, w.H.first] : []), mine = id => !plan.want || own.has(id);
   const worth = (d, r, fork, o) => (w.ways && plan.key === d.home ? 1.6 : 1) * POWER[r] * (1 + .08 * bonds(d, {fork, ...o})) + way(w.path({id: d.id, rank: r}).state) * (.4 + .12 * r), has = a => (a.id === main ? 3 : 1) * (a.ult ? 9 : worth(a.def, a.rank, a.fork)), all = w.abilities.filter(a => !a.silent), sum = all.reduce((s, a) => s + Math.min(a.id === main ? 12 : 4, has(a)), 0);

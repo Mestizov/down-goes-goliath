@@ -31,7 +31,7 @@ export function installKit(W) {
     if (this.night) this.trades(m); this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.kinds) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; if (ab.both) this.flags[ab.def[otherSide(ab)].id] = true; }
     if (this.ways) this.payAll(); this.derive(); this.countAttrs();
-    m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest(), top = this.knack.practice && this.highest(); this.known = this.knack.knownfor && this.famous();
+    if (this.gear) this.gearMul(m); m.dmg *= this.knackDmg(); const low = this.knack.underdog && this.lowest(), top = this.knack.practice && this.highest(); this.known = this.knack.knownfor && this.famous();
     if (!this.keys.has('force')) this.force = 0;
     for (const ab of this.abilities) { ab.scale = this.scaleOf(ab.def, ab.fork, ab.ult && ab.with); ab.grown = this.growth(ab.scale); ab.s = this.numbers(ab.def, ab.rank, true, ab.ult, (ab.boost || 0) + (ab === low ? this.knack.underdog / 100 : 0) + (ab === top ? this.knack.practice / 100 : 0), {grown: ab.grown}); if (ab.twice && DOUBLED.has(ab.id)) ab.s.dmg *= 2; if (this.ways) this.personal(ab, ab.s); }
   };
@@ -359,7 +359,7 @@ export const K = {
       w.hurtHooks.push(d => { if (ab.silent) return; ab.st.owed = (ab.st.owed || 0) + d * ab.s.back / 100; ab.st.rate = ab.st.owed / 4; if (w.forkIs(ab, 'thickhide')) w.addForce(40); if (!(ab.st.k > 0) && !w.p.dead) { ab.st.k = ab.s.cd; back(); } });
       w.lastStand = () => { if (ab.silent || ab.rank < 5 || ab.st.stood) return false; ab.st.stood = true; ab.st.k = ab.s.cd; w.p.hp = w.p.maxHp * .4; w.p.inv = 1.5; w.addForce(100); w.boom('stand', w.p.x, w.p.y, 240); back(); return true; };
     },
-    step(w, ab, s, dt) { const st = ab.st, p = w.p; if (st.k > 0) st.k -= dt; ab.cd = Math.max(0, st.k || 0); if (st.owed > 0) { const n = Math.min(st.owed, st.rate * dt); st.owed -= n; w.heal(n); }
+    step(w, ab, s, dt) { const st = ab.st, p = w.p; if (st.k > 0) st.k -= dt * (w.gear ? 1 + w.gear.cdr / 100 : 1); ab.cd = Math.max(0, st.k || 0); if (st.owed > 0) { const n = Math.min(st.owed, st.rate * dt); st.owed -= n; w.heal(n); }
       if (ab.ult) { if ((st.u = (st.u || 0) - dt * w.quickNow()) <= 0 && w.nearest(s.r)) { st.u = s.cd * (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5 ? .5 : 1); st.back(); } } else if (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5) { st.b = (st.b ?? 0) - dt; if (st.b <= 0 && w.nearest(s.r)) { st.b = 3; st.back(); } } }},
   kineticburst: {
     own(w, ab) {

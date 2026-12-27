@@ -1,4 +1,5 @@
 // The small drawn things: rocks, slabs, gems, pickups, digits. Flat planes and an ink line, in the sheet's palette.
+import {gearCells} from './gearfx.js';
 const INK = '#14121c';
 export function makeAtlas(fists, ghost, gear) {
   const W = 1024, H = 768, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), S = {}; let x = 2, y = 2, row = 0; g.lineJoin = 'round'; g.lineCap = 'round';
@@ -34,6 +35,7 @@ export function makeAtlas(fists, ghost, gear) {
   const fade = (src, sx, w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; const z = q.getContext('2d'); z.drawImage(src, sx, 0, w, h, 0, 0, w, h); z.globalCompositeOperation = 'destination-in'; const l = z.createLinearGradient(0, 0, w, 0); l.addColorStop(0, '#0000'); l.addColorStop(.1, '#0000'); l.addColorStop(.38, '#000'); z.fillStyle = l; z.fillRect(0, 0, w, h); return q; };
   for (let i = 0; i < 3; i++) cell('fist' + i, 160, 150, () => g.drawImage(fade(fists, i * 160, 160, 150), -80, -75));
   cell('ghost', 128, 132, () => g.drawImage(fade(ghost, 0, 128, 132), -64, -66));
+  gearCells(cell, poly, disc, g);
   // Nightveil's: the blades and the canister are the sheet's own (tools/sheet/night-gear.html), the eyes are the ones on the mask
   if (gear) { const lift = (n, sx, w, h) => cell(n, w, h, () => g.drawImage(gear, sx, 0, w, h, -w / 2, -h / 2, w, h)); lift('batblade', 0, 200, 90); lift('bat', 204, 104, 48); lift('can', 312, 44, 76); lift('claw', 360, 100, 60); }
   const eye = (s, ink) => { const p = [[s * 5, 7], [s * 13, 3], [s * 21, -8], [s * 9, -2]]; poly(p, '#f5e25a', ink); poly([[s * 7.5, 4.5], [s * 13, 1.5], [s * 17, -4.5], [s * 9.5, .5]], '#fffde0'); };

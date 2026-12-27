@@ -21,7 +21,7 @@ export function installBoss(W) {
       this.hazards[n++] = h;
     } this.hazards.length = n; }
     if (!b) return;
-    if (b.dead) { if (!this.over) { this.giant = null; this.over = {won: true}; if (this.view) this.fx.push({k: 'won', x: b.x, y: b.y}); } return; }
+    if (b.dead) { if (!this.over) { this.giant = null; this.over = {won: true}; this.winGear(); if (this.view) this.fx.push({k: 'won', x: b.x, y: b.y}); } return; }
     if (b.shellT > 0) b.shellT -= dt; const stage = b.gate > 0 && b.hp <= b.gate * 1.0001 ? b.stage + 1 : b.stage; b.art = ['goliath_a', 'goliath_b', 'goliath_c'][stage];
     if (stage > b.stage) { b.stage = stage; b.gate = stage === 1 ? b.maxHp / 3 : 0; if (this.view) this.fx.push({k: 'giantcrack', x: b.x, y: b.y, stage}); this.runEvent({kind: 'wall', foe: 'thorn', n: 100, lasts: 24}); this.items.push({kind: 'bread', x: b.x, y: b.y + 120, t: 0}); }
     if (this.frozen > 0) return;

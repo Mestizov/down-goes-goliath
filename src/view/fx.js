@@ -6,13 +6,14 @@ import {oathEvent} from './fxoath.js';
 import {stage, grow, kwOf} from './anime.js';
 import {LOOK, stroke, rim} from './looks.js';
 import {BY_ID} from '../data/abilities.js';
+import {gearEvent, TINT} from './gearfx.js';
 // Turns what the simulation says happened into drawings, for the flat view and the 3D one alike: everything has a real height (z).
 // House rules, from the references: the brightest moment sits in the first quarter of an effect; it dies by breaking up, not by
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
 // when the screen is full, new effects skip their flash and come in thinner.
 const TAU = Math.PI * 2, R = Math.random, rr = (a, b) => a + R() * (b - a), CH = 30;          // CH: the height of a fist
 const kwPal = {crack: PAL.crack, charge: PAL.charge, launch: PAL.launch, tremor: PAL.tremor, pile: PAL.pile, force: PAL.force, burn: PAL.charge, knife: PAL.steel, slash: PAL.slash, shadow: PAL.shade, mark: PAL.eye, detonate: PAL.det, cut: PAL.blade, devour: PAL.maw, rush: PAL.haste, image: PAL.haste, veil: PAL.veil};
-const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb]));
+const rgb = Object.fromEntries(Object.entries(KW).map(([k, v]) => [k, v.rgb])); rgb.gear = [1, .88, .72];
 
 const bright = c => { const m = 1 / Math.max(c[0], c[1], c[2], .01); return m > 1 ? c.map(v => v * m) : c; };
 // Events that belong to a keyword, not to the ability that set them off: these look the same whoever does them. Everything else is drawn with the ability's own stroke and rim
@@ -96,6 +97,7 @@ export class FX {
   }
   event(e, w) { if (e.src && !kwOf.has(e.src)) kwOf.set(e.src, BY_ID[e.src]?.home); if (!stage(this, e, w)) { this.look = LOOK[e.src] && !keyed(e) ? e : null; this.draw(e, w); this.look = null; } grow(this, e, w); }
   draw(e, w) {
+    if (e.k === 'gear') return gearEvent(this, e, w);
     const p = w.p, pal = kwPal[e.kw] ?? PAL.force, S = this.sound, lv = w.force >= 100 ? 2 : w.force >= 45 ? 1 : 0;
     if (e.ult && e.r && !e.small) this.gild(e); if (w.night ? nightEvent(this, e, w) : w.oath && oathEvent(this, e, w)) return;
     switch (e.k) {
@@ -147,7 +149,7 @@ export class FX {
       case 'hurt': this.spark(e.x, e.y, CH, 54, PAL.danger, {key: true}); this.red = Math.min(1, .45 + e.v / 40); this.shake(.26 + e.v / 120); S.push(['hurt', 1]); return;
       case 'dead': this.s('air', K.spark, e.x, e.y, CH, 150, 150, {life: .4, pal: PAL.danger, key: true, p0: 9}); this.shake(.8); this.hold(.25); S.push(['dead', 1]); return;
       case 'level': this.s('ground', K.seismic, p.x, p.y, 0, 150, 150, {life: .7, pal: PAL.launch, key: true, follow: p}); return;
-      case 'take': this.p('glint', e.x, e.y, {z: 10, size: 60, life: .25, vr: 5, a: 0}); this.sparks(e.x, e.y, 10, 8, 300, [1, .95, .8]); S.push([{bread: 'eat', magnet: 'magnet', hush: 'hush', nova: 'burst'}[e.what] || 'chest', 1]); if (e.what === 'nova') { this.s('ground', K.slam, e.x, e.y, 0, 620, 620, {life: .8, pal: PAL.force, key: true}); this.shake(.6); this.hold(.1); } if (e.what === 'hush') this.s('ground', K.seismic, e.x, e.y, 0, 700, 700, {life: 1, pal: PAL.launch, key: true}); return;
+      case 'take': if (e.what === 'gear') { this.sparks(e.x, e.y, 20, 9, 260, TINT[e.rar]); S.push(['gear', 1, 1 + e.rar * .06]); return; } this.p('glint', e.x, e.y, {z: 10, size: 60, life: .25, vr: 5, a: 0}); this.sparks(e.x, e.y, 10, 8, 300, [1, .95, .8]); S.push([{bread: 'eat', magnet: 'magnet', hush: 'hush', nova: 'burst'}[e.what] || 'chest', 1]); if (e.what === 'nova') { this.s('ground', K.slam, e.x, e.y, 0, 620, 620, {life: .8, pal: PAL.force, key: true}); this.shake(.6); this.hold(.1); } if (e.what === 'hush') this.s('ground', K.seismic, e.x, e.y, 0, 700, 700, {life: 1, pal: PAL.launch, key: true}); return;
       case 'xpDrop':
         if (!this.drops++) this.dropAt = e;
         return;

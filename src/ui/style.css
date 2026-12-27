@@ -165,3 +165,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-
 @media (max-height:880px) and (min-height:621px) and (min-width:1130px){.cards:has(.outside) .card .pic{aspect-ratio:3.8}.cards:has(.outside) .pair{height:87px}}
 /* three to choose from, side by side on a phone held upright */
 
+/* ── gear (gear.js). --g is the colour of its tier */
+.gear0{--g:#c8ccd4}.gear1{--g:#6ea8ff}.gear2{--g:#ffe066}.gear3,.gear4{--g:#ff3b4f}
+.gpic{display:block;overflow:visible;stroke-linejoin:round;stroke-linecap:round}.gpic .f{fill:var(--g);stroke:var(--ink);stroke-width:2.4;fill-rule:evenodd}.gpic .d{fill:#0f0b1e8c}.gpic .l{fill:none;stroke:var(--ink);stroke-width:2.4}.piece .gpic .l,.card.gear .gpic .l:first-child{stroke:color-mix(in srgb,var(--g) 45%,#0f0b1e)}
+.card.gear{border-color:var(--ink);box-shadow:8px 8px 0 color-mix(in srgb,var(--g,#8b8798) 75%,#140f4b)}.card.gear .tag>:first-child{color:var(--g)}.card.gear .pic{background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--g,#8b8798) 55%,#1b1650),#1b1650 70%);display:grid;place-items:center}.card.gear .gpic{position:absolute;left:0;top:9%;width:100%;height:82%}.card.gear .txt em{display:block}.card.gear .txt p{margin-top:7px}.dim:has(.card.gear) .head p{display:block}.card.card.gear .foot{display:flex;grid-column:1/-1;min-height:0;margin-top:auto;font-size:16px;color:var(--ink)}
+.pieces{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px}.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 14px}.three .pieces{grid-template-columns:1fr}
+.piece{display:grid;grid-template-columns:46px 1fr;gap:11px;align-items:start;text-align:left;padding:8px 11px 9px 9px;background:#ffffff0d;border-left:4px solid var(--g,#ffffff2b);color:var(--ivory);font-size:15px;line-height:1.32}.piece.none{display:block;opacity:.65}.piece .gpic{width:46px}.piece b{color:var(--g);font-size:17px}.piece small{font-size:14px;opacity:.8}.piece .txt,.piece em{display:block;font-style:normal}.piece p{margin-top:4px}button.piece:hover{background:#ffffff21}button.piece[aria-pressed=true]{background:color-mix(in srgb,var(--g) 17%,transparent)}
+.panel h2.sub{font-size:23px;margin-top:20px}
+@media (max-width:640px),(max-height:480px){.cards:has(.card.gear){margin-top:7px}}

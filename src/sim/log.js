@@ -24,7 +24,7 @@ export function startLog(w, clock = () => 0) {
   wrap('blow', old => (target, dmg, o = {}) => { const node = !now && o.at && from.get(o.at); return node ? during(node, () => old(target, dmg, o)) : old(target, dmg, o); });
   wrap('fire', old => id => { if (now) now.cards |= bit(id); return old(id); });
   for (const key of ['addCrack', 'addCharge', 'addTremor', 'launch']) wrap(key, old => (f, ...a) => { if (!(key === 'addTremor' && f.tremorT > 0)) { const l = left.get(f) || {}; l[key] = now; left.set(f, l); } return old(f, ...a); });
-  wrap('kill', old => (f, o) => { if (now) now.root.kills++; const k = o?.kw; log.killsBy[k === 'nova' ? 'pickup' : k === 'burn' || k === 'pile' ? k : k ? 'payoff' : 'attack']++; return old(f, o); });
+  wrap('kill', old => (f, o) => { if (now) now.root.kills++; const k = o?.kw; log.killsBy[k === 'nova' || k === 'gear' ? 'pickup' : k === 'burn' || k === 'pile' ? k : k ? 'payoff' : 'attack']++; return old(f, o); });
   for (const [kind, [leave, src, paid]] of Object.entries(LEFT)) wrap(kind, old => (f, ...a) => {
     const by = now, set = leave && left.get(f)?.[leave], node = {kind, cards: (by?.cards || 0) | (set?.cards || 0) | (src && f[src] ? bit(f[src]) : 0), len: (by?.len || 0) + 1, root: by?.root || {t: w.t, n: 0, kills: 0, len: 0, cards: 0}}, before = w.paid[paid], out = during(node, () => old(f, ...a));
     if (w.paid[paid] === before) return out;          // it was not ready to go off
@@ -43,6 +43,6 @@ export function startLog(w, clock = () => 0) {
 
   log.report = live => { if (!live) close(true);          // live: the run goes on, so nothing is closed
     const {report, ...rest} = log; return {hero: w.hero, seed: w.seed, hard: w.hard, ...(w.hyper ? {hyper: true} : {}), end: w.over?.won ? 'won' : w.over?.quit ? 'quit' : w.over ? 'lost to ' + w.over.by : 'still going', t: Math.round(w.t), level: w.level, kills: w.kills, damage: Math.round(w.raw),
-    abilities: w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + Math.round(a.ultAt) : '')), augments: w.augs, ...(Object.keys(w.tied).length ? {tied: w.tied} : {}), stats: w.body, ...(w.H.attrs ? {powers: Object.fromEntries(Object.entries(w.have).map(([k, v]) => [k, Math.round(v)]))} : {}), knacks: w.tiers, byAbility: Object.fromEntries(Object.entries(w.bySrc).map(([k, v]) => [k, Math.round(v)])), byKind: Object.fromEntries(Object.entries(w.dealt).map(([k, v]) => [k, Math.round(v)])), wentOff: w.fired, ...rest}; };
+    abilities: w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + Math.round(a.ultAt) : '')), augments: w.augs, ...(Object.keys(w.tied).length ? {tied: w.tied} : {}), stats: w.body, ...(w.H.attrs ? {powers: Object.fromEntries(Object.entries(w.have).map(([k, v]) => [k, Math.round(v)]))} : {}), knacks: w.tiers, ...(w.gear ? {worn: Object.fromEntries(Object.entries(w.worn).filter(([, it]) => it))} : {}), ...(w.found.length ? {found: w.found} : {}), byAbility: Object.fromEntries(Object.entries(w.bySrc).map(([k, v]) => [k, Math.round(v)])), byKind: Object.fromEntries(Object.entries(w.dealt).map(([k, v]) => [k, Math.round(v)])), wentOff: w.fired, ...rest}; };
   return log;
 }

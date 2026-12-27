@@ -15,6 +15,7 @@ import {installWays} from './ways.js';
 import {installBrawl} from './brawl.js';
 import {installBrawlCards} from './brawlcards.js';
 import {installBrawlTies} from './brawlties.js';
+import {installGear} from './gear.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES, LATE} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
@@ -49,7 +50,7 @@ export const haste = t => 1 + .35 * ramp(t, 240, 720), tough = t => 1 + 1.5 * ra
 const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'fusebox', 'jumpercables']);          // lightning that is drawn as its own ability's
 
 export class World {
-  constructor({seed = 1, hard = false, hyper = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false} = {}) {
+  constructor({seed = 1, hard = false, hyper = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false, worn = null, loot = null} = {}) {
     this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil'; this.oath = this.hero === 'oathless'; this.kinds = this.hero !== 'talus';          // kinds: no tags, no armor and no shooters, and abilities are Attacks, Traps or Defenses
     this.seed = seed; this.hard = hard; this.hyper = hyper; this.fast = hyper ? HYPER : 1; this.street = {...(this.hero === 'talus' ? STREET : this.H.street), ...(hard && this.H.hard.street)}; this.deal = hard && this.H.hard.deal || this.H.deal; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
@@ -62,7 +63,7 @@ export class World {
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = this.street?.rerolls ?? 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
-    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initTies(); this.initSpawner(); this.dealPool(); this.gain(this.H.first); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats
+    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initTies(); this.initSpawner(); this.dealPool(); this.gain(this.H.first); this.initGear(worn, loot); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats. worn: {chest, amulet, ring}, loot: {has: [named pieces he owns]}, or nothing drops (gear.js)
   }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
@@ -92,12 +93,12 @@ export class World {
   drop(f) {
     if (f.final) return;
     if (f.chest) this.items.push({kind: f.augment ? 'augment' : 'chest', x: f.x, y: f.y, odds: f.chest, t: 0});
-    if (f.xp <= 0) return;
+    this.dropGear(f); if (f.xp <= 0) return;
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
     g.push({x: f.x + (this.rnd() - .5) * 10, y: f.y + (this.rnd() - .5) * 10, v: f.xp, pull: 0, gone: false, born: this.t});
     if (this.view) this.fx.push({k: 'xpDrop', x: f.x, y: f.y, v: f.xp});
   }
-  addXp(v) { this.xp += v * RUN.xp * (1 + ((this.knack.quickstudy || 0) + (this.oath && this.rushing() && this.knack.longroad || 0)) / 100) * (this.t < 300 ? 1 + (this.knack.earlybird || 0) / 100 : 1); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, LATE.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < LATE.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % LATE.every === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
+  addXp(v) { if (this.gear) v *= 1 + this.gear.xp / 100; this.xp += v * RUN.xp * (1 + ((this.knack.quickstudy || 0) + (this.oath && this.rushing() && this.knack.longroad || 0)) / 100) * (this.t < 300 ? 1 + (this.knack.earlybird || 0) / 100 : 1); while (this.xp >= this.xpNeed) { this.xp -= this.xpNeed; this.level++; this.p.maxHp += RUN.grow; this.heal(RUN.grow * 2); this.xpNeed = xpFor(this.level, LATE.flat); const late = this.steady(this.level), quiet = late ? this.t - this.lateT < LATE.gap : this.quiet(this.level); if (late && !quiet) { this.lateT = this.t; this.lateN++; } if (!quiet) this.pending.push({kind: 'level', level: this.level, augment: late && this.lateN % LATE.every === 0}); if (this.view) this.fx.push({k: 'level', quiet, level: this.level}); } }
   // a level without a card screen: fewer choices, so each one counts, and a card is worth more
   quiet(level) { return !!this.H.screens && !this.H.screens(level); }
   steady(level) { return level > LATE.flat; }
@@ -115,8 +116,9 @@ export class World {
       this.onBlock?.(f); return false;
     }
     if (this.oath && this.slipAway(f)) return false;
-    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= this.ways ? this.soak(d) : d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(f); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; for (const fn of this.hurtHooks) fn(d, f); return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
-    for (const fn of this.hurtHooks) fn(d, f);
+    if (this.gear && this.caisson()) return false;
+    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } if (this.gear) d *= 1 - this.gear.take / 100; p.hp -= this.ways ? this.soak(d) : d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(f); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; for (const fn of this.hurtHooks) fn(d, f); if (this.gear) this.gearHurt(d); return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
+    for (const fn of this.hurtHooks) fn(d, f); if (this.gear) this.gearHurt(d);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.over = {won: false, by: f?.T?.name || 'the street'}; if (this.view) this.fx.push({k: 'dead', x: p.x, y: p.y}); }
     return true;
@@ -129,11 +131,11 @@ export class World {
     // the player
     const ml = dist(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
     let sp = RUN.speed * this.fast * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : this.stride1());
-    if (go && !(p.air > 0) && !(this.aug.holdontight && this.spinning())) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
+    if (go && !(p.air > 0) && !(this.aug.holdontight && this.spinning()) && !this.gear?.mooringloop) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
     p.vx = vx; p.vy = vy; p.x += vx * dt; p.y += vy * dt; p.walked += dist(vx, vy) * dt;
-    p.inv = Math.max(0, p.inv - dt); if (this.mul.mend) this.heal(this.mul.mend * dt); this.knackStep(dt); if (this.H.attrs) this.stepAttrs(dt);
+    p.inv = Math.max(0, p.inv - dt); if (this.mul.mend) this.heal(this.mul.mend * dt); this.knackStep(dt); if (this.gear) this.stepGear(dt); if (this.H.attrs) this.stepAttrs(dt);
     if (this.aug.meltdown && p.hp > p.maxHp * .25 && this.near(p.x, p.y, R.meltNear).some(f => f.charge > 0)) p.hp -= R.meltHurt * dt;
     if (this.aug.handsup && this.force > R.forceMax / 2 && this.t > (this.lwT || 0) && !p.guards) { this.lwT = this.t + 4; this.fire('handsup'); this.addGuard(1); }
 
@@ -248,8 +250,8 @@ export class World {
     n = 0; for (const l of this.lamps) { if (l.hp <= 0 || Math.abs(l.x - p.x) > this.vw / 2 + 900 || Math.abs(l.y - p.y) > this.vh / 2 + 900) continue; this.lamps[n++] = l; } this.lamps.length = n;
   }
   take(it) {
-    if (this.view) this.fx.push({k: 'take', x: it.x, y: it.y, what: it.kind});
-    if (it.kind === 'chest') this.pending.push({kind: 'chest', odds: it.odds}); else if (it.kind === 'augment') this.pending.push({kind: 'augment', gift: true});
+    if (this.view) this.fx.push({k: 'take', x: it.x, y: it.y, what: it.kind, rar: it.gear?.rar});
+    if (it.kind === 'chest') this.pending.push({kind: 'chest', odds: it.odds}); else if (it.kind === 'augment') this.pending.push({kind: 'augment', gift: true}); else if (it.kind === 'gear') { this.gotGear(it.gear); this.pending.push({kind: 'gear', item: it.gear}); }
     else if (it.kind === 'bread') { this.heal(40 + (this.knack.bigeater || 0)); this.fedT = this.t + 20; } else if (it.kind === 'magnet') { for (const g of this.gems) g.pull = g.pull || 300; }
     else if (it.kind === 'hush') { this.frozen = 6; } else if (it.kind === 'nova') { for (const f of this.foes.slice()) if (!f.boss && !f.dead && Math.abs(f.x - this.p.x) < this.vw * .55 && Math.abs(f.y - this.p.y) < this.vh * .55) this.hit(f, f.maxHp * 2, {src: null, kw: 'nova', gen: 9, shared: true}); }
   }
@@ -262,4 +264,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World); installBrawlTies(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World); installBrawlTies(World); installGear(World);
