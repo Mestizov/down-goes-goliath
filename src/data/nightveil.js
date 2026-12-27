@@ -64,7 +64,7 @@ export const N = {
 
 // Nightveil on Normal, so that good picks show from the first minutes and the last ones still matter. The names are explained at STREET in sim/world.js
 // 2026-12-27: about 30% wins for good play without gear and very few for any card at all, with the deaths spread from minute 2 to the end
-export const STREET = {weak: .75, slow: .75, worth: 2, form: 2.2, forms: 3, hps: [[30, 1], [90, 2], [270, 2.2], [420, 3.7], [600, 5.7], [900, 10.5]], light: [[0, 1], [300, 1.6], [900, 2.6]], hits: [[0, 1], [60, 1], [180, 1.25], [360, 2.2], [600, 3.8], [900, 4.8]]};
+export const STREET = {weak: .75, slow: .75, worth: 2, form: 2.2, forms: 3, hps: [[30, 1], [90, 2], [270, 2.2], [420, 3.7], [600, 5.7], [900, 10.5]], light: [[0, 1], [300, 1.6], [900, 2.6]], hits: [[0, 1], [60, 1], [180, 1.5], [360, 2.64], [600, 4.56], [900, 5.76]]};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'nightveil', makes: [], uses: [], needs: [], first: false, vs: null, ...o});
 export const ABILITIES = [
