@@ -11,9 +11,9 @@ const forkOf = a => a.fork && a.def[a.fork] || {}, live = w => w.abilities.filte
 const makes = a => [...new Set([...a.def.makes, ...(forkOf(a).makes || []), ...(a.ult ? AUG[a.with].keys : [])])];
 const detonates = a => ['wireddoor', 'chainletter'].includes(a.id) || a.id === 'blackout' || a.id === 'hollowcloak' || a.id === 'deathmark' && a.fork !== 'a';
 
-// the Boons that count uses, and the uses of which types. An ability that never stops has none of its own, though another Boon can still set it off for Two Jobs at Once
+// the Boons that count uses, and the uses of which types. An ability that never stops has none of its own, except for Two Jobs at Once: there every 3 seconds count as one
 const COUNTS = {setup: ['trap'], twojobs: ['trap'], exitstrategy: ['cover'], alibi: ['cover', 'blade']};
-const endless = (w, id, a) => w.steadyOn(a) && !!COUNTS[id]?.includes(a.def.type), neverCounts = (w, id, a) => id === 'alibi' && a.id === w.H.first || id !== 'twojobs' && endless(w, id, a);
+const endless = (w, id, a) => w.steadyOn(w.abilities.find(b => b.id === a.id) || a) && !!COUNTS[id]?.includes(a.def.type), neverCounts = (w, id, a) => id === 'alibi' && a.id === w.H.first || id !== 'twojobs' && endless(w, id, a);
 // does a Boon in hand do anything with this ability?
 export function worksOn(w, id, a) {
   const b = AUG[id]; if (!w.works(b) || neverCounts(w, id, a)) return false; if (id === 'firstfoot' || id === 'allfootwork' && a.id === 'firstcut') return a.id === 'firstcut'; if (b.tie) return w.tied[id] === a.id; if (b.own) return a.id === b.own; if (b.needs) return b.needs.includes(a.id) || b.types?.includes(a.def.type) || false; if (b.id === 'followmylead' || b.id === 'samewound') return makes(a).includes('cut'); if (b.kind === 'type') return b.types.includes(a.def.type);
@@ -52,7 +52,7 @@ export function augmentBonds(w, a) {
   else if (a.needs) add(2, `${aug(a.id)} works on ${and(l.filter(b => a.needs.includes(b.id)).map(star))}.`);
   else if (a.kind === 'type') {
     const t = [...new Set(a.types)].map(t => [t, l.filter(b => b.def.type === t && !neverCounts(w, a.id, b))]).filter(([, m]) => m.length).map(([t, m]) => `${TYPES[t]}: ${and(m.map(star))}.`);
-    for (const b of l) if (endless(w, a.id, b)) t.push(`${star(b)} never stops, so ${star(b)} ${a.id === 'twojobs' ? 'only counts when "You Had to Ask", "While I\'m Here" or "While They Look for You" sets it off' : `doesn't count for ${aug(a.id)}`}.`); if (t.length) add(2, t.join(' ')); }
+    for (const b of l) if (endless(w, a.id, b)) t.push(`${star(b)} never stops, so ${star(b)} ${a.id === 'twojobs' ? 'counts as used once every 3 seconds' : `doesn't count for ${aug(a.id)}`}.`); if (t.length) add(2, t.join(' ')); }
   else for (const k of a.keys) { const m = l.filter(b => makes(b).includes(k) && (k !== 'detonate' || detonates(b) || b.ult)); if (m.length) add(2, `You get ${KW[k].name} from ${and(m.map(star))}.`); }
   if (out.length > 1 && a.kind !== 'type') out.splice(0, out.length, {n: 2, text: out.map((b, i) => i ? b.text.replace('You get ', '').replace(/\.$/, '') : b.text.replace(/\.$/, '')).join('; ') + '.'});
   for (const [p, s] of Object.entries(FEEDS)) {

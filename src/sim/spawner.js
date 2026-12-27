@@ -43,7 +43,7 @@ export function installSpawner(W) {
   P.runEvent = function (e) {
     const p = this.p; this.log?.event(e.m ?? this.wave, e.kind);
     if (e.kind === 'swarm') {
-      const a = this.rnd() * Math.PI * 2, D = Math.min(this.vw / 2 / Math.abs(Math.cos(a) || 1e-6), this.vh / 2 / Math.abs(Math.sin(a) || 1e-6)) + 190, cx = p.x + Math.cos(a) * D, cy = p.y + Math.sin(a) * D, b = a + Math.PI + (this.rnd() - .5) * .3, v = FOES[e.foe].speed * PACE, life = Math.min(13, (D * 2 + 240) / v);          // gone once they have crossed the view
+      const a = this.rnd() * Math.PI * 2, D = Math.min(this.vw / 2 / Math.abs(Math.cos(a) || 1e-6), this.vh / 2 / Math.abs(Math.sin(a) || 1e-6)) + 190, cx = p.x + Math.cos(a) * D, cy = p.y + Math.sin(a) * D, b = a + Math.PI + (this.rnd() - .5) * .3, v = FOES[e.foe].speed * PACE * this.fast, life = Math.min(13, (D * 2 + 240) / v);          // gone once they have crossed the view
       const n = Math.min(e.n, SWARMED - this.foes.length);          // several rushes can overlap; past this many on the street the next one comes in thinner
       for (let i = 0; i < n; i++) { const r = Math.sqrt(this.rnd()) * 105, q = this.rnd() * 6.283; this.spawn(e.foe, cx + Math.cos(q) * r, cy + Math.sin(q) * r, {vx: Math.cos(b) * v, vy: Math.sin(b) * v, life}); }
     } else if (e.kind === 'wall') {
