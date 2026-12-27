@@ -35,11 +35,11 @@ export function installOath(W) {
     dmg *= this.harder; if (o.cut && (f.boss || f.final) && f.hp < f.maxHp * this.line()) dmg *= D.bossLine; if (this.hotT > this.t && this.kindOf[o.src] === 'blade') dmg *= D.low;
     if (this.rushing()) dmg *= (this.res.rush >= 3 ? D.rushDmg : 1) * (this.aug.heavypaws ? D.paws : 1);
     if (o.img && this.res.image >= 2) dmg *= D.imgTwo; if (this.aug.samewound && o.cut && !o.img && f.imgAt > this.t - 2) { dmg *= D.wound2; this.fire('samewound'); }
-    if (f === this.prey && (o.src !== 'onestroke' || o.made) && this.aug.nameyourtarget) { const a = this.find('onestroke'); if (a && (a.st.saved || 0) < D.nameMost) { a.st.saved = (a.st.saved || 0) + D.name; a.cd -= D.name; this.fire('nameyourtarget'); } } return dmg;
+    if (f === this.prey && (o.src !== 'onestroke' || o.made) && this.aug.nameyourtarget && !this.cur?.mute) { const a = this.find('onestroke'); if (a && (a.st.saved || 0) < D.nameMost) { a.st.saved = (a.st.saved || 0) + D.name; if (this.turn === a) this.later(0, () => { a.cd -= D.name; }); else a.cd -= D.name; this.fire('nameyourtarget'); } } return dmg;
   };
   P.oathKill = function (f, o) {
-    const A = this.aug; this.tieKill(this.owner(o), o); if (this.rushT > 0) this.rushKills++; if (o.cut && A.leftovers && this.p.guards > 0 && this.left < D.leftMost) { this.left = Math.min(D.leftMost, this.left + D.left); this.fire('leftovers'); }
-    if (o.cut) { this.whet = Math.min(1, this.whet + POWER.edge); if (++this.cutN % POWER.sips === 0) this.heal(POWER.sip * this.have.cut); } if (this.rushing()) { this.hunger -= this.spree(); if (A.stillhungry) this.fire('stillhungry'); if (A.huntingparty && o.cut && this.ration('party', D.party)) { this.fire('huntingparty'); this.pack(1, this.wolfDmg(), o.src, {made: true}); } }
+    const A = this.aug, mute = this.cur?.mute; this.tieKill(this.owner(o), o); if (this.rushT > 0) this.rushKills++; if (o.cut && !mute && A.leftovers && this.p.guards > 0 && this.left < D.leftMost) { this.left = Math.min(D.leftMost, this.left + D.left); this.fire('leftovers'); }
+    if (o.cut) { this.whet = Math.min(1, this.whet + POWER.edge); if (++this.cutN % POWER.sips === 0) this.heal(POWER.sip * this.have.cut); } if (this.rushing()) { this.hunger -= this.spree(); if (A.stillhungry) this.fire('stillhungry'); if (A.huntingparty && o.cut && !mute && this.ration('party', D.party)) { this.fire('huntingparty'); this.pack(1, this.wolfDmg(), o.src, {made: true}); } }
     if (this.zones.some(z => z.kind === 'jaws' && (f.x - z.x) ** 2 + (f.y - z.y) ** 2 < (z.r + f.r) ** 2) && ++this.inJaws >= 10) { this.inJaws = 0; this.feed(1); }
   };
 
@@ -114,7 +114,7 @@ export function installOath(W) {
     const dt = real * this.fast; let n = 0; for (const s of this.wolves.slice()) {
       s.t += real; let f = s.target; if (!f || f.dead || s.seen.has(f.id)) f = s.target = this.nearestFrom(s, D.wolfRange, q => !s.seen.has(q.id)); if (s.t > 4 || !f && s.t > 1) { s.off = true; continue; }
       s.v = Math.min(520, s.v + 700 * dt); if (f) { const d = atan(f.y - s.y, f.x - s.x) - s.a; s.a += atan(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 14); } s.x += Math.cos(s.a) * s.v * dt; s.y += Math.sin(s.a) * s.v * dt; if (!f || hyp(f.x - s.x, f.y - s.y) > f.r + 14) continue;
-      s.seen.add(f.id); this.cur = s.cur; const r = 74 * this.mul.area; this.fxd('snap', f.x, f.y - f.z, {ang: s.a, big: s.big, r}); const n = this.strike(s.big ? [...new Set([f, ...this.near(f.x, f.y, r)])] : [f], s.dmg, {src: s.src, kw: 'rush', wolf: true, made: s.made}).killed; if (n && this.aug.theyknowtheway && (this.wolfKills += n) >= D.know && this.t - this.packT >= D.knowGap) { const a = this.find('loosethepack'); if (a) { this.wolfKills = 0; this.packT = this.t; this.fire('theyknowtheway'); this.echo(a, 1); } } this.cur = null; s.target = null; if (!f.dead || --s.left <= 0) s.off = true;
+      s.seen.add(f.id); this.cur = s.cur; const r = 74 * this.mul.area; this.fxd('snap', f.x, f.y - f.z, {ang: s.a, big: s.big, r}); const n = this.strike(s.big ? [...new Set([f, ...this.near(f.x, f.y, r)])] : [f], s.dmg, {src: s.src, kw: 'rush', wolf: true, made: s.made}).killed; if (n && !this.cur?.mute && this.aug.theyknowtheway && (this.wolfKills += n) >= D.know && this.t - this.packT >= D.knowGap) { const a = this.find('loosethepack'); if (a) { this.wolfKills = 0; this.packT = this.t; this.fire('theyknowtheway'); this.echo(a, 1); } } this.cur = null; s.target = null; if (!f.dead || --s.left <= 0) s.off = true;
     }
     for (const s of this.wolves) if (!s.off) this.wolves[n++] = s; this.wolves.length = n;
   };
@@ -141,7 +141,7 @@ export const SK = {
       w.strike(l, s.dmg * k, o); w.strikeLamps(px + Math.cos(a) * r * .5, py + Math.sin(a) * r * .5, r * .5);
     };
     w.act(n % 2 ? 'drawA' : 'drawB', a0, .3); twice(w, U, (k, shade) => { go(a0, k, n % 2 === 0, shade); if (s.back) w.later(.12, () => go(a0 + Math.PI, k, true, shade)); if (w.forkIs(ab, 'twostrokes') || by === 'rush' && w.rushing()) w.later(.18, () => { if (!shade) w.act(n % 2 ? 'drawB' : 'drawA', a0, .3); go(a0, k * (by === 'rush' && w.rushing() ? 1 : .7), n % 2 === 1, shade); }); });
-    if (by === 'devour' && n % 6 === 0) w.feed(1); if (by === 'image' && n % 3 === 0) w.sendOut(1, {src: ab.id, dmg: s.dmg}); if (w.aug.nothingbutair && !w.cur?.copy && (ab.st.own = (ab.st.own || 0) + 1) % 2 === 0) { const a = w.find('flyingcut'); if (a) { w.fire('nothingbutair'); w.echo(a, D.air, null, true); } }
+    if (by === 'devour' && n % 6 === 0) w.feed(1); if (by === 'image' && n % 3 === 0) w.sendOut(1, {src: ab.id, dmg: s.dmg}); if (w.aug.nothingbutair && !w.cur?.mute && (ab.st.own = (ab.st.own || 0) + 1) % 2 === 0) { const a = w.find('flyingcut'); if (a) { w.fire('nothingbutair'); w.echo(a, D.air, null, true); } }
   }},
   flyingcut: {cast(w, ab, s) {
     const f = w.nearest(s.range * .95); if (!f) return false; const p = w.p, a0 = w.aim(f), x = p.x, y = p.y, reach = w.reachNow(), U = w.useCut(a0), grows = w.forkIs(ab, 'widening'); w.act('drawA', a0, .3);
@@ -194,7 +194,7 @@ export const SK = {
   afterimage: {cast(w, ab, s) {
     const p = w.p, f = w.nearest(s.r * .95), list = w.abilities.filter(a => a !== ab && !a.silent && a.def.type !== 'cover'); if (!f) return false; w.act('drawB', w.aim(f), .3); w.fxd('arc', p.x, p.y, {r: s.r, ang: w.aim(f), arc: TAU, shade: true}); w.strike(w.near(p.x, p.y, s.r).slice(), s.dmg, {src: ab.id});
     let pick = []; const three = w.forkIs(ab, 'threeofyou'), n = Math.min(list.length, s.n + (three ? 2 : 0) + (w.rushing() ? 1 : 0)), share = s.share / 100 * (three ? .7 : 1); if (w.forkIs(ab, 'beststudent')) pick = list.sort((a, b) => b.rank - a.rank).slice(0, n); else while (pick.length < n) pick.push(list.splice((w.rnd() * list.length) | 0, 1)[0]);
-    pick.forEach((a, i) => w.later(.3 + i * .2, () => w.echo(a, share, ab.id)));
+    pick.forEach((a, i) => w.later(.3 + i * .2, () => w.useOnce(a, share, ab.id)));
   }},
   burningsteps: {cast(w, ab, s) {
     const p = w.p, st = ab.st; if (!w.cur?.copy) { if (st.x !== undefined && hyp(p.x - st.x, p.y - st.y) < 34 && w.t - (st.t || 0) < 3) return false; st.x = p.x; st.y = p.y; st.t = w.t; } const a = p.face + Math.PI, flare = w.forkIs(ab, 'lastflare'), slow = w.forkIs(ab, 'coldflame') ? .35 : 0, hot = () => ab.ult || w.rushing() ? 2 : 1;

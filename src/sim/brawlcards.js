@@ -21,7 +21,7 @@ export function installBrawlCards(W) {
     });
     this.crashHooks.push((x, y, f) => {
       const A = this.aug, p = this.p, d = dist(x - p.x, y - p.y), v = A.noelevator && f.crashSrc !== 'skyvault' && d < 260 && this.mine('skyvault'); if (v && v.cd > 0 && (v.st.sped || 0) < 3) { v.st.sped = (v.st.sped || 0) + .3; v.cd -= .3; this.fired1('noelevator'); }
-      const c = A.rebound && d < 150 && this.mine('clothesline'); if (c && this.t > (c.st.back || 0) && this.goOff(c)) { c.st.back = this.t + 1.5; this.fire('rebound'); }
+      const c = A.rebound && d < 150 && this.mine('clothesline'); if (c && this.t > (c.st.back || 0)) { const was = c.st.back; c.st.back = this.t + 1.5; if (this.goOff(c)) this.fire('rebound'); else c.st.back = was; }          // set before the swing: the bodies it throws Crash too
     });
     this.hurtHooks.push((d, f) => { this.tieSore(); if (d >= 10) this.counter(); if (this.knack.adrenaline && d >= 8) this.pumped = this.t + 3; if (this.aug.longmemories && f) this.grudgeOn = f; });
     const old = this.onBlock; this.onBlock = f => { old?.(f); this.tieSore(); this.counter(); const w = this.aug.revolvingdoor && this.mine('flywheel'); if (w) { w.st.door = 2; this.fire('revolvingdoor'); this.boom('wheel', this.p.x, this.p.y, w.s.r); } };

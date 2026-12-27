@@ -64,7 +64,7 @@ export function installCombat(W) {
     return n;
   };
   // one Melee attack of his: the cards that count those, or go with each. blow() and spread() (kit.js) both come through here
-  P.swung = function (o) { const A = this.aug; if (!o.rep) { this.meleeN = (this.meleeN || 0) + 1; if (A.upyougo && this.meleeN % 3 === 0) { o.lift = true; this.fire('upyougo'); } } if (A.returntosender) this.sendBack(); };
+  P.swung = function (o) { const A = this.aug; if (!o.rep && !o.alone) { this.meleeN = (this.meleeN || 0) + 1; if (A.upyougo && this.meleeN % 3 === 0) { o.lift = true; this.fire('upyougo'); } } if (A.returntosender) this.sendBack(); };
   // one foe out of a blow: what the cards make of the hit, the hit, then what it leaves behind
   P.strikeOne = function (f, d, o) {
     const A = this.aug, t = o.t, src = o.src, was = {crack: f.crack > 0, burn: f.charge > 0, tremor: f.tremorT > 0, up: this.isUp(f), pile: !!f.pile}, from = {src, kw: o.kw, big: o.big}, by = {src, ready: o.ready, at: o.at}, over = this.nowAt; this.nowAt = o.at;          // nowAt: Packed Tight and Live Pile work once for each attack, also on what an ability or a card adds by itself

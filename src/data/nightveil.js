@@ -316,7 +316,7 @@ export const AUGMENTS = [
   link('neversawit', 'Never Saw It Coming', ['mark', 'veil'], '*Your Ambushes Mark the foe they hit*, and all the damage of that Ambush is stored in the Mark.'),
   link('bothsides', 'Both Sides', ['shadow', 'veil'], 'When you Ambush a foe, *a Shadow appears behind that foe and attacks once*, then disappears. At most 3 times for each Veil.'),
   deep('coldopen', 'Cold Open', 'veil', 'Your Ambushes deal triple damage instead of double.', {sure: true}),
-  deep('unseen', 'Unseen', 'veil', 'Your Veils last 1 second longer. *Nothing can hurt you in the first half second of a Veil.*', {sure: true}),
+  deep('unseen', 'Unseen', 'veil', 'Your Veils last 1 second longer, except the ones from Lights Out and Wait for It. *Nothing can hurt you in the first half second of a Veil.*', {sure: true}),
   // ── a lot of one power, for something you will miss
   change('nothingelse', 'Nothing Else Matters', ['knife'], '+45 Knife power.', 'Your AoE is 20% smaller.', {sure: true, attr: {knife: 45}}),
   change('bloodprice', 'Blood Price', ['slash'], '+45 Slash power.', 'You have 40 less max HP.', {sure: true, attr: {slash: 45}}),

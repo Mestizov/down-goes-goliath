@@ -1,11 +1,10 @@
 import {R} from '../data/keywords.js';
 import {len as dist} from './len.js';
-import {K} from './kit.js';
+import {DOUBLED, K} from './kit.js';
 // What Talus's cards do that go on an ability he chose (data/more.js, `tie`; the choice itself is in ties.js). Two make it go off when something else happens (`again`), one gives something each time it
 // goes off, and three work on its hits and kills. All of them also raise what it and everything it sets off deal (PUSH.tie, in pushOf), or on a late street nobody would feel them.
 //   usedT(ab)              an ability went off by itself        goOff(ab, go)   a card set one off: counted like any other use        tieHit(f, real, o)   a hit of his landed, `real` is what it took
 // What these cards send out carries `made`, and never counts for them again. Each has a longest rate, which its text names.
-const ONCE = new Set(['skyvault', 'flashpoint', 'overdrive', 'debris', 'breakapart', 'ragdoll', 'flywheel', 'headlock', 'suplex', 'punchingbag']);          // under One Fist these go off once
 const WALK = 'walkitoff';          // it deals no damage: while some of a hit is still to come, all his attacks count as its hits
 export function installBrawlTies(W) {
   const P = W.prototype;
@@ -15,9 +14,9 @@ export function installBrawlTies(W) {
   // one more use. True when And Another One makes it go off again
   P.tally = function (ab) { ab.casts++; const n = this.knack.onemore; return n > 0 && ab.casts % n === 0; };
   P.went = function (ab) { if (this.tally(ab)) ab.more = true; this.saw(ab); };
-  P.goOff = function (ab, go = () => K[ab.id].cast(this, ab, ab.s)) { let ok; this.as(ab, () => { ok = go() !== false; if (!ok) return; this.went(ab); if (ab.twice && !ONCE.has(ab.id)) this.later(.2, () => { if (go() !== false) this.went(ab); }); }); return ok; };
+  P.goOff = function (ab, go = () => K[ab.id].cast(this, ab, ab.s)) { let ok; this.as(ab, () => { ok = go() !== false; if (!ok) return; this.went(ab); if (ab.twice && !DOUBLED.has(ab.id)) this.later(.2, () => { if (go() !== false) this.went(ab); }); }); return ok; };
   P.usedT = function (ab) {
-    if (ab.counts) { ab.counts = false; if (this.tally(ab)) ab.more = true; } this.saw(ab); if (ab.twice && !ONCE.has(ab.id)) this.later(.2, () => this.went(ab));          // One Fist: the second time is a use too
+    if (ab.counts) { ab.counts = false; if (this.tally(ab)) ab.more = true; } this.saw(ab);
   };
   P.saw = function (ab) {
     if (ab.id === this.H.first && this.aug.onnine && (this.nine = (this.nine || 0) + 1) % 9 === 0) this.again('onnine', 2);

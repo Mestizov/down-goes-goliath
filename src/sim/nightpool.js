@@ -9,7 +9,7 @@ const standing = w => w.shades.filter(q => !q.follow && !q.brief && !q.dash);
 export const NK2 = {
   // ═════════ KNIFE
   whatgoesup: {cast(w, ab, s) {
-    if (ab.ult) return false; const p = w.p; if (!w.nearest(400)) return false; w.act('toss', undefined, .4); w.fxn('flick', p.x, p.y, {ang: -1.57, src: ab.id});
+    if (ab.ult) return false; const p = w.p, f0 = w.nearest(400); if (!f0) return false; w.act('toss', undefined, .4); w.mirror(f0, s.dmg, ab.id); w.fxn('flick', p.x, p.y, {ang: -1.57, src: ab.id});
     const one = w.forkIs(ab, 'oneaddress'), stay = w.forkIs(ab, 'leftstanding'), use = w.rainN = (w.rainN || 0) + 1, lead = .2;
     // they find their crowd a moment before they land, so their fall can be seen. A crowd that Knives of another use are falling on is left to them while another is at least half as big. A boss is never left
     const wave = () => { const real = w.p; w.p = p; land(); w.p = real; };          // a Shadow's Knives look for their crowd around that Shadow
@@ -20,7 +20,8 @@ export const NK2 = {
     };
     w.fxn('aloft', p.x, p.y, {src: ab.id, n: s.n * s.waves, t: 1.5}); for (let i = 0; i < s.waves; i++) w.later(1.5 - lead + i * .5, wave);
   }, step(w, ab, s, dt) {
-    if (!ab.ult || (ab.st.k = (ab.st.k || 0) - dt * w.mul.tempo) > 0) return; const big = w.aug.onebigknife; ab.st.k = big ? 1 : 1 / 6; const c = w.forkIs(ab, 'oneaddress') ? w.toughest(420) : (w.thickest(240, s.r) || w.thickest(420, s.r)); if (!c) return;
+    if (!ab.ult) return; if (w.aug.mirrorblades && (ab.st.m = (ab.st.m || 0) - dt) <= 0) { const f = w.nearest(400); if (f) { ab.st.m = 1; w.mirror(f, s.dmg, ab.id); } }          // it never stops: the Shadows throw once a second
+    if ((ab.st.k = (ab.st.k || 0) - dt * w.mul.tempo) > 0) return; const big = w.aug.onebigknife; ab.st.k = big ? 1 : 1 / 6; const c = w.forkIs(ab, 'oneaddress') ? w.toughest(420) : (w.thickest(240, s.r) || w.thickest(420, s.r)); if (!c) return;
     const a = w.rnd() * TAU, d = Math.sqrt(w.rnd()) * (w.forkIs(ab, 'oneaddress') ? 14 : s.r); w.fallKnife(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, s.wide * w.mul.area * (big ? 1.8 : 1), s.dmg * (big ? 6 : 1), ab.id, w.forkIs(ab, 'leftstanding'));
   }},
   // using it hides one more Knife. They leave in step, when somebody comes close
@@ -55,9 +56,9 @@ export const NK2 = {
   alltogether: {cast(w, ab, s) {
     let f = w.toughest(s.range); if (!f) return false; const p = w.p, cutter = w.keys.has('slash'); w.act('point', w.aim(f), .4);
     if (ab.ult) for (let i = 0; i < 3; i++) { for (const q of w.shades.filter(q => q.pack === 'a' + i)) w.dropShade(q); w.shade({x: p.x + Math.cos(i * 2.1) * 30, y: p.y + Math.sin(i * 2.1) * 30, dmg: s.dmg * N.shadeShare * .6, src: ab.id, free: true, pack: 'a' + i}); } else if (!standing(w).length) w.shade({x: p.x, y: p.y, dmg: s.dmg * N.shadeShare * .6, src: ab.id});
-    const l = standing(w); let on = 0; l.forEach((q, i) => w.later(.08 + i * .07, () => {
+    const l = standing(w), hits = s.hits * (w.aug.afterimageedge ? 2 : 1); let on = 0; if (w.aug.afterimageedge) w.fire('afterimageedge'); l.forEach((q, i) => w.later(.08 + i * .07, () => {
       if (!w.shades.includes(q)) return; if (f.dead) { const g = w.forkIs(ab, 'taketurns') ? w.toughest(s.range) : null; if (!g) return; f = g; on = 0; } const a = i / l.length * TAU + 1; w.fxn('shadego', q.x, q.y, {src: ab.id}); q.x = f.x + Math.cos(a) * (f.r + 24); q.y = f.y + Math.sin(a) * (f.r + 24); q.ang = a + Math.PI; q.hitT = w.t; q.act = 'cut'; on++; if (w.forkIs(ab, 'nowheretogo')) slow(f, Math.max(.4, 1 - .15 * on), Math.max(.7, 1 - .075 * on), 2);
-      for (let h = 0; h < s.hits; h++) w.later(h * .14, () => { if (f.dead) return; w.fxn('strike', f.x, f.y - f.z, {ang: a, r: f.r, shade: true, src: ab.id}); const d = s.dmg * w.shadeMul(q), m = ab.ult ? w.near(f.x, f.y, f.r + 46).slice() : [f], o = {src: ab.id, shade: true, kw: 'shadow'}; if (cutter) w.cut(m, d, o); else for (const g of m) w.hit(g, d, o); });
+      for (let h = 0; h < hits; h++) w.later(h * .14, () => { if (f.dead) return; w.fxn('strike', f.x, f.y - f.z, {ang: a, r: f.r, shade: true, src: ab.id}); const d = s.dmg * w.shadeMul(q), m = ab.ult ? w.near(f.x, f.y, f.r + 46).slice() : [f], o = {src: ab.id, shade: true, kw: 'shadow'}; if (cutter) w.cut(m, d, o); else for (const g of m) w.hit(g, d, o); });
     }));
   }},
 
@@ -139,7 +140,7 @@ export function installPool(W) {
   P.rolling = function () { if (this.t - this.rollT > 5) this.roll = 0; return 1 + .1 * this.roll; };
   P.wentOff = function (ab, k, s, blade) {
     if (this.nowIn) return; const A = this.aug, type = ab.def.type; ab.idleT = 0; if (blade && this.alibi) { this.alibi = null; this.fire('alibi'); } if (ab.id === 'fade') this.calmFor = 0; if (type === 'cover' && A.alibi) this.alibi = ab; 
-    if (this.everyThird(ab)) this.later(.5, () => { if (!this.abilities.includes(ab)) return; ab.st.now = 1; k.cast(this, ab, s); ab.st.now = null; });
+    const till = this.t + 3.5, again = () => { if (!this.abilities.includes(ab)) return; ab.st.now = 1; const ok = k.cast(this, ab, s) !== false; ab.st.now = null; if (!ok && this.t < till) this.later(.1, again); }; if (this.everyThird(ab)) this.later(.5, again);          // like `twice` below: it waits for somebody
   };
   // Two Jobs at Once
   P.everyThird = function (ab) { if (ab.def.type !== 'trap' || !this.aug.twojobs || ++this.trapN % 3) return false; this.fire('twojobs'); return true; };
@@ -182,7 +183,7 @@ export function installPool(W) {
   P.wentUp = function (f, x, y, src, gen) {
     const A = this.aug, t = this.t; if (A.smallprint && !f.dead && (!f.boss && !f.final || this.touch(f, 'print', 1))) { this.fire('smallprint'); this.hit(f, f.maxHp * (f.boss || f.final ? .002 : .04), {src, kw: 'detonate', gen: gen + 1}); if (f.dead) this.longerBy(f); }
     if (A.hairtrigger && this.ration('hair', 6)) { const q = this.nearestTo(x, y, 340, q => q !== f && !q.dead && !(q.markT > 0)); if (q) { this.fire('hairtrigger'); this.knife({x, y, ang: atan(q.y - y, q.x - x), dmg: this.boonDmg('knife'), src, pierce: 2, kid: true}); } }
-    if (A.lightsgoout) { this.dets = this.dets.filter(d => t - d < 1); this.dets.push(t); if (this.dets.length >= 5 && t >= this.outT) { this.outT = t + 6; this.dets = []; this.fire('lightsgoout'); this.vanish(1.5, true); } }
+    if (A.lightsgoout) { this.dets = this.dets.filter(d => t - d < 1); this.dets.push(t); if (this.dets.length >= 5 && t >= this.outT) { this.outT = t + 6; this.dets = []; this.fire('lightsgoout'); this.vanish(1.5); } }
   };
   P.longerBy = function (f) { if (!this.aug.bodydouble) return; for (const s of this.shades) if (!s.brief && !s.follow && (s.more || 0) < 5 && d2(s, f) < 170 ** 2) { s.more = (s.more || 0) + .5; s.life += .5; this.fire('bodydouble'); } };
   // ── a Veil that has just begun, and an Ambush
