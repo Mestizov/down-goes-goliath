@@ -3,7 +3,7 @@
   "team": "art",
   "session": "cse_011fmBmG4E3nc6YBhRpuB5j2",
   "base": "a04651d",
-  "head": "140e50e",
+  "head": "cd37db2",
   "rounds": [
     {
       "at": "2026-12-27T21:12:00Z",
@@ -26,6 +26,28 @@
         "agent": null,
         "model": null,
         "verdict": "not started: the owner turned the frames down before the report came in",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T21:42:00Z",
+      "base": "a04651d",
+      "head": "cd37db2",
+      "reviewer": {
+        "agent": "a6584ace40a14f542",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 6,
+        "not_checked": [
+          "real phones, Safari, Firefox, real gamepad, sound",
+          "3D view beyond one screen",
+          "Master, One Fist and Signature Move screens"
+        ]
+      },
+      "monitor": {
+        "agent": "a81f6f0e7958093b7",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
         "cut_corners": []
       }
     }
