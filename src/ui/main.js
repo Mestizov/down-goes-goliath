@@ -42,13 +42,22 @@ function steer() {
   let x = 0, y = 0; for (const k of down) if (DIRS[k]) { x += DIRS[k][0]; y += DIRS[k][1]; } if (!x && !y && drag) { const dx = drag.x - drag.x0, dy = drag.y - drag.y0, l = Math.hypot(dx, dy); if (l > 8) { const m = Math.min(1, l / 44); x = dx / l * m; y = dy / l * m; } }
   const g = navigator.getGamepads?.().find?.(Boolean); if (g && !x && !y) { const [a, b] = g.axes; if (Math.hypot(a, b) > .22) { x = a; y = b; } } return [x, y];
 }
-// a card screen that is longer than the window: up and down scroll it while they are held. What was held when it opened, to walk, first has to be let go
-let walking = true;
-function scrollCards(dt) {
-  if (mode !== 'choice') { walking = true; return; } const g = navigator.getGamepads?.().find?.(Boolean), b = i => g?.buttons[i]?.pressed; let y = 0; for (const k of down) y += DIRS[k]?.[1] || 0; if (!y && g) y = b(12) ? -1 : b(13) ? 1 : Math.abs(g.axes[1]) > Math.max(.5, Math.abs(g.axes[0])) ? g.axes[1] : 0;
-  if (walking) walking = [...down].some(k => DIRS[k]) || !!g && (Math.hypot(g.axes[0], g.axes[1]) > .22 || [12, 13, 14, 15].some(b)); else if (y) { const d = screen.querySelector('.dim'); if (d) d.scrollTop += Math.sign(y) * Math.max(1, Math.abs(y) * 900 * dt); }
+// a card screen that is longer than the window: up and down scroll it while they are held. What was held when it opened, to walk, does nothing: a key first has to be let go, a stick has to be let go or pushed somewhere else
+let walking = true, rest = [0, 0], side = 0;
+const stick = () => navigator.getGamepads?.().find?.(Boolean)?.axes || [0, 0];
+function hold() { walking = true; rest = [stick()[0], stick()[1]]; }
+// side: the way the stick points among the cards. It takes a clear push sideways, and lasts until the stick is well back, so a shaky thumb doesn't flip through them
+function readStick([x, y]) {
+  if (mode !== 'choice') { side = x < -.6 ? -1 : x > .6 ? 1 : 0; return; }
+  if (rest && (Math.hypot(x, y) < .22 || Math.hypot(x - rest[0], y - rest[1]) > .6)) rest = null;
+  if (!rest && !(side && x * side > .4)) side = Math.abs(x) > .6 && Math.abs(x) > 1.25 * Math.abs(y) ? Math.sign(x) : 0;
 }
-function pad() { const g = navigator.getGamepads?.().find?.(Boolean); if (!g) return; const b = i => g.buttons[i]?.pressed, side = mode !== 'choice' || !walking && Math.abs(g.axes[0]) > Math.abs(g.axes[1]) ? g.axes[0] : 0, bits = (b(0) ? 1 : 0) | (b(14) || side < -.6 ? 2 : 0) | (b(15) || side > .6 ? 4 : 0) | (b(9) ? 8 : 0) | (b(3) ? 16 : 0) | (b(2) ? 32 : 0) | (b(1) ? 64 : 0) | (b(4) ? 128 : 0), hit = bits & ~padWas; padWas = bits; if (!hit) return; const main = () => screen.querySelector('.btn.main')?.click(); if (hit & 8) return state === 'play' ? pause() : main(); if (mode !== 'choice') { const l = [...screen.querySelectorAll('button:not([disabled])')], i = l.indexOf(document.activeElement); if (hit & 6 && l.length) l[(i + (hit & 4 ? 1 : i < 0 ? 0 : -1) + l.length) % l.length].focus(); else if (hit & 1) i < 0 ? main() : l[i].click(); else if (hit & 64) back?.(); return; } if (hit & 32) return act('skip'); if (hit & 64) return act('banish', true); if (hit & 128) return noTip.toggle(screen.querySelector('.card.sel .with')); if (hit & 2) move(-1); if (hit & 4) move(1); if (hit & 1) pick(sel); if (hit & 16) act('reroll'); }
+function scrollCards(dt) {
+  if (mode !== 'choice') return hold(); const g = navigator.getGamepads?.().find?.(Boolean), b = i => g?.buttons[i]?.pressed, [ax, ay] = stick(); let y = 0; for (const k of down) y += DIRS[k]?.[1] || 0; if (!y) y = b(12) ? -1 : b(13) ? 1 : 0;
+  if (walking) { walking = [...down].some(k => DIRS[k]) || [12, 13, 14, 15].some(b); y = 0; } if (!y && !rest && !side && Math.abs(ay) > .5 && Math.abs(ay) > 1.25 * Math.abs(ax)) y = ay;
+  if (y) { const d = screen.querySelector('.dim'); if (d) d.scrollTop += Math.sign(y) * Math.max(1, Math.abs(y) * 900 * dt); }
+}
+function pad() { const g = navigator.getGamepads?.().find?.(Boolean); if (!g) return; readStick(g.axes); const b = i => g.buttons[i]?.pressed, bits = (b(0) ? 1 : 0) | (b(14) || side < 0 ? 2 : 0) | (b(15) || side > 0 ? 4 : 0) | (b(9) ? 8 : 0) | (b(3) ? 16 : 0) | (b(2) ? 32 : 0) | (b(1) ? 64 : 0) | (b(4) ? 128 : 0), hit = bits & ~padWas; padWas = bits; if (!hit) return; const main = () => screen.querySelector('.btn.main')?.click(); if (hit & 8) return state === 'play' ? pause() : main(); if (mode !== 'choice') { const l = [...screen.querySelectorAll('button:not([disabled])')], i = l.indexOf(document.activeElement); if (hit & 6 && l.length) l[(i + (hit & 4 ? 1 : i < 0 ? 0 : -1) + l.length) % l.length].focus(); else if (hit & 1) i < 0 ? main() : l[i].click(); else if (hit & 64) back?.(); return; } if (hit & 32) return act('skip'); if (hit & 64) return act('banish', true); if (hit & 128) return noTip.toggle(screen.querySelector('.card.sel .with')); if (hit & 2) move(-1); if (hit & 4) move(1); if (hit & 1) pick(sel); if (hit & 16) act('reroll'); }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; audio.wake(); const c = e.code; if (DIRS[c] && e.target.type !== 'range') { down.add(c); if (state === 'play' && (!mode || mode === 'choice')) e.preventDefault(); } if (e.repeat) return;
   if (c === 'Escape' || c === 'KeyP') { if (back) return back(); return pause(); } if (c === 'KeyV' && state === 'play') { set.view = set.view === '3d' ? '2d' : '3d'; useView(set.view); if (mode === 'settings') settings(back); return; } if (c === 'KeyF' && e.shiftKey) { hud.q.fps.hidden = !hud.q.fps.hidden; return; }
@@ -108,7 +117,7 @@ function finish() {
 // ── cards
 const locked = () => performance.now() - openAt < (shown?.got?.[0]?.type === 'ult' ? 1300 : 260);                         // so a key held for walking does not take a card
 // held keys and a resting thumb stay as they are, so he walks on when the card is taken
-function choice() { if (shown !== w.choice) { shown = w.choice; banishing = false; sel = 0; walking = true; openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); }
+function choice() { if (shown !== w.choice) { shown = w.choice; banishing = false; sel = 0; hold(); openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); }
 function mark() { screen.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('sel', i === sel)); }
 function move(d) { document.activeElement?.blur?.(); const n = w.choice.options.length, was = screen.querySelector('.card.sel')?.offsetTop; sel = (sel + d + n) % n; audio.play('move'); mark(); showCard(was); }
 // brings the chosen card between the top of the screen and the buttons. One that is taller than that starts at the top, and the first row brings the title back. was: where the card before it stood. Beside a tall one, nothing has to move while that row is on screen
