@@ -3,7 +3,7 @@
  "team": "cards",
  "session": "session_011fmBmHKaZ3NHban3QBtdV7",
  "base": "1de993e",
- "head": "2d5e537",
+ "head": "8d1ea8b",
  "rounds": [
   {
    "at": "2026-12-27T16:20:00Z",
@@ -36,8 +36,42 @@
      "the screen, a phone, how it feels",
      "how much stronger Mirror Blades and Called Back make a run"
     ]
+   },
+   "monitor": {
+    "agent": "aa281e06545d88c62",
+    "verdict": "REDO",
+    "cut_corners": [
+     "Part of the cards.js diff was cut off, so the pause menu's Unleashed forms with One Big Knife went unread"
+    ]
+   }
+  },
+  {
+   "at": "2026-12-27T16:45:00Z",
+   "head": "8d1ea8b",
+   "reviewer": {
+    "agent": "a2b168112e1586124",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 3,
+    "not_checked": [
+     "a real phone, frame rate, how it feels, balance",
+     "a chest screen with One Big Knife",
+     "every Boon together with One Big Knife"
+    ]
+   },
+   "monitor": {
+    "agent": "a4b9c787fc59d4657",
+    "verdict": "REDO",
+    "cut_corners": [
+     "Called card damage met, though its own test showed the throw about 5% below the card on some rows, unexplained"
+    ]
    }
   }
  ],
- "outcome": "open"
+ "outcome": "stopped",
+ "open": [
+  "No reviewer read the last sentence, Left Standing: half the huge Knife's damage",
+  "The builder, not a reviewer, printed the pause menu with Unleashed Knife abilities and compared card and throw at the same moment (equal for Razor Knife and Small Hours, 2% apart for Unleashed Small Hours with and without One Big Knife)",
+  "One Big Knife and Dead Stop are never offered together, so that finding can't happen in a run"
+ ]
 }
