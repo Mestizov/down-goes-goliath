@@ -1,49 +1,37 @@
-import{tuft,rnd,mix,cl}from'./ink-wolf.js';
-// Talus as a print cut into wood: black, with the light gouged out of it
-const K='#0d0806',W='#f6e3c2',O='#ff8a1c',R='#c4470c';
-const poly=(c,l,f)=>{c.beginPath();l.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=f;c.fill()};
-const sm=(c,l,f)=>{c.beginPath();const n=l.length;for(let i=0;i<n;i++){const p=l[i],q=l[(i+1)%n],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];i?0:c.moveTo((l[n-1][0]+p[0])/2,(l[n-1][1]+p[1])/2);c.quadraticCurveTo(p[0],p[1],m[0],m[1])}c.closePath();c.fillStyle=f;c.fill()};
-const clock=t=>{const T=Math.floor(t*12)/12,B=Math.floor(t*12)%4;return[T,(n,k)=>(rnd(n+B*17.3)-.5)*k]};
-export function talus(c,x,y,s,t,look=0){
-  const[T,j]=clock(t),br=Math.sin(T*1.4)*3;c.save();c.translate(x,y);c.scale(s,s);
-  // shoulders like a hill
-  const sh=[[-420,60],[-400,-40],[-330,-108],[-210,-134+br],[-96,-150+br],[96,-150+br],[210,-134+br],[330,-108],[400,-40],[420,60]];sm(c,sh,K);
-  for(const m of[-1,1]){c.save();c.scale(m,1);
-    for(let i=0;i<30;i++){const k=i/29,X=mix(108,392,k),Y=mix(-140,-34,k**1.7)+br*(1-k)+5,l=mix(74,120,Math.sin(k*3))*(.55+.6*rnd(i+m));tuft(c,X+j(i,2),Y,1.95-k*.55+m*.05,l*(m>0?1:.62),5.5,-.16,m>0?(i%4===1?W:O):(i%3?R:O))}
-    for(let i=0;i<9;i++)tuft(c,120+i*14,-104+i*3+br,2.5,60,4,.12,m>0?O:R);
-    // collar
-    poly(c,[[24,-96],[104,-176+br],[136,-140],[70,-22]],K);for(let i=0;i<7;i++)tuft(c,102+i*3,-160+i*13+br,2.25,62,5,.05,i%2?W:O);c.restore()}
-  // neck and head
-  c.save();c.translate(0,-176+br*1.4);c.rotate(look*.06);
-  sm(c,[[-62,90],[-70,20],[-82,-10],[-80,-70],[-60,-118],[0,-134],[60,-118],[80,-70],[82,-10],[70,20],[62,90],[40,104],[-40,104]],K);
-  // jaw and cheeks: cuts that turn round the form
-  for(const m of[-1,1]){c.save();c.scale(m,1);const a=m>0?W:O,b=m>0?O:R;
-    for(let i=0;i<13;i++){const k=i/12;tuft(c,72-k*k*20+j(i,1),-14+k*88,Math.PI+.35-k*.9,mix(26,44,k)*(m>0?1:.7),4.6,.14,i%3===2?b:a)}
-    for(let i=0;i<9;i++)tuft(c,8+i*7,-62-Math.sin(i/8*3)*6+j(i,1),-1.5+i*.06,16+rnd(i)*8,4,.05,i%3?a:b);
-    tuft(c,16,18,.62,40,4,.35,a);tuft(c,14,8,.5,34,3,.3,b);
-    // brow
-    poly(c,[[6,-38],[24,-46],[66,-56],[70,-46],[28,-34]],K);tuft(c,10,-44,-.24,60,4,-.06,a);
-    // hair, swept back, white at the sides
-    for(let i=0;i<20;i++){const k=i/19,X=mix(2,78,k),Y=mix(-100,-30,k*k);tuft(c,X,Y,mix(-1.35,-1.05,k)+Math.sin(T*1.8+i)*.03,mix(56,52,k)*(.8+.4*rnd(i+m)),8,.22,K)}
-    for(let i=0;i<17;i++){const k=i/16,X=mix(4,80,k),Y=mix(-100,-22,k*k);tuft(c,X,Y,mix(-1.4,-1.1,k)+Math.sin(T*1.8+i)*.03,mix(42,46,k)*(.7+.5*rnd(i+m)),k>.45?5:3,.22,k>.45?W:i%2?a:b)}
-    // glasses: two panes of light
-    const g=.5+.5*Math.sin(T*.8+m*.3);poly(c,[[9,-34],[62,-40],[60,-14],[46,-6],[16,-8]],K);poly(c,[[14,-29],[57,-35],[55,-16],[44,-11],[19,-13]],m>0?'#ffd98a':O);poly(c,[[24+g*8,-30.5],[36+g*8,-32],[30+g*8,-12],[19+g*8,-13]],'#fff8e4');tuft(c,60,-32,-.1,22,3,0,a);
-    c.restore()}
-  for(let i=0;i<13;i++){const X=-26+i*4.4;tuft(c,X,-100+Math.abs(i-6)*.8,-1.35+i*.03,62,8,.2,K)}for(let i=0;i<12;i++){const X=-24+i*4.4;tuft(c,X,-99,-1.36+i*.03+Math.sin(T*1.8+i)*.03,46+rnd(i)*14,3.6,.2,i%3?(i>5?W:O):R)}
-  // nose, grin
-  tuft(c,3,-30,1.5,46,5,.04,W);tuft(c,-3,16,.1,18,3.500,-.3,O);
-  sm(c,[[-46,30],[0,40],[46,26],[42,52],[18,64],[-18,64],[-42,54]],K);sm(c,[[-39,36],[0,45],[40,32],[35,48],[14,57],[-14,57],[-35,50]],W);c.strokeStyle=K;c.lineWidth=2.4;for(let i=-4;i<5;i++){c.beginPath();c.moveTo(i*8.2,36);c.lineTo(i*7.4,60);c.stroke()}c.beginPath();c.moveTo(-36,45);c.quadraticCurveTo(0,54,37,41);c.stroke();
-  for(let i=0;i<8;i++)tuft(c,-24+i*7,74+j(i,1),1.4+i*.05,16,3.500,.1,i>3?W:O);
-  c.restore();c.restore();
+// Talus's cards: the moment after the punch. What stood in the street hangs in the air, cut into wood: black, with the light gouged out of it
+import {tuft, rnd, mix} from './ink-wolf.js';
+const K = '#0d0806', W = '#f6e3c2', O = '#ff8a1c', R = '#c4470c';
+const path = (c, l) => { c.beginPath(); l.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+const fill = (c, l, f) => { path(c, l); c.fillStyle = f; c.fill(); };
+// a black shape with cuts of light along it: from is where the light falls off, 0 to 1 down its height
+function cut(c, l, {a = 1.75, len = 26, gap = 8, w = 3.4, edge = W, warm = 4, to = .55, row = len * .8, n = 0, j = 0} = {}) {
+  fill(c, l, K); const xs = l.map(p => p[0]), ys = l.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  c.save(); path(c, l); c.clip(); for (let y = y0 - 4, r = 0; y < mix(y0, y1, to); y += row, r++) for (let x = x0 - 6, i = 0; x < x1 + 6; x += gap, i++) { const q = rnd(n + i * 7 + r * 31); const h = (y - y0) / (y1 - y0) / to; if (q < h * .7) continue; tuft(c, x + q * gap * .5 + j * (rnd(i + r + j * 9) - .5), y + (row > 12 ? (r % 2) * 5 + q * 5 : 0), a, len * (.6 + .6 * q) * (1 - h * .4), w * (1 - h * .35), row > 12 ? .1 : .02, (i + r) % warm === 2 ? O : h > .6 ? R : edge); } c.restore();
+  c.strokeStyle = K; c.lineWidth = 4; c.lineJoin = 'round'; path(c, l); c.stroke();
 }
-// one hand over the edge of a card: four fingers that hang down over it. m is 1 for the hand on the right
-export function hand(c,x,y,s,t,m,sq=0){
-  const[T,j]=clock(t);c.save();c.translate(x,y);c.scale(s*m,s);
-  sm(c,[[-62,-44],[-30,-62],[34,-60],[74,-36],[84,4],[66,18],[-58,14],[-72,-8]],K);for(let i=0;i<15;i++)tuft(c,-50+i*8.500,-46+Math.abs(i-6)*1.6+j(i,1.500),1.75-i*.04,30,4.2,.1,i%4===3?O:W);
-  [[-48,60,-.1],[-14,76,-.03],[21,72,.05],[54,54,.14]].forEach(([X,l,a],f)=>{c.save();c.translate(X,-6);c.rotate(a);const q=1-sq*.06,L=l*q+Math.sin(T*1.4+f)*1.1;
-    sm(c,[[-19,-22],[19,-22],[21,L*.35],[18,L*.86],[10,L+7],[-10,L+7],[-18,L*.86],[-21,L*.35]],K);
-    for(let i=0;i<11;i++){const k=i/10,yy=mix(-8,L*.72,k);if(Math.abs(k-.42)<.07)continue;tuft(c,-13+j(i+f*20,1),yy,.13,mix(27,22,k)*(.75+.35*rnd(i+f*9)),2.9,.22,i%5===4?O:W)}
-    // the nail
-    c.strokeStyle=W;c.lineWidth=2;c.globalAlpha=.75;c.beginPath();c.moveTo(-7.5,L*.8);c.lineTo(-7,L*.93);c.quadraticCurveTo(0,L+3,7,L*.93);c.lineTo(7.5,L*.8);c.stroke();c.globalAlpha=1;c.restore()});
-  c.restore();
+const disc = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }, ring = (c, x, y, r, w, f) => { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); };
+const THING = {
+  car(c, j) {
+    cut(c, [[-128, 6], [-122, -22], [-84, -30], [-52, -62], [34, -64], [66, -32], [112, -24], [130, -2], [128, 22], [-126, 24]], {j, a: .05, len: 62, gap: 46, row: 6.5, w: 2.3, to: 1, n: 3});
+    fill(c, [[-70, -30], [-46, -55], [-12, -56], [-12, -30]], O); fill(c, [[-4, -30], [-4, -56], [30, -57], [52, -31]], '#ffd98a'); fill(c, [[-56, -31], [-40, -52], [-32, -52], [-48, -31]], '#fff8e4'); fill(c, [[8, -31], [20, -55], [28, -55], [16, -31]], '#fff8e4');
+    fill(c, [[112, -20], [128, -8], [126, 2], [110, -4]], '#fff3dc'); fill(c, [[-124, -14], [-112, -16], [-114, 0], [-126, 0]], R); c.fillStyle = K; c.fillRect(-126, 8, 254, 5); c.fillStyle = W; c.fillRect(-8, -20, 14, 3.5);
+    for (const x of [-76, 78]) { disc(c, x, 24, 27, K); ring(c, x, 24, 19, 3, W); disc(c, x, 24, 10, O); for (let i = 0; i < 6; i++) tuft(c, x, 24, i * 1.047 + .3, 17, 2.4, 0, K); }
+    for (let i = 0; i < 5; i++) tuft(c, 128 + i * 2, -14 + i * 7, -.2 + i * .12, 60 + i * 5, 3, 0, i % 2 ? O : '#fff3dc');
+  },
+  hydrant(c, j) { cut(c, [[-24, 60], [-22, -30], [-28, -34], [-24, -46], [-12, -66], [12, -66], [24, -46], [28, -34], [22, -30], [24, 60]], {j, len: 26, gap: 60, row: 7, w: 2.6, to: 1.3, n: 9, a: .22}); cut(c, [[-44, -14], [-22, -16], [-22, 10], [-44, 8]], {j, gap: 6, len: 14, n: 4}); cut(c, [[44, -14], [22, -16], [22, 10], [44, 8]], {j, gap: 6, len: 14, n: 5}); disc(c, 0, -2, 14, K); ring(c, 0, -2, 11, 3, W); disc(c, 0, -2, 5, O); cut(c, [[-34, 58], [34, 58], [36, 72], [-36, 72]], {j, gap: 7, len: 10, n: 6}); for (let i = 0; i < 9; i++) tuft(c, -20 + i * 5, 74, 1.2 + i * .09 + j * .05, 34 + rnd(i) * 44, 5, .2, i % 3 ? '#ffd98a' : W); },
+  cover(c, j) { disc(c, 0, 0, 52, K); ring(c, 0, 0, 46, 3, W); ring(c, 0, 0, 33, 2.500, O); for (let i = 0; i < 16; i++) tuft(c, Math.cos(i * .3927) * 36, Math.sin(i * .3927) * 36, i * .3927, 9, 3, 0, i > 8 ? W : R); for (let y = -3; y < 4; y++) for (let x = -3; x < 4; x++) if (Math.hypot(x, y) < 3.2) { c.fillStyle = (x + y) % 2 ? O : W; c.fillRect(x * 8 - 2.500, y * 8 - 2.500, 5, 5); } },
+  light(c, j) { cut(c, [[-24, -62], [24, -62], [24, 62], [-24, 62]], {j, a: .12, len: 17, gap: 34, row: 7, to: 1.4, n: 11}); for (const [y, f] of [[-38, R], [0, O], [38, '#ffd98a']]) { disc(c, 0, y, 16, K); disc(c, 0, y, 12, f); tuft(c, -8, y - 5, .3, 13, 3, .3, '#fff8e4'); } for (const [y, s] of [[62, 1], [-62, -1]]) { fill(c, [[-5, y], [5, y], [4, y + s * 40], [12, y + s * 46], [-4, y + s * 56], [-2, y + s * 40]], K); tuft(c, 0, y + s * 4, s * 1.57, 34, 2.4, 0, W); } },
+  road(c, j) { cut(c, [[-110, -18], [-84, -34], [-30, -28], [20, -38], [84, -30], [116, -10], [82, 4], [96, 22], [30, 34], [6, 20], [-40, 36], [-72, 12], [-104, 10]], {j, len: 20, gap: 8, to: .75, n: 21}); fill(c, [[-76, -16], [-34, -14], [-36, -6], [-80, -8]], O); fill(c, [[-6, -14], [36, -18], [36, -9], [-8, -5]], O); fill(c, [[60, -19], [92, -16], [86, -8], [60, -10]], O); },
+  brick(c, j, n) { cut(c, Array.from({length: 7}, (_, i) => { const a = i * .8976, r = 20 + rnd(n + i) * 16; return [Math.cos(a) * r, Math.sin(a) * r * .8]; }), {j, len: 13, gap: 6, to: .7, n}); }
+};
+//      what      where, across and up     size, tilt
+const SCENE = [['road', -.4, .34, .8, -.35], ['cover', -.255, .8, .72, .3], ['car', -.1, .52, 1.12, -.3], ['hydrant', .115, .7, .82, .5], ['light', .245, .4, .78, -.42], ['road', .4, .7, .72, .3], ['brick', -.33, .72, .8, 0], ['brick', -.18, .2, .9, 0], ['brick', .04, .2, .7, 0], ['brick', .17, .24, 1, 0], ['brick', .33, .24, .8, 0], ['brick', .33, .92, .6, 0], ['brick', -.45, .8, .7, 0], ['brick', .465, .3, .7, 0]];
+// x: the middle, y: the top of the cards, wide: how far it may spread, high: the room above
+export function street(c, x, y, wide, high, t, up = 1) {
+  const T = Math.floor(t * 12) / 12, B = Math.floor(t * 12) % 3, few = wide < 560;
+  // the blow itself, still in the air
+  for (let i = 0; i < 74; i++) { const a = -Math.PI * (.03 + .94 * i / 73), r = rnd(i + 3), d = high * (.35 + .5 * r), X = x + Math.cos(a) * wide * .3; tuft(c, X, y + 14, Math.atan2(-Math.sin(-a) * high * 1.1, Math.cos(a) * wide * .4) , (d + 40) * up, 3 + r * 6, .02 * (rnd(i + B * 40) - .5), i % 5 === 0 ? 'rgba(246,227,194,.34)' : i % 2 ? 'rgba(196,71,12,.42)' : 'rgba(13,8,6,.8)'); }
+  SCENE.forEach(([k, px, py, s, tilt], i) => { if (few && (i === 0 || i === 5 || i === 4 || i > 9)) return; const S = Math.min(high / 250, 1.25) * s, spread = few ? 1.55 : 1, hang = Math.sin(T * .9 + i * 1.9) * 7 * S, u = 1 - (1 - up) ** 2; c.save(); c.translate(x + px * wide * spread, y + 20 - (py * high * .86 + 24) * u + hang + (1 - u) * 60); c.rotate(tilt * u + Math.sin(T * .55 + i * 2.3) * .09 + (k === 'cover' ? T * .25 : 0) + (1 - up) * 2); c.scale(S, S); THING[k](c, B, i * 13 + 5); c.restore(); });
+  // grit that rises slowly
+  for (let i = 0; i < 34; i++) { const f = (T * (.05 + rnd(i) * .07) + rnd(i + 9)) % 1, X = x + (rnd(i + 20) - .5) * wide, s = 2 + rnd(i + 2) * 4; tuft(c, X, y - f * high * 1.05, i + T, s * 2.2 * (1 - f), s * (1 - f), .1, [W, O, K][i % 3]); }
 }

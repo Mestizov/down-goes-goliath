@@ -1,7 +1,7 @@
-// Who looks over the cards: a wolf spirit for Oathless, Talus with his hands on the card, Nightveil crouched on its edge. Drawn in strokes, twelve pictures a second, like a hand-drawn film.
-import {wolf, tuft, rnd} from './ink-wolf.js';
-import {night} from './ink-night.js';
-import {talus, hand} from './ink-talus.js';
+// What hangs over the cards. Oathless: a wolf spirit that floats about. Talus: the street in the air, just after the punch. Nightveil: the moon, cut in two and closing again. Drawn in strokes, twelve pictures a second, like a hand-drawn film.
+import {wolf, spirit, whereWolf, tuft, rnd} from './ink-wolf.js';
+import {moon, bats, cloudbank} from './ink-night.js';
+import {street} from './ink-talus.js';
 const RIM = {talus: ['#f6e3c2', '#4fd67c', '#4b9bff', '#ff5fd6'], nightveil: ['#b49bff', '#5fe08a', '#5fa8ff', '#ff5fd6'], oathless: ['#0d0a10', '#1d8a42', '#1f62cf', '#d61f9c']};
 // the edge of a card, by hand. Each fighter's hand: chisel cuts, splinters of glass, a wet brush
 const EDGE = {
@@ -9,12 +9,12 @@ const EDGE = {
   nightveil(c, x, y, w, h, col, T, B) { for (const [px, py, a, L] of [[x, y, 0, w], [x + w, y, Math.PI / 2, h], [x + w, y + h, Math.PI, w], [x, y + h, -Math.PI / 2, h]]) for (let i = 0; i < 9; i++) { const n = i + L + a * 9, d = L * (rnd(n) * .75 - .06), l = L * (.2 + .34 * rnd(n + 1)), o = (rnd(n + 2) - .35) * 9; const X = px + Math.cos(a) * d + Math.sin(a) * o, Y = py + Math.sin(a) * d - Math.cos(a) * o; tuft(c, X, Y, a + (rnd(n + B * 5) - .5) * .012, l, 2 + rnd(n + 3) * 5, .01, i < 3 ? '#07040f' : i < 6 ? '#4b2ba6' : col); } },
   oathless(c, x, y, w, h, col, T, B) { for (const [px, py, a, L] of [[x - 14, y - 2, 0, w + 34], [x + w + 1, y - 12, Math.PI / 2, h + 30], [x + w + 12, y + h + 1, Math.PI, w + 30], [x - 1, y + h + 10, -Math.PI / 2, h + 26]]) for (let i = 0; i < 6; i++) { const n = i + L + a * 9, o = (i - 2.5) * 2.3; tuft(c, px + Math.sin(a) * o + Math.cos(a) * rnd(n) * 14, py - Math.cos(a) * o + Math.sin(a) * rnd(n) * 14, a + (rnd(n + B * 7) - .5) * .01, L * (.78 + .24 * rnd(n + 1)), i === 0 ? 3 : 2.6 + rnd(n + 2) * 3, (rnd(n + 3) - .5) * .012, i === 0 || i === 4 ? col : '#0d0a10'); } }
 };
-let lean = 0, at = null, alive = 0;
+let alive = 0;
 const ease = v => 1 - (1 - Math.max(0, Math.min(1, v))) ** 3;
 // fresh: a new choice, so they come in with the cards (entrance.js has the rest). Everybody is in place by SET ms
 export function watch(screen, hero, fresh) {
   const dim = screen.querySelector('.dim'), row = dim?.querySelector('.cards') || (dim?.classList.contains('big') ? null : dim?.querySelector('.got')), my = ++alive; if (!row) return; const cards = [...row.children], px = Math.min(devicePixelRatio || 1, 1.5), sheet = z => { const c = document.createElement('canvas'); c.className = 'ink'; c.ariaHidden = 'true'; c.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;z-index:${z}`; return c; }, back = sheet(0), front = sheet(4); row.append(back, front);
-  row.style.position = 'relative'; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; const T0 = performance.now() - (fresh && !calm ? 0 : 1e5), SET = {oathless: 760, talus: 980, nightveil: 700}[hero]; if (fresh) at = null; let last = -1, held = 0, was = '';
+  row.style.position = 'relative'; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; const T0 = performance.now() - (fresh && !calm ? 0 : 1e5), SET = {oathless: 760, talus: 980, nightveil: 700}[hero]; let last = -1, held = 0, was = '';
   // a long title pushes the cards down when it stands over one of them
   const head = dim.querySelector('.head'); let fitted = 0; const fit = () => { const w = dim.clientWidth; if (!head || w === fitted) return; fitted = w; row.style.marginTop = ''; const edge = head.offsetLeft + head.offsetWidth; for (let i = 0; i < 6; i++) { const under = cards.filter(c => row.offsetLeft + c.offsetLeft < edge), gap = head.offsetTop + head.offsetHeight + 16 - (row.offsetTop + Math.min(...under.map(c => c.offsetTop))); if (!under.length || gap <= 0) break; row.style.marginTop = parseFloat(getComputedStyle(row).marginTop) + gap + 'px'; } };
   const draw = now => {
@@ -22,16 +22,14 @@ export function watch(screen, hero, fresh) {
     fit(); const W = dim.clientWidth, rowX = row.offsetLeft, top = row.offsetTop, H = top + row.offsetHeight + 40, st = `left:${-rowX}px;top:${-top}px;width:${W}px;height:${H}px`; for (const c of [back, front]) { if (c.width !== Math.round(W * px) || c.height !== Math.round(H * px)) { c.width = W * px; c.height = H * px; } c.style.left = -rowX + 'px'; c.style.top = -top + 'px'; c.style.width = W + 'px'; c.style.height = H + 'px'; }
     const hv = cards.findIndex(c => c.matches(':hover')); held = hv >= 0 ? hv : Math.max(0, cards.findIndex(c => c.classList.contains('sel'))); if (calm) { const now = [W, H, held, ...cards.map(c => c.offsetLeft + ':' + c.offsetTop + ':' + c.offsetHeight)].join(); if (now === was) return; was = now; }
     const cb = back.getContext('2d'), cf = front.getContext('2d'); for (const c of [cb, cf]) { c.setTransform(px, 0, 0, px, 0, 0); c.clearRect(0, 0, W, H); }
-    const box = c => ({x: rowX + c.offsetLeft, y: top + c.offsetTop, w: c.offsetWidth, h: c.offsetHeight}), held1 = box(cards[held] || cards[0]), b = held1.y > top + 10 ? box(cards[0]) : held1, tight = W < 641, mid = tight ? W * .69 : W / 2, title = dim.querySelector('.head')?.offsetWidth || 0;
-    // the drawing keeps clear of the title, as far as the card is wide
-    const Z = parseFloat(getComputedStyle(row).getPropertyValue('--sky')) || 260, cx = held1.x + held1.w / 2, want = tight ? 0 : (cx - W / 2) / (W / 2), stand = tight ? mid : Math.max(b.x + b.w / 2, Math.min(b.x + b.w - .16 * Z, 36 + title + .5 * Z)); lean = calm ? want : lean + (want - lean) * .38; at = at === null || calm ? stand : at + (stand - at) * .5;
-    if (hero === 'oathless') { const s = Z / 346, X = mid + lean * W * .1, Y = top - 86 * s;
-      if (age >= SET) { wolf(cb, X, Y, s, t, lean); wolf(cf, X, Y, s, t, lean, {snout: true}); } }
-    if (hero === 'talus') { const s = Z / 318; const up = ease((age - 560) / 330); talus(cb, mid + lean * W * .16, top + (34 + 330 * (1 - up)) * s, s, t, lean); const g = cb.createLinearGradient(0, top - 10, 0, top + 60 * s); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); cb.globalCompositeOperation = 'destination-out'; cb.fillStyle = g; cb.fillRect(0, top - 10, W, 400); cb.globalCompositeOperation = 'source-over'; }
-    if (hero === 'nightveil') { const s = Z / 322; cb.globalAlpha = Math.min(1, Math.max(0, (age - 180) / 160)); night(cb, at, b.y + 2, s, t, at > W / 2 + 20 ? -1 : 1, lean); cb.globalAlpha = 1; }
+    const box = c => ({x: rowX + c.offsetLeft, y: top + c.offsetTop, w: c.offsetWidth, h: c.offsetHeight}), tight = W < 641, mid = tight ? W * .69 : W / 2;
+    const Z = parseFloat(getComputedStyle(row).getPropertyValue('--sky')) || 260;
+    const wideAs = Math.min(W, 1500);
+    if (hero === 'oathless' && age >= SET) spirit(cb, W / 2, top - Z, wideAs, Z, Z / 390, t, 0, ease((age - SET) / 900));
+    if (hero === 'talus') street(cb, W / 2, top, wideAs, Z, t, ease((age - 330) / 620));
+    if (hero === 'nightveil') { const r = Z * .54, y = top - Z * .47; cb.globalAlpha = Math.min(1, Math.max(0, (age - 180) / 160)); moon(cb, mid, y, r, t, W); bats(cb, mid, y, r, t, W); cloudbank(cb, W / 2, top, W, Z, t); cb.globalAlpha = 1; }
     if (age > 300) cards.forEach((c, i) => { if (age < 300 + i * 80) return; const r = box(c), tier = +(c.className.match(/tier(\d)/)?.[1] || 0), up = i === held; if (up) { cf.save(); cf.shadowColor = cf.strokeStyle = {talus: '#ff8a1c', nightveil: '#8a5cff', oathless: '#ff2f45'}[hero]; cf.shadowBlur = 20 * px; cf.lineWidth = 9; cf.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); cf.restore(); } EDGE[hero](cf, r.x, r.y, r.w, r.h, getComputedStyle(c).getPropertyValue('--g').trim() || RIM[hero][tier], T, B + i * 3); });
-    if (hero === 'oathless' && age < SET) { const s = Z / 346, X = mid + lean * W * .1, Y = top - 86 * s;          // out of the dark at the reader, the jaws over all the cards, shut, and back up to its place
-      const inn = Math.max(0, Math.min(1, age / 210)) ** 1.8, out = ease((age - 400) / 360), view = Math.min(dim.clientHeight, H), big = Math.min(W / 420, view / 330), S = age < 210 ? .35 + (big - .35) * inn : big + (s - big) * out, yy = dim.scrollTop + view * .36, open = age < 210 ? inn : age < 300 ? 1 - ((age - 210) / 90) ** 2 : 0; cf.save(); cf.globalAlpha = Math.min(1, age / 90); wolf(cf, W / 2 + (X - W / 2) * out, yy + (Y - yy) * out, S, t, 0, {open}); cf.restore(); }
-    if (hero === 'talus' && age > 720) { const wide = parseFloat(getComputedStyle(row).getPropertyValue('--hand')) || .95, s = Math.min(wide, b.w / 330) * (1 + .5 * (1 - ease((age - 720) / 150))), l = tight ? mid - 120 * s : b.x + 52 * s, g = tight ? mid + 120 * s : b.x + b.w - 52 * s; hand(cf, l, b.y - 4, s, t, -1); hand(cf, g, b.y - 4, s, t, 1); }
+    // the wolf comes out of the dark at the reader, its jaws over all the cards, shuts them, and swims off
+    if (hero === 'oathless' && age < SET) { const [hx, hy, near] = whereWolf(Math.floor((t + (SET - age) / 1000) * 12) / 12, wideAs, Z), s = Z / 390 * near, X = W / 2 + hx, Y = top - Z + hy, inn = Math.max(0, Math.min(1, age / 210)) ** 1.8, out = ease((age - 400) / 360), view = Math.min(dim.clientHeight, H), big = Math.min(W / 420, view / 330), S = age < 210 ? .35 + (big - .35) * inn : big + (s - big) * out, yy = dim.scrollTop + view * .36, open = age < 210 ? inn : age < 300 ? 1 - ((age - 210) / 90) ** 2 : 0; cf.save(); cf.globalAlpha = Math.min(1, age / 90); wolf(cf, W / 2 + (X - W / 2) * out, yy + (Y - yy) * out, S, t, 0, {open}); cf.restore(); }
   }; draw(performance.now());
 }

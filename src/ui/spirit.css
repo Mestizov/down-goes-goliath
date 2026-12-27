@@ -33,3 +33,8 @@
 /* the title stands on a dark wash, so the moon behind it doesn't swallow the words */
 #game[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)):not(.big) .head{background:#07040fd9;box-shadow:0 0 12px 9px #07040fd9;border-radius:4px}
 @container (max-width:200px){#game[data-hero=talus] .dim .card>h3{font-size:12px;margin-left:-29px}#game .dim .card>:is(.pic,.pair){width:38px;height:38px}#game .dim .card>.tags{margin-left:-29px}}
+
+/* no hands on Talus's cards any more: a narrow band of the poster is enough */
+@media (min-width:641px) and (min-height:481px){#game[data-hero=talus] .dim .card{padding-top:26px}#game[data-hero=talus] .dim .card::before{height:52px}#game[data-hero=oathless] .dim .card{padding-top:8px}}
+#game[data-hero=talus] .dim .card:first-child{padding-top:8px}@media (min-width:641px) and (min-height:481px){#game[data-hero=talus] .dim .card:first-child{padding-top:26px}}@media (max-height:480px) and (min-width:641px){#game[data-hero=talus] .dim .card{padding-top:8px}}
+#game[data-hero=talus] .dim:not(.big) .got>div{padding-top:0;background:#f0dfbf}
