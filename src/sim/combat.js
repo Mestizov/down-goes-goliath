@@ -40,7 +40,7 @@ export function installCombat(W) {
   };
   P.hit = function (f, dmg, o = {}) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
-    if (!o.flat) dmg = this.raised(f, dmg, o);
+    if (!o.flat) dmg = this.raised(f, dmg, o); const fromDark = !!this.night && !o.flat && this.ambAt === f;          // an Ambush
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
     f.hp -= dmg; f.flash = .09;
@@ -49,7 +49,7 @@ export function installCombat(W) {
     const by = this.cur?.by && o.src === this.cur.id ? this.cur.by : o.src; if (by) this.bySrc[by] = (this.bySrc[by] || 0) + real;          // by: Muscle Memory's repeats are its own
     if (f.tremorT > 0 && o.kw !== 'tremor' && !(this.aug.slowboil && o.kw === 'charge')) f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare) * (this.ways ? this.stored(f, o) : 1);
     if (this.night) this.nightOut(f, real, o); else if (this.ways) this.brawlOut(f, real, o);
-    if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big});
+    if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big, crit: !!o.crit || fromDark});          // crit: a hit the rules make at least twice as hard, or the pay-off he builds up to. Only its number looks different (view/nums.js)
     if (this.gear) this.gearHit(f, dmg, o); if (f.hp <= 0 && !f.dead) this.kill(f, o);
     return real;
   };
@@ -72,7 +72,7 @@ export function installCombat(W) {
   P.swung = function (o) { const A = this.aug; if (!o.rep && !o.alone) { this.meleeN = (this.meleeN || 0) + 1; if (A.upyougo && this.meleeN % 3 === 0) { o.lift = true; this.fire('upyougo'); } } if (A.returntosender) this.sendBack(); };
   // one foe out of a blow: what the cards make of the hit, the hit, then what it leaves behind
   P.strikeOne = function (f, d, o) {
-    const A = this.aug, t = o.t, src = o.src, was = {crack: f.crack > 0, burn: f.charge > 0, tremor: f.tremorT > 0, up: this.isUp(f), pile: !!f.pile}, from = {src, kw: o.kw, big: o.big}, by = {src, ready: o.ready, at: o.at}, over = this.nowAt; this.nowAt = o.at;          // nowAt: Packed Tight and Live Pile work once for each attack, also on what an ability or a card adds by itself
+    const A = this.aug, t = o.t, src = o.src, was = {crack: f.crack > 0, burn: f.charge > 0, tremor: f.tremorT > 0, up: this.isUp(f), pile: !!f.pile}, from = {src, kw: o.kw, big: o.big, crit: o.main === f || o.kw === 'force' && o.big}, by = {src, ready: o.ready, at: o.at}, over = this.nowAt; this.nowAt = o.at;          // nowAt: Packed Tight and Live Pile work once for each attack, also on what an ability or a card adds by itself
     if (A.holditin && !o.kw) d *= 1 + this.force / R.forceMax;          // his attacks, not what they set off: twice as hard at every step, a chain would never die out
     const full = d, leave = o.kw ? d * R.hand : d; let zero = d <= 0, wired = false;
     if (A.sweepup && t.proj && !f.pile && !f.dead && this.room(f)) { this.pileAdd([f], {src}); this.fire('sweepup'); zero = true; }
@@ -152,7 +152,7 @@ export function installCombat(W) {
     if (A.shakenloose && shaking) { f.loose = true; this.fire('shakenloose'); }          // so the Quake knows, even if the Shatter kills it first
     if (A.cascade) this.fire('cascade');
     const thin = Math.min(1, R.packed / Math.max(1, this.near(x, y, r).length));
-    this.blow(() => this.near(x, y, r), q => q === f ? dmg : dmg * R.shatterSplash * thin, {src, kw: 'crack', t: this.M.shatter, pierce: true, on: q => { if (A.cascade && q !== f) this.addCrack(q, 4, dmg * R.hand * 1.5, {src, ready: true}); }});
+    this.blow(() => this.near(x, y, r), q => q === f ? dmg : dmg * R.shatterSplash * thin, {src, kw: 'crack', t: this.M.shatter, main: f, pierce: true, on: q => { if (A.cascade && q !== f) this.addCrack(q, 4, dmg * R.hand * 1.5, {src, ready: true}); }});
     if (A.seeingstars && !f.dead) { this.fire('seeingstars'); f.stunT = Math.max(f.stunT, f.boss ? .5 : 1); } if (A.seeingstars) for (const q of this.near(x, y, r).slice()) { q.starT = this.t + 3; q.stunT = Math.max(q.stunT, q.boss ? .5 : 1); }
     if (A.livewound && burning) { this.fire('livewound'); this.later(.05, () => this.overload(f, {died: f.dead, mul: 2})); }
     if (A.shakenloose && shaking && !f.dead) this.quake(f, {mul: 3});

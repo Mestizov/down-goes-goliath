@@ -1,8 +1,9 @@
 // The small drawn things: rocks, slabs, gems, pickups, digits. Flat planes and an ink line, in the sheet's palette.
 import {gearCells} from './gearfx.js';
+import {numCells} from './nums.js';
 const INK = '#14121c';
 export function makeAtlas(fists, ghost, gear) {
-  const W = 1024, H = 768, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), S = {}; let x = 2, y = 2, row = 0; g.lineJoin = 'round'; g.lineCap = 'round';
+  const W = 1024, H = 1280, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), S = {}; let x = 2, y = 2, row = 0; g.lineJoin = 'round'; g.lineCap = 'round';
   const cell = (name, w, h, draw) => { if (x + w + 2 > W) { x = 2; y += row + 4; row = 0; } g.save(); g.translate(x + w / 2, y + h / 2); draw(g, w, h); g.restore(); S[name] = {u0: x / W, v0: y / H, u1: (x + w) / W, v1: (y + h) / H, w, h}; x += w + 4; row = Math.max(row, h); };
   const poly = (pts, fill, line = 0, ink = INK) => { g.beginPath(); pts.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](a, b)); g.closePath(); if (line) { g.lineWidth = line; g.strokeStyle = ink; g.stroke(); } if (fill) { g.fillStyle = fill; g.fill(); } };
   const disc = (r, fill, line = 0, ox = 0, oy = 0) => { g.beginPath(); g.arc(ox, oy, r, 0, 7); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.stroke(); } g.fillStyle = fill; g.fill(); };
@@ -47,9 +48,8 @@ export function makeAtlas(fists, ghost, gear) {
   for (const q of [0, 1]) cell('wolf' + q, 128, 60, () => { const leg = (x, y, d) => poly([[x - 5, y * .5], [x + 7, y * .5], [x + d + 5, y], [x + d - 5, y + Math.sign(y)]], '#9fc4f5', 5), k = q ? 1 : -1; leg(22, 21, 15 * k); leg(22, -21, -13 * k); leg(-22, 20, -15 * k); leg(-22, -20, 13 * k); poly([[-32, -5], [-60, -9 * k], [-50, 1], [-60, 7 - 3 * k], [-32, 6]], '#d5e6ff', 5); const body = [[-38, 0], [-28, -12], [-4, -10], [16, -14], [32, -9], [38, 0], [32, 9], [16, 14], [-4, 10], [-28, 12]]; poly(body, '#cfe2ff', 6); poly([[-34, 0], [-24, -5], [20, -6], [32, 0], [20, 6], [-24, 5]], '#ffffff'); poly([[30, -10], [40, -13], [32, -22], [28, -12]], '#9fc4f5', 4); poly([[30, 10], [40, 13], [32, 22], [28, 12]], '#9fc4f5', 4); poly([[28, 0], [32, -10], [44, -9], [61, -3], [61, 3], [44, 9], [32, 10]], '#ffffff', 5); poly([[40, -3], [48, -5.5], [46, -2]], '#c4243c'); poly([[40, 3], [48, 5.5], [46, 2]], '#c4243c'); });
   cell('fang', 30, 56, () => { poly([[-11, -24], [11, -24], [7, 2], [0, 25], [-7, 2]], '#eef0f7', 6); poly([[2, -24], [11, -24], [7, 2], [0, 25]], '#aeb6d0'); });
   cell('maw', 168, 92, () => { poly([[-78, 30], [-80, -6], [-58, -34], [-26, -42], [0, -36], [26, -42], [58, -34], [80, -6], [78, 30], [60, 4], [30, -8], [0, -10], [-30, -8], [-60, 4]], '#1a0b13', 6); poly([[-72, 8], [-68, -8], [-50, -26], [-22, -34], [0, -28], [22, -34], [50, -26], [68, -8], [72, 8], [56, -8], [28, -18], [0, -20], [-28, -18], [-56, -8]], '#8f1b30'); for (const [x, y, h, w] of [[-67, 6, 36, 8], [67, 6, 36, 8], [-46, -4, 26, 7], [46, -4, 26, 7], [-26, -9, 40, 8], [26, -9, 40, 8], [-8, -11, 20, 6], [8, -11, 20, 6]]) poly([[x - w, y - 4], [x + w, y - 4], [x, y + h]], '#f7f8fd', 4); });
-  g.font = 'italic 900 40px Archivo, "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const ch of '0123456789k.+!') { const w = Math.ceil(g.measureText(ch).width) + 12; cell('n' + ch, w, 48, () => { g.strokeStyle = INK; g.lineWidth = 9; g.strokeText(ch, 0, 2); g.fillStyle = '#fff'; g.fillText(ch, 0, 2); }); }
-  if (y + row > H) throw new Error('atlas is full: ' + (y + row)); return {canvas: c, S};
+  numCells(cell, S, g);
+  if (y + row > H) throw new Error('atlas is full: ' + (y + row)); return {canvas: c, S}; 
 }
 // The street in the afternoon: pale concrete, violet joints, and across it the hard cobalt shadows of a city that is not drawn: water towers, aerials,
 // wires, the edge of a roof. Two blocks by two, so what repeats is far apart. The picture is TILE of the world's units wide.

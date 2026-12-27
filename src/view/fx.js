@@ -7,6 +7,7 @@ import {stage, grow, kwOf} from './anime.js';
 import {LOOK, stroke, rim} from './looks.js';
 import {BY_ID} from '../data/abilities.js';
 import {gearEvent, TINT} from './gearfx.js';
+import {drawNums, lifeOf} from './nums.js';
 // Turns what the simulation says happened into drawings, for the flat view and the 3D one alike: everything has a real height (z).
 // House rules, from the references: the brightest moment sits in the first quarter of an effect; it dies by breaking up, not by
 // fading; white is saved for contact; danger owns pink-red and nothing of Talus's uses it; and there is a light budget, so
@@ -101,7 +102,7 @@ export class FX {
     const p = w.p, pal = kwPal[e.kw] ?? PAL.force, S = this.sound, lv = w.force >= 100 ? 2 : w.force >= 45 ? 1 : 0;
     if (e.ult && e.r && !e.small) this.gild(e); if (w.night ? nightEvent(this, e, w) : w.oath && oathEvent(this, e, w)) return;
     switch (e.k) {
-      case 'num': return this.number(e);
+      case 'num': this.hero = w.hero; return this.number(e);
       // his fists
       case 'swipe': { const big = e.n === 2, q = big ? 1.25 : 1.08, x = e.x + Math.cos(e.ang) * e.r * .72, y = e.y + Math.sin(e.ang) * e.r * .72; this.s('air', K.swipe, e.x, e.y, CH, e.r * q, e.r * q * (e.n === 1 ? -1 : 1), {life: big ? .27 : .2, rot: e.ang, p0: big ? 1.25 : 1.02, pal: PAL.force, key: true}); this.spark(x, y, CH, big ? 46 : 30); this.sparks(x, y, CH, 4, 420, [1, .75, .4], e.ang, 1.6); this.shake(.05, Math.cos(e.ang) * 3, Math.sin(e.ang) * 3); S.push(['punch', big ? 1 : .6]); return; }
       case 'jab': { if (e.src === 'piledriver') { const c = Math.cos(e.ang), s = Math.sin(e.ang); this.s('air', K.punch, e.x - c * 34, e.y - s * 34, CH, 52, 24, {life: .2, rot: e.ang, pal: PAL.crack, key: true}); this.s('ground', K.slam, e.x, e.y, 0, 30, 30, {life: .3, pal: PAL.crack}); this.spark(e.x, e.y, CH, 26, PAL.force, {life: .13}); this.shake(.03); S.push(['punch', .7]); return; } const c = Math.cos(e.ang), s = Math.sin(e.ang), k = c < 0 ? -1 : 1, ox = rr(-15, 15), oz = CH + rr(-17, 17); this.p('fist' + lv, e.x + ox - c * 20, e.y - s * 20, {z: oz, vx: c * 260, vy: s * 260, rot: e.ang, size: 46 + e.r * .35, life: .09, end: 1, k}); if (R() < .6) this.p('ghost', e.x + ox - c * 44, e.y - s * 44, {z: oz, vx: c * 300, vy: s * 300, rot: e.ang, size: 42, life: .1, a: 0, c: [.7, .7, .7], k}); this.spark(e.x + ox, e.y, oz, 22 + e.r * .3, PAL.force, {life: .13}); this.shake(.022); S.push(['jab', 1]); return; }
@@ -169,8 +170,8 @@ export class FX {
     }
   }
   number(e) {
-    if (!this.set.nums || e.kw === 'burn') return; const N = this.nums; for (let i = N.length - 1; i >= 0 && i > N.length - 26; i--) { const q = N[i]; if (q.t < .13 && q.kw === e.kw && Math.abs(q.x - e.x) < 24 && Math.abs(q.y - e.y) < 24) { q.v += e.v; q.t = Math.min(q.t, .04); return; } }
-    if (N.length > 64) { if (e.v < 40 && !e.big) return; N.shift(); } N.push({x: e.x + rr(-5, 5), y: e.y, z: 36, v: e.v, kw: e.kw, big: e.big, t: 0, vx: rr(-16, 16)});
+    if (!this.set.nums || e.kw === 'burn') return; const N = this.nums; for (let i = N.length - 1; i >= 0 && i > N.length - 26; i--) { const q = N[i]; if (q.t < .13 && q.kw === e.kw && !!q.crit === !!e.crit && Math.abs(q.x - e.x) < 24 && Math.abs(q.y - e.y) < 24) { q.v += e.v; q.t = Math.min(q.t, .04); return; } }
+    if (N.length > 64) { if (e.v < 40 && !e.big && !e.crit) return; const i = N.findIndex(q => !q.crit); N.splice(Math.max(0, i), 1); } N.push({x: e.x + rr(-5, 5), y: e.y, z: 36, v: e.v, kw: e.kw, big: e.big, crit: e.crit, t: 0, vx: rr(-16, 16)});
   }
 
   update(dt) { // dt of real time; most drawings slow almost to a stop during a hold
@@ -178,7 +179,7 @@ export class FX {
     if (this.wait.length) { const due = this.wait.filter(a => a.t <= this.t); if (due.length) { this.wait = this.wait.filter(a => a.t > this.t); for (const a of due) a.fn(); } }
     for (const L of [this.ground, this.air, this.top]) { let n = 0; for (const s of L) { s.t += q; if (s.t >= s.life) continue; if (s.follow) { s.x = s.follow.x; s.y = s.follow.y; } L[n++] = s; } L.length = n; }
     let n = 0; for (const s of this.parts) { s.t += q; if (s.t >= s.life) continue; if (s.drag) { const d = Math.exp(-s.drag * q); s.vx *= d; s.vy *= d; } s.x += s.vx * q; s.y += s.vy * q; s.rot += s.vr * q; if (s.g) { s.vz -= s.g * q; s.z += s.vz * q; if (s.z < 0) { s.z = 0; if (s.rest && Math.abs(s.vz) > 60) { s.vz *= -s.rest * .7; s.vx *= .5; s.vy *= .5; s.vr *= .4; } else { s.vz = 0; s.vx = s.vy = s.vr = 0; s.g = s.rest ? 0 : s.g; } } } else s.z += s.vz * q; this.parts[n++] = s; } this.parts.length = n;
-    n = 0; for (const s of this.nums) { s.t += q; if (s.t >= .62) continue; s.x += s.vx * q; s.z += (s.t < .1 ? 150 : 26) * q; this.nums[n++] = s; } this.nums.length = n;
+    n = 0; for (const s of this.nums) { s.t += q; if (s.t >= lifeOf(s)) continue; this.nums[n++] = s; } this.nums.length = n;
     n = 0; for (const s of this.giants) { s.t += q; if (s.t < s.life) this.giants[n++] = s; } this.giants.length = n;
     n = 0; for (const s of this.props) { s.t += q; if (s.t >= s.life + (s.stay || 0)) continue; this.props[n++] = s; } this.props.length = n;
   }
@@ -199,8 +200,5 @@ export class FX {
   }
   // on pale paper, light can't be added: what used to glow is drawn in its full colour and fades out
   drawParts() { for (const s of this.parts) { const k = s.t / s.life, z = s.end ? 1 + (s.end - 1) * k : k > .72 ? 1 - (k - .72) / .28 : 1, fade = s.a === 0 ? 1 - k : 1; this.r.spr(s.spr, s.x, s.y, s.z, s.w * z, s.k < 0 ? s.rot + Math.PI : s.rot, s.a === 0 ? bright(s.c) : s.c, s.a === 0 ? fade : s.a, s.k, 0, s.stretch); } }
-  drawNums() {
-    const col = {null: [1, .97, .9], crack: [.88, .8, 1], charge: [1, .5, .34], launch: [.62, .9, 1], tremor: [1, .84, .4], pile: [.82, .87, .97], nova: [1, .84, .4], shadow: [.72, .62, 1], mark: [.96, .89, .4], detonate: [1, .9, .42]};
-    for (const n of this.nums) { const v = Math.round(n.v), str = v >= 10000 ? (v / 1000).toFixed(0) + 'k' : v >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.max(1, v)), pop = n.t < .05 ? 1.55 - n.t * 6 : n.t < .1 ? 1.25 - (n.t - .05) * 5 : 1, end = n.t > .46 ? 1 - (n.t - .46) / .16 : 1, sz = Math.min(2, .62 + Math.log10(Math.max(1, n.v)) * .2 + (n.big ? .28 : 0)) * pop * .5 * LENS.small; this.r.text(str, n.x, n.y, n.z, sz, end, col[n.kw] || col.null, n.t < .04 ? .8 : 0); }
-  }
+  drawNums() { drawNums(this.r, this.nums, this.hero, LENS.small); }
 }

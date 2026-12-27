@@ -5,6 +5,7 @@ import {HEROES, HERO_IDS} from '../data/heroes.js';
 import {Scene} from '../view/scene.js';
 import {Scene3D} from '../view/scene3d.js';
 import {Hud} from './hud.js';
+import {NUM_FONTS} from '../view/nums.js';
 import {choiceHtml, listHtml, buildHtml} from './cards.js';
 import {ULT, WAKES} from '../data/unleashed.js';
 import {time, star, KW, esc} from './words.js';
@@ -27,7 +28,7 @@ for (const [n, c] of Object.entries(canvases)) { c.addEventListener('webglcontex
 
 // ── the two views. Either can draw the same fight, so switching works in the middle of one.
 async function useView(name) {
-  if (!views[name]) { const c = canvases[name]; views[name] = (async () => { await Promise.all(['italic 900 40px Archivo', '900 40px Archivo'].map(f => document.fonts.load(f))).catch(() => {}); /* the numbers in the fight are drawn with them */ const v = new (name === '3d' ? Scene3D : Scene)(c); if (name === '3d') v.aa = set.sharp === 'full'; await v.load('assets/'); return v; })(); }
+  if (!views[name]) { const c = canvases[name]; views[name] = (async () => { await Promise.all(['italic 900 40px Archivo', ...NUM_FONTS].map(f => document.fonts.load(f))).catch(() => {}); /* the numbers in the fight are drawn with them */ const v = new (name === '3d' ? Scene3D : Scene)(c); if (name === '3d') v.aa = set.sharp === 'full'; await v.load('assets/'); return v; })(); }
   const old = scene; let next; try { next = await views[name]; if (w) await next.wear?.(w.hero); } catch (e) { delete views[name]; if (name === '3d' && views['2d'] === undefined) { set.view = '2d'; return useView('2d'); }
     if (!scene) throw e; console.warn(e); if (set.view === name) { set.view = canvases['3d'].hidden ? '2d' : '3d'; apply(); hud.toast('That view did not load'); if (mode === 'settings') settings(back); else if (state === 'title' && !mode) title(); } return; }
   if (set.view !== name) return; if (old && old !== next) { old.fxs.sound.length = 0; } scene = next; scene.wear?.(w ? w.hero : set.hero)?.catch?.(() => {}); canvases['3d'].hidden = name !== '3d'; canvases['2d'].hidden = name !== '2d'; apply(); fit(); if (w && old !== next) scene.reset();
