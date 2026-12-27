@@ -175,7 +175,7 @@ const C = (id, name, kind, keys, tier, text, o) => ({id, name, kind, keys, tags:
 const ABILITY_KEY = {haymaker: 'force', beatdown: 'crack', skyvault: 'launch', ragdoll: 'pile', debris: 'charge', clothesline: 'pile', flywheel: 'force'};
 // Cards that go on an ability he chooses (sim/ties.js, sim/brawlties.js). NO_CAST never go off by themselves, NONSTOP are left out at every rank, because they stop resting along the way or hold on to foes. Others stop resting only when Unleashed (w.endless), and are left out from then on
 const NO_CAST = ['immovable', 'payback', 'bobandweave', 'loosecable', 'walkitoff'], NONSTOP = ['debris', 'headlock', 'punchingbag', 'manholecover', 'drumroll'], goes = (w, ab) => !NO_CAST.includes(ab.id), quick = (w, ab) => goes(w, ab) && !NONSTOP.includes(ab.id) && !w.endless(ab);
-const walked = (w, ab) => ab?.id === 'walkitoff' ? 'Walk It Off deals no damage itself, so all your attacks count as Walk It Off while some of the damage you took is still to come.' : '';
+const walked = (w, ab) => ab?.id === 'walkitoff' ? 'Walk It Off deals no damage itself, so all your attacks count as Walk It Off while some of the damage you took is still to come. Those attacks don\'t get the damage bonus of this card.' : '';
 const MIX = {crack: '1 Crack', charge: '1 Charge', tremor: 'a Tremor', launch: 'a Launch, 8 times a second at most', pile: 'a place in your Pile', force: 'half a Force for you'}, mixes = (w, ab) => { const k = ab && w.other1(ab.id); return [k ? `Right now each hit gives ${MIX[k]}.` : '', walked(w, ab)].filter(Boolean).join(' '); };
 const tie = (id, name, tier, text, sort, o) => C(id, name, 'tie', o?.keys || [], tier, `${text} {x} and everything it sets off deal ${PUSH.tie}% more damage.`, {tie: true, sort, note: o?.note, also: o?.also});
 export const AUGMENTS = [
@@ -204,7 +204,7 @@ export const AUGMENTS = [
   own('haymaker', 'windup', 'Wind It Up', 1, '*Each foe you hit with another Melee attack makes Haymaker ready 0.05 seconds sooner*, up to 0.5 seconds for each attack.', {role: 'more'}),
   own('haymaker', 'swingthrough', 'Swing Through', 2, '*When Haymaker kills a foe, the damage that was left over goes on to the next foe in the line*, on top of the damage that foe takes anyway.', {role: 'sets'}),
   own('haymaker', 'counterpunch', 'Counterpunch', 1, '*When a Guard blocks a hit, or one hit takes 10 HP or more, Haymaker goes off at once* as if your Force bar were full. At most once every 2 seconds.', {role: 'by'}),
-  own('beatdown', 'notfinished', 'Not Finished', 1, '*Each foe Beatdown kills adds 1 punch to your next Beatdown*, up to 12.', {role: 'more'}),
+  own('beatdown', 'notfinished', 'Not Finished', 1, '*Each foe that a punch of Beatdown kills adds 1 punch to your next Beatdown*, up to 12.', {role: 'more'}),
   own('beatdown', 'lookatme', 'Look at Me', 1, '*While Beatdown hits a foe, the foes near it stop and watch.* Those foes don\'t walk or attack until Beatdown is over. Bosses still do.', {role: 'sets'}),
   own('beatdown', 'tagin', 'Tag In', 2, '*Every 6th foe that Shatters starts another Beatdown* on the highest-HP foe next to it. Shatters from Beatdown don\'t count.', {role: 'by'}),
   own('skyvault', 'noelevator', 'No Elevator', 1, '*Every Crash near you makes Skyvault ready 0.3 seconds sooner*, up to 3 seconds for each jump. Crashes from Skyvault don\'t count.', {role: 'more'}),
@@ -251,7 +251,7 @@ export const KNACKS = [
   N('bigtarget', 'Big Target', 'You deal {v}% more damage to Armored foes.', [15, 23, 35, 55]),
   N('smallfry', 'Small Fry', 'You deal {v}% more damage to foes that aren\'t Armored and aren\'t bosses.', [8, 12, 18, 30]),
   N('streetfood', 'Street Food', 'Food from street lamps also makes you deal {v}% more damage for 20 seconds.', [25, 38, 55, 90]),
-  N('heavythings', 'Lift With Your Back', 'Things you put on the street (cars, hydrants, dumpsters, fuse boxes) deal {v}% more damage.', [20, 30, 45, 75], {needs: STREET}),
+  N('heavythings', 'Lift With Your Back', 'Things you put on the street (cars, hydrants, dumpsters, fuse boxes) deal {v}% more damage. For Compact Car, this is the damage when it slides, not when it lands.', [20, 30, 45, 75], {needs: STREET}),
   N('stayput', 'Built to Last', 'Things you put on the street stay {v}% longer.', [20, 30, 45, 75], {needs: [...STREET, 'epicenter', 'liveground']}),
   N('holdthem', 'Good Grip', 'Foes you stun, root or hold stay that way {v}% longer. Bosses don\'t.', [20, 30, 45, 75]),
   N('heldstill', 'Hold It for Me', 'You deal {v}% more damage to foes that are stunned, rooted or held.', [12, 18, 28, 45]),
