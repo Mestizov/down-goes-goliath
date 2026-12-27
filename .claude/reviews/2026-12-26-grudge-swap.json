@@ -1,0 +1,20 @@
+{
+  "work": "Swapping Death Mark away lets its Grudge go, so the Mark runs out and pays",
+  "team": "combat",
+  "session": "cse_011fmBmGhc6r3MWMbzo5BtsT",
+  "base": "6264782", "head": "317459d",
+  "rounds": [
+    {
+      "at": "2026-12-26T23:48:37Z",
+      "reviewer": {"agent": "a742421b3702efa99", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 3, "not_checked": ["the game in a browser", "speed and frame rate", "npm test on the base", "similar timing problems in other abilities"]},
+      "monitor": {"agent": "ae31d0498fdc59f41", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+    },
+    {
+      "at": "2026-12-27T00:00:30Z",
+      "base": "c626bf4", "head": "317459d",
+      "reviewer": {"agent": "a394f192500c2f2d8", "model": "claude-opus-5-6", "verdict": "PASS", "findings": 1, "not_checked": ["the game in a browser", "frame rate", "Open Account, One Name and Countdown combined with a double use"]},
+      "monitor": {"agent": "a8b1df24d5a890237", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+    }
+  ],
+  "outcome": "passed"
+}

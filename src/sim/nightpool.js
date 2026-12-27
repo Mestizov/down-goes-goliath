@@ -108,7 +108,7 @@ function snag(w, ab, s, f, key, ang) { if (f.dead || !w.touch(f, key, ab.ult ? w
 
 export function installPool(W) {
   const P = W.prototype;
-  P.initPool = function () { this.tagged = {deathmark: new WeakSet(), badfeeling: new WeakSet()}; this.fallen = 0; this.host = null; this.moreT = this.overT = this.askT = this.youT = this.hereT = this.lookIn = this.lookOut = -99; this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
+  P.initPool = function () { this.tagged = {deathmark: new WeakSet(), badfeeling: new WeakSet()}; this.fallen = 0; this.host = null; this.owed = false; this.moreT = this.overT = this.askT = this.youT = this.hereT = this.lookIn = this.lookOut = -99; this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
   // The deck of this run (heroes.js, `deck`: the share of his cards that is in it). With so many cards, two that belong together would hardly ever meet. The rest stays away until the next run.
   // Every keyword keeps two abilities that can start it, and a link that Unleashes an ability of this deck is always in, and so are the cards made for one ability
   P.dealDeck = function (part) {
@@ -245,10 +245,12 @@ export function installPool(W) {
   };
   P.tieUsed = function (ab) {
     const p = this.p, id = ab.id;
-    if (this.tiedOn('oncemore', id) && (ab.moreN = (ab.moreN || 0) + 1) >= 3 && !(this.t - this.moreT < 1.5)) { ab.moreN = 0; this.moreT = this.t; this.later(.4, () => { if (this.tieOf('oncemore') === ab && this.goNow(ab)) this.fire('oncemore'); }); }
+    if (this.tiedOn('oncemore', id) && (ab.moreN = (ab.moreN || 0) + 1) >= 3 && !this.owed && !(this.t - this.moreT < 1.5)) { ab.moreN = 0; this.owed = true; this.later(.4, () => this.onceMore(ab, this.t + 3)); }
     if (this.tiedOn('oneforyou', id) && !(this.t - this.youT < 1)) { const l = this.near(p.x, p.y, 380).slice().sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 5); if (l.length) { this.youT = this.t; this.fire('oneforyou'); this.mirror(l[0], this.boonDmg('knife') * 2, id); for (const f of l) this.knife({x: p.x, y: p.y, ang: this.aim(f), dmg: this.boonDmg('knife') * 2, src: id, pierce: 3}); } }
     if (this.tiedOn('overthere', id) && !(this.t - this.overT < 1)) { const q = standing(this).pop(); if (q) { this.overT = this.t; this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.fire('overthere'); } else this.overT = -99; }); } }
   };
+  // with nobody it can hit just then, the second use waits for somebody, up to 3 seconds
+  P.onceMore = function (ab, till) { if (this.tieOf('oncemore') === ab) { if (this.goNow(ab)) { this.moreT = this.t; this.fire('oncemore'); } else if (this.t < till) return this.later(.1, () => this.onceMore(ab, till)); } this.owed = false; };
   P.tieWound = function () { const ab = this.tieOf('hadtoask'); if (ab && !(this.t - this.askT < 3) && this.goNow(ab)) { this.askT = this.t; this.fire('hadtoask'); this.also(ab); } };
   // Last Breath goes off by itself when a Veil ends: then that is its use, not one more
   P.tieVeil = function (k = this.veiled ? 'lookIn' : 'lookOut') { const ab = this.tieOf('whiletheylook'); if (!ab || k === 'lookOut' && ab.st.own === this.t) return; if (this.nowIn) { this.later(0, () => this.tieVeil(k)); return; }          // the Veil began in the middle of what another Boon set off: right after it

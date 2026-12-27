@@ -1,0 +1,106 @@
+{
+  "work": "Uses set off by a hit, a kill or a Veil count for the Boons that count uses, and What Goes Up shows its stack (Nightveil)",
+  "team": "combat",
+  "session": "cse_011fmBmGc1WKFXYJmdJwRzYp",
+  "base": "a60862d",
+  "head": "8625754",
+  "rounds": [
+    {
+      "at": "2026-12-26T23:40:00Z",
+      "base": "a60862d",
+      "head": "1eb3fb2",
+      "reviewer": {
+        "agent": "aa876fdfa78179ff7",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 7,
+        "not_checked": [
+          "real phone",
+          "real Goliath fight",
+          "motion and sound"
+        ]
+      },
+      "monitor": {
+        "agent": "a74ef3a65781a46a0",
+        "model": "claude-opus-5-5",
+        "verdict": "REDO",
+        "cut_corners": [
+          "four abilities with odd counts in the test output were not mentioned"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-26T23:46:00Z",
+      "base": "1eb3fb2",
+      "head": "5092d27",
+      "reviewer": {
+        "agent": "a468a2773bf83276c",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 4,
+        "not_checked": [
+          "browser",
+          "win rates",
+          "Hard"
+        ]
+      },
+      "monitor": {
+        "agent": "a85cde817e8dbf2c5",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-26T23:50:00Z",
+      "part": "redo of round 1: the four odd abilities",
+      "base": "a60862d",
+      "head": "025da9d",
+      "reviewer": {
+        "agent": "a8c7039960cecddca",
+        "model": "claude-opus-5-6",
+        "verdict": "PASS",
+        "findings": 2,
+        "not_checked": [
+          "the other abilities",
+          "rest of the diff"
+        ]
+      },
+      "monitor": {
+        "agent": "ac1d07557847bd9d0",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T00:09:00Z",
+      "base": "5092d27",
+      "head": "8625754",
+      "reviewer": {
+        "agent": "a13100cbd37a3f22e",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 6,
+        "not_checked": [
+          "real phone",
+          "Hard win rates",
+          "merged card texts and Grudge fix only read",
+          "motion and sound"
+        ]
+      },
+      "monitor": {
+        "agent": "a560589f48a76993f",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    }
+  ],
+  "open": [
+    "What Goes Up's text pushes Reroll, Banish and Skip off a sideways phone (844x390)",
+    "the three false texts were changed on claude/project-thread-qbgmes after round 3 and not reviewed again",
+    "older: Once More's second use is lost when it finds nobody"
+  ],
+  "outcome": "stopped"
+}
