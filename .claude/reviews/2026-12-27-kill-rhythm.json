@@ -3,7 +3,7 @@
  "team": "levels",
  "session": "session_011fmBmHKaZ3NHban3QBtdV7",
  "base": "70f7e92",
- "head": "7084d22",
+ "head": "8377b82",
  "rounds": [
   {
    "at": "2026-12-27T13:29:00Z",
@@ -49,7 +49,34 @@
     "verdict": "SOUND",
     "cut_corners": []
    }
+  },
+  {
+   "at": "2026-12-27T14:05:00Z",
+   "base": "ad4ae80",
+   "head": "8377b82",
+   "reviewer": {
+    "agent": "ade94712b180c7056",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 5,
+    "not_checked": [
+     "frame rate, a phone, how it feels"
+    ]
+   },
+   "monitor": {
+    "agent": "a5d687973f9f32ec5",
+    "model": "claude-opus-5-5",
+    "verdict": "SOUND",
+    "cut_corners": []
+   }
   }
  ],
- "outcome": "open"
+ "outcome": "stopped",
+ "open": [
+  "After round 3: Talus has 3 rerolls instead of 8, because a planned Talus won as often as an adapting one. Measured (planned 6 of 40, adapting 13 of 40), not read by a reviewer.",
+  "Talus gets about twice the target kills in the last half minutes before Goliath.",
+  "Nightveil and Oathless win about 40% adapting without gear, above the 30% goal. Oathless: planned and adapting are close.",
+  "Hard fell to about 14% wins without gear; HARD in heroes.js was not touched.",
+  "Frame rate, a phone and how it feels: not checked."
+ ]
 }
