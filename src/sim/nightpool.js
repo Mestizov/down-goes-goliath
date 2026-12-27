@@ -159,13 +159,13 @@ export function installPool(W) {
   // foes nearby go for this Shadow for a while
   P.taunt = function (s, time) { if (s.lure) return; s.lure = true; this.lures.push(s); this.later(time, () => { const i = this.lures.indexOf(s); if (i >= 0) { this.lures.splice(i, 1); s.lure = false; } }); };
   // Called Back: a second blade, from the body to your hand. It is never keen, so it can't call another
-  P.callBack = function (f) { if (!this.aug.calledback || this.t < this.callT) return; const a = this.abilities.find(a => a.id === 'batblade'); if (!a) return; this.callT = this.t + 1.5; this.fire('calledback'); const p = this.p; this.moon({x: f.x, y: f.y, ang: atan(p.y - f.y, p.x - f.x), range: a.s.range, dmg: a.s.dmg * .6 * (this.inOne(a) || 1), s: a.s, home: () => p, back: true}); };
+  P.callBack = function (f) { if (!this.aug.calledback || this.t < this.callT) return; const a = this.abilities.find(a => a.id === 'batblade'); if (!a) return; this.callT = this.t + 1.5; this.fire('calledback'); const p = this.p; this.moon({x: f.x, y: f.y, ang: atan(p.y - f.y, p.x - f.x), range: a.s.range, dmg: a.s.dmg * .6 * (this.inOne(a) || 1), s: a.s, home: () => p, back: true}); this.youToo(a); };
 
   // ── what the new Boons and Knacks do with a Slash, foe by foe
   P.cutMul = function (f, one) { const A = this.aug; let k = 1; if (A.reopened && this.t - f.detHit < 2) { k *= 2; this.fire('reopened'); } if (A.holdstill && f.markT > 0) { k *= 1 + Math.min(.75, f.markDmg / 1000); this.fire('holdstill'); } if (one && this.knack.cleanedge) k *= 1 + this.knack.cleanedge / 100; return k; };
   P.afterCut = function (f, o) {
     const A = this.aug; if (f.dead) { if (A.redcarpet && this.carpet < 40) { this.carpet++; this.fire('redcarpet'); } return; } if (!A.finishit || o.src === 'cutthroat' || f.hp > f.maxHp * .2 || !this.touch(f, 'finish', f.boss ? 3 : .5) || !this.ration('finish', 2)) return;
-    const a = this.abilities.find(a => a.id === 'cutthroat'); if (a) { this.fire('finishit'); this.later(.06, () => { if (!f.dead) this.throat(a, f, a.s.dmg * .6 * (this.aug.onaroll ? this.rolling() : 1)); }); }
+    const a = this.abilities.find(a => a.id === 'cutthroat'); if (a) { this.fire('finishit'); this.later(.06, () => { if (f.dead) return; this.throat(a, f, a.s.dmg * .6 * (this.aug.onaroll ? this.rolling() : 1)); this.youToo(a); }); }
   };
   P.wideCut = function (dmg, o) { const s = this.t >= this.footT && !o.shade && this.aug.samefootwork && standing(this).sort((a, b) => d2(a, this.p) - d2(b, this.p))[0]; if (!s) return; this.footT = this.t + 1; this.fire('samefootwork'); const edge = this.aug.afterimageedge, go = () => { if (!this.shades.includes(s)) return; const r = s.r * this.slashReach() * 1.2 * (edge ? 1.3 : 1); s.hitT = this.t; s.act = 'cut'; this.fxn('cut', s.x, s.y, {r, ang: this.p.face, arc: TAU, shade: true}); this.cut(this.near(s.x, s.y, r), dmg * .6 * this.shadeMul(s), {src: o.src, shade: true, kw: 'shadow'}); }; this.later(.12, go); if (edge) { this.fire('afterimageedge'); this.later(.28, go); } };
   // Cutthroat's own blow, and what its Boons make of a kill
@@ -256,10 +256,15 @@ export function installPool(W) {
     if (this.aug.twojobs) for (const ab of this.abilities) if (ab.def.type === 'trap' && this.steadyOn(ab) && (ab.jobsT = (ab.jobsT || 0) + dt) >= 3) { ab.jobsT = 0; this.twice(ab); }
     if (!this.tied) return; const done = new Set(); for (const id in this.tied) { const ab = this.tieOf(id); if (!ab || done.has(ab)) continue; done.add(ab); let n = ab.casts - (ab.sawN ?? ab.casts); ab.sawN = ab.casts; if (this.steadyOn(ab) && (ab.steadyT = (ab.steadyT || 0) + dt) >= 3) { ab.steadyT = 0; n = 1; } if (n > 0) this.tieUsed(ab); }
   };
+  // And One for You: also when a Boon makes the ability strike without a whole use of it
+  P.youToo = function (ab) {
+    const p = this.p, id = ab.id; if (!this.tiedOn('oneforyou', id)) return;
+    const l = this.near(p.x, p.y, 380).slice().sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 5); if (l.length) { this.fire('oneforyou'); this.mirror(l[0], this.boonDmg('knife') * 2, id); for (const f of l) this.knife({x: p.x, y: p.y, ang: this.aim(f), dmg: this.boonDmg('knife') * 2, src: id, pierce: 3}); }
+  };
   P.tieUsed = function (ab) {
     const p = this.p, id = ab.id;
     if (this.tiedOn('oncemore', id) && (ab.moreN = (ab.moreN || 0) + 1) >= 3 && !this.owed && !(this.t - this.moreT < 1.5)) { ab.moreN = 0; this.owed = true; this.later(.4, () => this.onceMore(ab, this.t + 3)); }
-    if (this.tiedOn('oneforyou', id)) { const l = this.near(p.x, p.y, 380).slice().sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 5); if (l.length) { this.fire('oneforyou'); this.mirror(l[0], this.boonDmg('knife') * 2, id); for (const f of l) this.knife({x: p.x, y: p.y, ang: this.aim(f), dmg: this.boonDmg('knife') * 2, src: id, pierce: 3}); } }
+    this.youToo(ab);
     if (this.tiedOn('overthere', id) && !(this.t - this.overT < 1)) { const q = standing(this).pop(); if (q) { this.overT = this.t; this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.fire('overthere'); } else this.overT = -99; }); } }
   };
   // with nobody it can hit just then, the second use waits for somebody, up to 3 seconds
