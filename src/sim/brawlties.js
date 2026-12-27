@@ -10,7 +10,9 @@ export function installBrawlTies(W) {
   const P = W.prototype;
   P.tieEvery1 = function (card, sec) { const L = this.tieLast ||= {}; if (this.t - (L[card] ?? -99) < sec) return false; L[card] = this.t; this.fire(card); return true; };
   // ready at once. One that is still going starts over the moment it is done (`more`, kit.js). That is a use like any other: `counts`, because stepKit() leaves out a use that comes from `more`
-  P.again = function (card, sec) { const ab = this.aug[card] && this.mine(this.tied[card]); if (!ab || ab.more || !(ab.cd > .25 || ab.st.on > 0) || !this.tieEvery1(card, sec)) return; ab.more = ab.counts = true; };
+  P.again = function (card, sec) { const ab = this.aug[card] && this.mine(this.tied[card]); if (!ab || ab.more || !(ab.cd > .25 || ab.st.on > 0) || !this.tieEvery1(card, sec)) return false; return ab.more = ab.counts = true; };
+  // what these two are owed is kept until the ability is away and the card may go off again
+  P.stepAgain = function () { if (this.nineUp && this.again('onnine', 2)) this.nineUp = false; if (this.tieKills >= 10 && this.again('doitagain', 2)) this.tieKills = this.leftOver(this.tieKills, 10); };
   // one more use. True when And Another One makes it go off again
   P.tally = function (ab) { ab.casts++; const n = this.knack.onemore; return n > 0 && ab.casts % n === 0; };
   P.went = function (ab) { if (this.tally(ab)) ab.more = true; this.saw(ab); };
@@ -19,7 +21,7 @@ export function installBrawlTies(W) {
     if (ab.counts) { ab.counts = false; if (this.tally(ab)) ab.more = true; } this.saw(ab);
   };
   P.saw = function (ab) {
-    if (ab.id === this.H.first && this.aug.onnine && (this.nine = (this.nine || 0) + 1) % 9 === 0) this.again('onnine', 2);
+    if (ab.id === this.H.first && this.aug.onnine && (this.nine = (this.nine || 0) + 1) % 9 === 0) this.nineUp = true;          // stepAgain does the rest
     if (this.aug.crowdpleaser && this.tied.crowdpleaser === ab.id && this.tieEvery1('crowdpleaser', 1)) this.addForce(8);
   };
   // one that never stops does not go off any more: every 3 seconds count as a use for Crowd Pleaser
@@ -30,7 +32,7 @@ export function installBrawlTies(W) {
   P.tieHit = function (f, real, o) {
     if (o.made) return;
     if (f.hp <= 0) { const full = real - f.hp;          // the kill itself comes right after this
-      if (this.ofIts('doitagain', o) && (this.tieKills = (this.tieKills || 0) + 1) % 10 === 0) this.later(0, () => this.again('doitagain', 2));          // a moment later: in the ability's own turn its wait has not started yet
+      if (this.ofIts('doitagain', o)) this.tieKills = (this.tieKills || 0) + 1;          // stepAgain does the rest
       if (this.ofIts('thrownout', o) && !f.boss && !f.fixed && !(f.held && !f.held.arms) && this.ration('thrownout', 3)) {
         const id = this.tied.thrownout, o2 = {src: id, kw: 'share', made: true}; this.later(0, () => {
           const c = this.farCrowd(90, 60, f); if (!f.dead || !c) return; this.fire('thrownout');

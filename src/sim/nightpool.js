@@ -111,7 +111,7 @@ function snag(w, ab, s, f, key, ang) { if (f.dead || !w.touch(f, key, ab.ult ? w
 
 export function installPool(W) {
   const P = W.prototype;
-  P.initPool = function () { this.tagged = {deathmark: new WeakSet(), badfeeling: new WeakSet()}; this.fallen = 0; this.host = null; this.owed = false; this.moreT = this.overT = this.askT = this.youT = this.hereT = this.lookIn = this.lookOut = -99; this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
+  P.initPool = function () { this.tagged = {deathmark: new WeakSet(), badfeeling: new WeakSet()}; this.fallen = 0; this.host = null; this.owed = false; this.moreT = this.overT = this.askT = this.youT = this.hereT = this.hereAt = this.lookIn = this.lookOut = -99; this.primeT = false; this.alibi = null; this.trapN = 0; this.carpet = this.tally = this.tallyN = this.roll = 0; this.rollT = this.footT = this.receiptT = this.backT = this.callT = this.blinkT = this.outT = -99; this.dets = []; this.named = this.top = null; this.still = 0; this.sharedN = this.calmed = 0; this.seenN = 99; this.bossesDown = 0; };
   // The deck of this run (heroes.js, `deck`: the share of his cards that is in it). With so many cards, two that belong together would hardly ever meet. The rest stays away until the next run.
   // Every keyword keeps two abilities that can start it, and a link that Unleashes an ability of this deck is always in, and so are the cards made for one ability
   P.dealDeck = function (part) {
@@ -246,7 +246,13 @@ export function installPool(W) {
   P.also = function (ab) { this.tieUsed(ab); this.twice(ab); };
   P.twice = function (ab) { if (this.everyThird(ab)) this.later(.5, () => this.whenAble(ab, this.t + 3)); };
   P.whenAble = function (ab, till) { if (this.abilities.includes(ab) && !this.goNow(ab) && this.t < till) this.later(.1, () => this.whenAble(ab, till)); };          // like Once More: it waits for somebody it can hit
+  P.stepHere = function () {
+    const ab = this.tieOf('whileimhere'), n = ab?.killN; if (!(n >= 8) || this.t - this.hereT < 1 || this.t < this.hereAt) return; const far = {fade: ab.s.r, hollowcloak: ab.s.r, shadowstep: 420, tradingplaces: 420}[ab.id]; if (far && !this.nearest(far)) return;          // these four go off with nobody there too
+    ab.killN = this.leftOver(n, 8);
+    if (this.goNow(ab)) { this.hereT = this.t; this.fire('whileimhere'); this.also(ab); } else { ab.killN = n; this.hereAt = this.t + .1; }          // nobody it can hit just then: it waits for somebody
+  };
   P.watchTies = function (dt) {
+    this.stepHere();
     if (this.aug.twojobs) for (const ab of this.abilities) if (ab.def.type === 'trap' && this.steadyOn(ab) && (ab.jobsT = (ab.jobsT || 0) + dt) >= 3) { ab.jobsT = 0; this.twice(ab); }
     if (!this.tied) return; const done = new Set(); for (const id in this.tied) { const ab = this.tieOf(id); if (!ab || done.has(ab)) continue; done.add(ab); let n = ab.casts - (ab.sawN ?? ab.casts); ab.sawN = ab.casts; if (this.steadyOn(ab) && (ab.steadyT = (ab.steadyT || 0) + dt) >= 3) { ab.steadyT = 0; n = 1; } if (n > 0) this.tieUsed(ab); }
   };
@@ -264,7 +270,7 @@ export function installPool(W) {
     if (this.t - this[k] < 2) return; if (this.goNow(ab)) { this[k] = this.t; this.fire('whiletheylook'); this.also(ab); } };
   P.tieSlain = function (f, o) {
     const id = o.src, w = this; if (!id) return;
-    if (this.tiedOn('whileimhere', id)) { const ab = this.tieOf('whileimhere'); if ((ab.killN = (ab.killN || 0) + 1) >= 8 && !(this.t - this.hereT < 1)) { ab.killN = 0; this.hereT = this.t; this.later(.05, () => { if (this.goNow(ab)) { this.fire('whileimhere'); this.also(ab); } else ab.killN = 8; }); } }
+    if (this.tiedOn('whileimhere', id)) { const ab = this.tieOf('whileimhere'); ab.killN = (ab.killN || 0) + 1; }          // stepHere does the rest
     if (this.tiedOn('looseends', id) && this.ration('ends', 6)) { const l = this.near(f.x, f.y, 240).filter(q => q !== f && !q.dead).sort((a, b) => d2(a, f) - d2(b, f)).slice(0, 3), d = (this.tieOf('looseends').s.dmg || 20) * .5; if (l.length) this.fire('looseends'); for (const q of l) { this.addMark(q, d, {src: id, holds: true}); this.fxArc(f, q, 'mark'); } }
   };
   P.tieHitNight = function (f, o) { if (!this.tiedOn('cleanup', o.src) || f.dead || f.boss || f.final || !(f.hp > 0) || f.hp > f.maxHp * .15 || o.clean) return; this.later(.05, () => { if (f.dead || !this.ration('clean', 12)) return; this.fire('cleanup'); this.fxn('kill', f.x, f.y - f.z, {ang: this.aim(f), r: f.r}); this.hit(f, f.hp + 1, {src: o.src, cut: true, echo: true, clean: true}); this.afterCut(f, {src: o.src}); }); };

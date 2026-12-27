@@ -16,7 +16,7 @@ export function installOathTies(W) {
   // ready at once. Those that wait for a turn or for steps, and those that never stop, go off right now instead, and that is a use like any other
   P.atOnce = function (id) { const ab = this.find(id); if (!ab || id === 'wrongone' /* no card makes it ready sooner */) return; if (!this.stops(ab) || ODD.has(id)) this.useOnce(ab, 1); else this.readyNow(ab); };
   // a use that a card or Muscle Memory made: it counts like any other, if there was somebody in reach. by: as in echo
-  P.useOnce = function (ab, share, by) { const was = this.mixed[ab.id], last = this.lastKind; this.kindNow(ab); if (this.echo(ab, share, by) === false) { this.mixed[ab.id] = was; this.lastKind = last; } else this.as(ab, () => this.used(ab)); };
+  P.useOnce = function (ab, share, by) { const was = this.mixed[ab.id], last = this.lastKind; this.kindNow(ab); if (this.echo(ab, share, by) === false) { this.mixed[ab.id] = was; this.lastKind = last; return false; } this.as(ab, () => this.used(ab)); return true; };
   // his highest-ranked Attack ability, for the cards that make it go off
   P.bestBlade = function (but) { let b = null; for (const a of this.abilities) if (a !== but && !a.silent && a.def.type === 'blade' && a.id !== 'afterimage' && !(this.aug.allfootwork && a.id === 'firstcut') && (!b || a.rank > b.rank)) b = a; return b; };
   P.used = function (ab) {
@@ -26,10 +26,21 @@ export function installOathTies(W) {
     if (on(this, 'swordsays', id) && (ab.st.says = (ab.st.says || 0) + 1) >= D.says && this.tieEvery('swordsays', D.saysGap)) { ab.st.says = 0; const f = this.nearest(D.outLen); this.letOut(f ? this.aim(f) : this.p.face, true); }
   };
   P.tieKill = function (id, o) {
-    if (o.made || !this.tied || this.cur?.mute) return; if (on(this, 'morewhere', id) && (this.tieKills = (this.tieKills || 0) + 1) >= D.where && this.tieEvery('morewhere', D.whereGap)) { this.tieKills = 0; this.atOnce(id); }
+    if (o.made || !this.tied || this.cur?.mute) return; if (on(this, 'morewhere', id)) this.tieKills = (this.tieKills || 0) + 1;          // stepMore does the rest
     if (on(this, 'calltheothers', id) && this.ration('others', D.others)) { this.fire('calltheothers'); this.pack(1, this.wolfDmg(), id, {made: true}); }
   };
   P.tieCounter = function () { if (this.aug.speaksecond) { this.fire('speaksecond'); this.atOnce(this.tied.speaksecond); } };
   P.tieDash = function () { if (this.aug.passingby && this.tieEvery('passingby', D.byGap)) this.atOnce(this.tied.passingby); };
-  P.stepTies = function (dt) { for (const ab of this.abilities) if (!ab.silent && !this.stops(ab) && (ab.st.beat = (ab.st.beat || 0) + dt) >= 2 && this.nearest(300)) { ab.st.beat = 0; this.kindNow(ab); this.used(ab); } };
+  // kept until it can go off: a use whose foes die before the card may go off again would lose them otherwise
+  P.stepMore = function () {
+    const n = this.tieKills, t = this.t, L = this.tieLast ||= {}; if (!(n >= D.where) || t - (L.morewhere ?? -99) < D.whereGap || t < this.moreAt) return; const ab = this.aug.morewhere && this.find(this.tied.morewhere); if (!ab) return;
+    const now = !this.stops(ab) || ODD.has(ab.id); if (!now && !(ab.cd > .25)) return; this.tieKills = this.leftOver(n, D.where);
+    if (now && !this.useOnce(ab, 1)) { this.tieKills = n; this.moreAt = t + .1; return; }          // nobody in its reach: it waits for somebody
+    L.morewhere = t; this.fire('morewhere'); if (!now) this.readyNow(ab);
+  };
+  P.stepKnow = function () {
+    if (!(this.wolfKills >= D.know) || this.t - this.packT < D.knowGap || !this.aug.theyknowtheway || !this.nearest(D.wolfRange)) return; const a = this.find('loosethepack'); if (!a) return;
+    this.wolfKills = this.leftOver(this.wolfKills, D.know); this.packT = this.t; this.fire('theyknowtheway'); this.echo(a, 1);
+  };
+  P.stepTies = function (dt) { this.stepMore(); this.stepKnow(); for (const ab of this.abilities) if (!ab.silent && !this.stops(ab) && (ab.st.beat = (ab.st.beat || 0) + dt) >= 2 && this.nearest(300)) { ab.st.beat = 0; this.kindNow(ab); this.used(ab); } };
 }
