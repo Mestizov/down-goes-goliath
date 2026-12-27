@@ -57,6 +57,9 @@ for (const id of ['tradingplaces', 'trapdoor']) { const w = still(make([id + '1'
 
 // kills that come while While I'm Here can't go off again yet are kept, and one blast that kills far more than eight is good for two
 { const go = (n, wait) => { const w = still(make(['shadowslash1'], {on: {whileimhere: 'shadowslash'}})); put(w, 60, 0, 1e9); const die = k => { for (const f of crowd(w, 60, 0, k, 1, 30)) w.hit(f, 9, {src: 'shadowslash'}); }; die(8); run(w, .3); die(n); run(w, wait); return w.fired.whileimhere; }; check(go(8, .3) === 1 && go(8, 1.5) === 2, `While I'm Here: eight kills three tenths of a second after the last eight were lost (${go(8, 1.5)} uses)`); check(go(7, 3) === 1 && go(100, 9) === 3, `While I'm Here: 7 more kills give ${go(7, 3) - 1} uses, 100 more give ${go(100, 9) - 1}, not 2`); }
+for (const id of ['shadowstep', 'fade', 'tradingplaces', 'hollowcloak']) { const w = still(make([id + '1'], {on: {whileimhere: id}})); of(w, id).killN = 8; run(w, 2); check(!w.fired.whileimhere && of(w, id).killN === 8, `While I'm Here: ${id} went off with nobody around`); }
+// Once More, With Feeling is a rare find: Legendary, no likelier once an ability has a card, and no likelier late in the run
+{ const odds = (id, t, on) => { const w = make(['shadowslash1'], {on: on ? {hadtoask: 'shadowslash'} : {}}); w.t = t; return w.artOdds(ties[id]); }; check(ties.oncemore.tier === 3 && odds('oncemore', 60) === odds('oncemore', 800, true) && odds('oneforyou', 60, true) > odds('oneforyou', 60), 'Once More, With Feeling is not as rare as a Legendary card should be'); }
 
 // ═════════ 4. Knives
 { const w = still(make(['razorknife1'])); w.sharp = 3; const k = Array.from({length: 7}, () => +w.count()).join(''); check(k === '1110010', `every 6th Knife is keen, also when the first three were keen already: ${k}`); }
