@@ -3,7 +3,7 @@
  "team": "levels",
  "session": "session_011fmBmHKaZ3NHban3QBtdV7",
  "base": "d1cf1bd",
- "head": "9662b62",
+ "head": "83485e3",
  "rounds": [
   {
    "at": "2026-12-27T18:08:00Z",
@@ -44,7 +44,33 @@
     "verdict": "SOUND",
     "cut_corners": []
    }
+  },
+  {
+   "at": "2026-12-27T19:38:00Z",
+   "head": "83485e3",
+   "reviewer": {
+    "agent": "a8fc32cf4eb777d73",
+    "model": "claude-opus-5-6",
+    "verdict": "PASS",
+    "findings": 4,
+    "not_checked": [
+     "how it feels, the screen, a phone, frame rate",
+     "Hard, Hyper, gear"
+    ]
+   },
+   "monitor": {
+    "agent": "a98f149d7140f87d4",
+    "verdict": "REDO",
+    "cut_corners": [
+     "Read only the last 30 lines of the test run and not its exit code; run again by the builder on 83485e3: exit 0, all ok"
+    ]
+   }
   }
  ],
- "outcome": "open"
+ "outcome": "pass",
+ "open": [
+  "Forced plans still win about 26% on Talus, against 36% adapting",
+  "About one adapting run in four ends before 5:00, more than before",
+  "Hard and Hyper are not tuned for this"
+ ]
 }
