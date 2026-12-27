@@ -13,6 +13,8 @@ export const TIES = {odds: 1, more: 2, rank: 2.2};          // how much more oft
 export function installTies(W) {
   const P = W.prototype;
   P.initTies = function () { this.tied = {}; };
+  // "every nth foe it kills": kills that come before the card may go off again are kept for the next time, and up to n of those left over. One blast can kill far more than n
+  P.leftOver = (kills, n) => Math.min(kills - n, n);
   P.tiesOn = function (id) { return this.augs.filter(c => this.tied[c] === id || c === 'signaturemove' && this.sign === id); };
   // has he taken a card for this ability already, of this kind or one that was made for it?
   P.cared = function (id, but) { return this.augs.some(c => c !== but && (this.tied[c] === id || c === 'signaturemove' && this.sign === id || AUG[c].own === id || AUG[c].kind === 'own' && !!AUG[c].needs?.includes(id))); };

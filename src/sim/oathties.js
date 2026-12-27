@@ -26,10 +26,15 @@ export function installOathTies(W) {
     if (on(this, 'swordsays', id) && (ab.st.says = (ab.st.says || 0) + 1) >= D.says && this.tieEvery('swordsays', D.saysGap)) { ab.st.says = 0; const f = this.nearest(D.outLen); this.letOut(f ? this.aim(f) : this.p.face, true); }
   };
   P.tieKill = function (id, o) {
-    if (o.made || !this.tied || this.cur?.mute) return; if (on(this, 'morewhere', id) && (this.tieKills = (this.tieKills || 0) + 1) >= D.where && this.tieEvery('morewhere', D.whereGap)) { this.tieKills = 0; this.atOnce(id); }
+    if (o.made || !this.tied || this.cur?.mute) return; if (on(this, 'morewhere', id)) this.tieKills = (this.tieKills || 0) + 1;          // stepMore does the rest
     if (on(this, 'calltheothers', id) && this.ration('others', D.others)) { this.fire('calltheothers'); this.pack(1, this.wolfDmg(), id, {made: true}); }
   };
   P.tieCounter = function () { if (this.aug.speaksecond) { this.fire('speaksecond'); this.atOnce(this.tied.speaksecond); } };
   P.tieDash = function () { if (this.aug.passingby && this.tieEvery('passingby', D.byGap)) this.atOnce(this.tied.passingby); };
-  P.stepTies = function (dt) { for (const ab of this.abilities) if (!ab.silent && !this.stops(ab) && (ab.st.beat = (ab.st.beat || 0) + dt) >= 2 && this.nearest(300)) { ab.st.beat = 0; this.kindNow(ab); this.used(ab); } };
+  // kept until it can go off: a use whose foes die before the card may go off again would lose them otherwise
+  P.stepMore = function () {
+    if (!(this.tieKills >= D.where)) return; const ab = this.aug.morewhere && this.find(this.tied.morewhere); if (!ab || (!this.stops(ab) || ODD.has(ab.id) ? !this.nearest(300) : !(ab.cd > .25)) || !this.tieEvery('morewhere', D.whereGap)) return;
+    this.tieKills = this.leftOver(this.tieKills, D.where); this.atOnce(ab.id);
+  };
+  P.stepTies = function (dt) { this.stepMore(); for (const ab of this.abilities) if (!ab.silent && !this.stops(ab) && (ab.st.beat = (ab.st.beat || 0) + dt) >= 2 && this.nearest(300)) { ab.st.beat = 0; this.kindNow(ab); this.used(ab); } };
 }
