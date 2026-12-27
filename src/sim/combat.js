@@ -52,9 +52,9 @@ export function installCombat(W) {
   P.blow = function (target, dmg, o = {}) {
     const A = this.aug, t = o.t || this.T[o.src]; o = {...o, t, at: o.at || {}}; if (READY.has(o.kw)) o.ready = true;
     let list = (typeof target === 'function' ? target() : target).filter(f => !f.dead); if (!list.length) return 0;
-    if (t.melee && !o.kw && !o.part) { const st = this.arms1?.(); if (st) for (const f of st) if (!f.dead && !list.includes(f)) { if (list === this._l) list = list.slice(); list.push(f); } }          // whoever he has in a headlock is hit too
+    if (t.melee && !o.kw && !o.part && !o.alone) { const st = this.arms1?.(); if (st) for (const f of st) if (!f.dead && !list.includes(f)) { if (list === this._l) list = list.slice(); list.push(f); } }          // whoever he has in a headlock is hit too
     let k = t.k || 1; if (t.tunnel && !o.tuned) { list = [this.toughestOf(list)]; k *= R.tunnel; }
-    if (t.melee && !o.part) { this.meleeN = (this.meleeN || 0) + (o.rep ? 0 : 1); if (A.upyougo && !o.rep && this.meleeN % 3 === 0) { o.lift = true; this.fire('upyougo'); } if (A.returntosender) this.sendBack(); }
+    if (t.melee && !o.part) this.swung(o);
     const n = list.length, deal = f => (typeof dmg === 'function' ? dmg(f) : dmg) * (o.tuned ? 1 : k);
     for (const f of list) if (!f.dead) this.strikeOne(f, deal(f), o);
     if (o.part) return n;
@@ -63,9 +63,11 @@ export function installCombat(W) {
     if (t.cleave && A.packedhouse && n >= 5 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 1; this.fire('packedhouse'); const c = {x: 0, y: 0}; for (const f of list) { c.x += f.x / n; c.y += f.y / n; } this.later(.3, () => { this.boom('slam', c.x, c.y, 120, {small: true}); this.blow(target, dmg, {...o, at: null, rep: true}); }); }
     return n;
   };
+  // one Melee attack of his: the cards that count those, or go with each. blow() and spread() (kit.js) both come through here
+  P.swung = function (o) { const A = this.aug; if (!o.rep) { this.meleeN = (this.meleeN || 0) + 1; if (A.upyougo && this.meleeN % 3 === 0) { o.lift = true; this.fire('upyougo'); } } if (A.returntosender) this.sendBack(); };
   // one foe out of a blow: what the cards make of the hit, the hit, then what it leaves behind
   P.strikeOne = function (f, d, o) {
-    const A = this.aug, t = o.t, src = o.src, was = {crack: f.crack > 0, burn: f.charge > 0, tremor: f.tremorT > 0, up: this.isUp(f), pile: !!f.pile}, from = {src, kw: o.kw, big: o.big}, by = {src, ready: o.ready, at: o.at};
+    const A = this.aug, t = o.t, src = o.src, was = {crack: f.crack > 0, burn: f.charge > 0, tremor: f.tremorT > 0, up: this.isUp(f), pile: !!f.pile}, from = {src, kw: o.kw, big: o.big}, by = {src, ready: o.ready, at: o.at}, over = this.nowAt; this.nowAt = o.at;          // nowAt: Packed Tight and Live Pile work once for each attack, also on what an ability or a card adds by itself
     if (A.holditin && !o.kw) d *= 1 + this.force / R.forceMax;          // his attacks, not what they set off: twice as hard at every step, a chain would never die out
     const full = d, leave = o.kw ? d * R.hand : d; let zero = d <= 0, wired = false;
     if (A.sweepup && t.proj && !f.pile && !f.dead && this.room(f)) { this.pileAdd([f], {src}); this.fire('sweepup'); zero = true; }
@@ -95,7 +97,7 @@ export function installCombat(W) {
       if (o.launch) this.launch(f, {src, dmg: full, ...(typeof o.launch === 'function' ? o.launch(f) : o.launch)});
     } else if (t.melee && A.outofmyway) this.flingBody(f, full, src);
     if (A.carrythrough && t.shock && f.armor && !o.thru) { this.fire('carrythrough'); const a = this.aim(f), x = f.x, y = f.y; this.blow(() => this.grid.line(x, y, a, 190, 80, []).filter(q => q !== f), full * .7, {src, t: this.tag('shock', 'cleave'), thru: true, kw: o.kw /* a Quake that comes out the other side is still that Quake */, ready: o.ready, rep: true}); if (this.view) this.fx.push({k: 'line', x, y, r: 190, ang: a, w: 70}); }
-    o.on?.(f, was);
+    o.on?.(f, was); this.nowAt = over;
   };
   // Unsteady: every few seconds his Cleave attacks leave Tremors for a moment, so all slabs of one Upheaval count. Decided once for each attack
   P.shaking = function (at) { if (at.shaking === undefined) { if (!(this.shakeT > this.t - R.unsteadyGap)) this.shakeT = this.t; at.shaking = this.t - this.shakeT < R.unsteadyFor; } return at.shaking; };
@@ -133,7 +135,7 @@ export function installCombat(W) {
     if (f.dead || !(n > 0)) return; const A = this.aug, at = A.stonebreaker ? f.boss ? R.stoneBoss : 1e9 : this.crackAt(f), hold = o.ready || f.shatT > this.t;
     const more = n * dmg * R.crackShare; f.crackDmg = o.ready ? Math.max(f.crackDmg, more) : f.crackDmg + more; /* what a chain leaves does not add up, or it would feed itself */ f.crack = Math.min(hold ? Math.max(f.crack, at - 1) : at, f.crack + n); f.crackSrc = o.src || f.crackSrc; this.made.crack += n;
     if (this.view) this.fx.push({k: 'crack', x: f.x, y: f.y, r: f.r, n: f.crack});
-    if (A.packedtight && f.pile && !o.mirror && !o.at?.tight) { if (o.at) o.at.tight = true; this.fire('packedtight'); for (const q of f.pile.m.slice()) if (q !== f) this.addCrack(q, n, dmg, {...o, mirror: true}); }
+    const one = o.at || this.nowAt; if (A.packedtight && f.pile && !o.mirror && !one?.tight) { if (one) one.tight = true; this.fire('packedtight'); for (const q of f.pile.m.slice()) if (q !== f) this.addCrack(q, n, dmg, {...o, mirror: true}); }
     if (f.crack >= at && !f.breaking) { f.breaking = true; this.later(.05, () => { f.breaking = false; if (!f.dead) this.shatter(f); }); }
   };
   P.shatter = function (f, o = {}) {
@@ -163,7 +165,7 @@ export function installCombat(W) {
     const per = o.perStack ?? Math.max(.6, dmg * R.chargeShare), total = f.charge + n, keep = Math.min(hold ? Math.max(f.charge, R.chargeMax - 1) : this.chargeCap(), total);
     f.burn = o.ready ? Math.max(f.burn, n * per) : Math.max(f.burn, (f.burn + n * per) / total * keep); f.charge = keep; f.chargeT = this.chargeTime(); f.burnSrc = o.src || f.burnSrc; f.burnt = true; if (!(f.chargeK > 0)) f.chargeK = R.chargeTick;
     this.made.charge += n;
-    if (A.livepile && f.pile && !o.mirror && !o.at?.live) { if (o.at) o.at.live = true; this.fire('livepile'); for (const q of f.pile.m.slice()) if (q !== f) this.addCharge(q, n, dmg, {...o, mirror: true}); }
+    const one = o.at || this.nowAt; if (A.livepile && f.pile && !o.mirror && !one?.live) { if (one) one.live = true; this.fire('livepile'); for (const q of f.pile.m.slice()) if (q !== f) this.addCharge(q, n, dmg, {...o, mirror: true}); }
     if (A.whitehot && !hold && f.charge >= R.chargeMax && !f.hot) { f.hot = true; this.later(.05, () => { f.hot = false; if (!f.dead && this.overload(f)) this.fire('whitehot'); }); }
   };
   // Never Cools: one Charge more every 2 seconds, up to what a foe can hold. With White Hot it stops one short of the Overload, so a fire never sets itself off

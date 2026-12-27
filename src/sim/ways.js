@@ -38,8 +38,8 @@ export function installWays(W) {
     this.stood = p.moving ? 0 : this.stood + dt;
     // Each stat also does something by itself, which grows with it. That is what a build looks like
     // Heat: once he is up to speed he goes shoulder first. Whoever is in his way is hit, knocked aside and Charged
-    if (any.heat > 0 && p.moving && w.heat > .6) { const h = this.pts('heat'), r = (40 + Math.min(34, h * .35)) * this.mul.area, d = this.pow * .45 * this.plus('heat'), on = this.keys.has('charge'); let n = 0;
-      for (const f of this.near(p.x + Math.cos(p.face) * 26, p.y + Math.sin(p.face) * 26, r).slice()) { if (f.dead || f.air > 0 || f.held || !this.touch(f, 'ram', .6)) continue; n++; const side = Math.sin(this.aim(f) - p.face) < 0 ? -1 : 1; this.hit(f, d, {kw: 'heat'}); if (!f.dead) { this.push(f, p.face + side * .9, 300); if (on) this.addCharge(f, 2, d * .5); } }
+    if (any.heat > 0 && p.moving && w.heat > .6) { const h = this.pts('heat'), r = (40 + Math.min(34, h * .35)) * this.mul.area, d = this.pow * .45 * this.plus('heat'), on = this.keys.has('charge'), at = {}; let n = 0;
+      for (const f of this.near(p.x + Math.cos(p.face) * 26, p.y + Math.sin(p.face) * 26, r).slice()) { if (f.dead || f.air > 0 || f.held || !this.touch(f, 'ram', .6)) continue; n++; const side = Math.sin(this.aim(f) - p.face) < 0 ? -1 : 1; this.hit(f, d, {kw: 'heat'}); if (!f.dead) { this.push(f, p.face + side * .9, 300); if (on) this.addCharge(f, 2, d * .5, {at}); } }
       if (n) this.boom('ram', p.x + Math.cos(p.face) * 26, p.y + Math.sin(p.face) * 26, r, {ang: p.face, n}); }
     // Fists: a flurry on the marked foe while he is in punching range of it
     if (any.fists > 0 && t && w.fists > .3 && go.fists && !(t.air > 0) && (this.jabK -= dt) <= 0) { const n = this.pts('fists'); this.jabK = .5 / (1 + n / 80); this.boom('jab', t.x, t.y, 24 + t.r * .5, {ang: this.aim(t), x0: p.x, y0: p.y}); this.hit(t, this.pow * .7 * this.plus('fists', 40), {kw: 'fists'}); if (!t.dead && ((this.jabs = (this.jabs || 0) + 1) % 2)) this.addCrack(t, 1, this.pow * .4); }
