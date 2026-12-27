@@ -1,3 +1,4 @@
+import {drawGear, TINT} from './gearfx.js';
 import {drawLasting} from './lasting.js';
 import {SHAPE as K, PAL} from './gl.js';
 import {nightFloor, nightMarks, nightFlying} from './fxnight.js';
@@ -57,7 +58,7 @@ export function drawPickups(r, w, t) {
     }
     r.spr(n, q.x, q.y, z, size * (1 + .22 * arc + .14 * rush), 0, WHITE, 1, 1, 0, 1);
   }
-  for (const it of w.items) { const b = Math.abs(Math.sin(it.t * 3)) * 5, s = SIZE[it.kind] * LENS.small; r.shadow(it.x, it.y + 4, s * .45, .8); if (it.kind === 'chest' || it.kind === 'augment') r.fx(K.light, it.x, it.y, 0, 90, 90, 0, 0, 0, 0, 0, it.kind === 'augment' ? PAL.force : PAL.tremor, .45 + .15 * Math.sin(t * 5), 0); r.spr(it.kind, it.x, it.y, 14 + b, s, 0, WHITE, 1, 1, 0, 1); const g = (t * .6 + it.x * .013) % 1; if (g < .3) r.spr('glint', it.x + s * .26, it.y + 2, 14 + b + s * .3, s * .8 * Math.sin(g / .3 * Math.PI), 0, WHITE, 1, 1, 0, 1); }
+  for (const it of w.items) { if (it.kind === 'gear') { drawGear(r, it, t, LENS.small); continue; } const b = Math.abs(Math.sin(it.t * 3)) * 5, s = SIZE[it.kind] * LENS.small; r.shadow(it.x, it.y + 4, s * .45, .8); if (it.kind === 'chest' || it.kind === 'augment') r.fx(K.light, it.x, it.y, 0, 90, 90, 0, 0, 0, 0, 0, it.kind === 'augment' ? PAL.force : PAL.tremor, .45 + .15 * Math.sin(t * 5), 0); r.spr(it.kind, it.x, it.y, 14 + b, s, 0, WHITE, 1, 1, 0, 1); const g = (t * .6 + it.x * .013) % 1; if (g < .3) r.spr('glint', it.x + s * .26, it.y + 2, 14 + b + s * .3, s * .8 * Math.sin(g / .3 * Math.PI), 0, WHITE, 1, 1, 0, 1); }
   // something is ready to be Unleashed: whoever carries a chest shows it over its head, in gold light
   if (w.ready().length) for (const f of w.foes) if (f.boss && f.chest && !f.augment && !f.dead && r.vis(f)) { const z = (r.top ? r.top(f) : f.r * 3) + 34, q = 1 + .1 * Math.sin(t * 7); r.fx(K.light, f.x, f.y, 0, 150 * q, 150 * q, 0, 0, 0, 0, 0, PAL.tremor, .7, 0); r.spr('chest', f.x, f.y + 4, z, 66 * LENS.small * q, 0, WHITE, 1, 1, 0, 1); }
 }
@@ -109,5 +110,5 @@ export function drawFists(r, w, fx, hands, over) {
   if (p.dead || !(over || full)) return; const pal = over ? PAL.charge : PAL.force, big = over ? 1.25 : 1;
   hands.forEach(([x, y, z], i) => { r.fx(K.light, x, y, z + .01, 36 * big, 36 * big, 0, 0, 0, 0, 0, pal, .6, 1); if (Math.random() < .3) fx.p('mote', x + (Math.random() - .5) * 12, y, {z: z + (Math.random() - .5) * 8, vx: -p.vx * .25, vz: 70 + Math.random() * 60, size: 6 + Math.random() * 6 * big, life: .3}); if (over) r.fx(K.aura, x, y + 1, z + 9, 13, 18, 0, 0, i * 5.3 + 1, 0, 0, PAL.charge, .95, 0); });
 }
-export function drawArrows(r, w) { const ripe = w.ready().length > 0, gold = [1.5, 1.2, .45]; for (const it of w.items) if (it.kind === 'chest' || it.kind === 'augment') r.arrow(it, it.kind === 'augment' ? [1, .6, .18] : ripe && w.t % .5 < .25 ? [2, 1.8, 1] : [1, .82, .34]); for (const f of w.foes) if (f.boss) r.arrow(f, ripe && f.chest && !f.augment ? gold : [1, .25, .45]); }
+export function drawArrows(r, w) { const ripe = w.ready().length > 0, gold = [1.5, 1.2, .45]; for (const it of w.items) if (it.kind === 'gear') r.arrow(it, TINT[it.gear.rar]); else if (it.kind === 'chest' || it.kind === 'augment') r.arrow(it, it.kind === 'augment' ? [1, .6, .18] : ripe && w.t % .5 < .25 ? [2, 1.8, 1] : [1, .82, .34]); for (const f of w.foes) if (f.boss) r.arrow(f, ripe && f.chest && !f.augment ? gold : [1, .25, .45]); }
 export const overdriven = w => w.abilities.some(a => a.id === 'overdrive' && a.st.on > 0);

@@ -6,6 +6,8 @@ import {ULT} from '../data/unleashed.js';
 import {LEAN} from '../data/ways.js';
 import {icon, sign, esc, time, big, star, pips} from './words.js';
 import {besides} from './cards.js';
+import {gearRows} from './gear.js';
+import {NAMED, BASE, SLOTS, isGear} from '../data/gear.js';
 // The runs a player can go over. Every finished run is kept on this device, the last 40 of them. A page on claude.ai that may keep data (it declares `db`)
 // also keeps them there, so they outlive a cleared browser. A run that was never finished (the tab was closed) is kept too: it is saved each time the page is hidden.
 // A saved run is the report of the run log (src/sim/log.js) with `id`, `when` and `felt`. Whatever is read back may be old or odd, so nothing here trusts it.
@@ -45,11 +47,11 @@ export function runsHtml() {
 function card(s, r) {
   const [, type, id, tier] = /^([\w?]+):([\w:]+)(?:\^(\d))?$/.exec(s) || []; if (!type) return esc(s); const [a, side] = id.split(':'), d = BY_ID[a], H = HEROES[r.hero], rare = tier > 0 ? ` <small>${TIERS[tier]}</small>` : '';
   if (type === 'augment') return AUG[id] ? `${AUG[id].keys.map(k => sign(k)).join('')} ${esc(AUG[id].name)}` : esc(id); if (type === 'knack') return esc(KNACK[id]?.name || id) + rare; if (type === 'body') return esc(H.body.find(b => b.id === id)?.name || id) + rare;
-  if (type === 'rest') return 'Rest'; if (type === 'lean') return esc(LEAN[id]?.name || id); if (type === 'both' && d) return `${esc(d.name)}: both sides`; if (type === 'fork' && d) return `${esc(d.name)}: ${esc(d[side]?.name || side)}`; if (!d) return esc(id); return `${{new: 'New: ', swap: 'Swap in ', drop: 'Give up ', ult: 'Unleashed: ', rank: 'Rank up '}[type] || ''}${esc(type === 'ult' ? ULT[a].name : d.name)}${rare}`;
+  if (type === 'wear' || type === 'stow') return `${type === 'wear' ? 'Put on' : 'Kept for later:'} ${esc((NAMED[id] || BASE[id])?.name || id)}`; if (type === 'rest') return 'Rest'; if (type === 'lean') return esc(LEAN[id]?.name || id); if (type === 'both' && d) return `${esc(d.name)}: both sides`; if (type === 'fork' && d) return `${esc(d.name)}: ${esc(d[side]?.name || side)}`; if (!d) return esc(id); return `${{new: 'New: ', swap: 'Swap in ', drop: 'Give up ', ult: 'Unleashed: ', rank: 'Rank up '}[type] || ''}${esc(type === 'ult' ? ULT[a].name : d.name)}${rare}`;
 }
 function took(p, r) {
   const did = String(p.did || ''), all = arr(p.cards); if (did.startsWith('got ')) return ['Chest: ' + did.slice(4).split(' ').map(s => card(s, r)).join(', '), []]; if (did === 'reroll') return ['Rerolled', all]; if (did === 'skip') return ['Skipped', all];
-  if (did.startsWith('banish ')) return ['Banished ' + card(did.slice(7), r), []]; const i = all.indexOf(did); return [`<b>${card(did, r)}</b>`, all.filter((_, j) => j !== i)];
+  if (/^(wear|stow):/.test(did)) return [`<b>${card(did, r)}</b>`, []]; if (did.startsWith('banish ')) return ['Banished ' + card(did.slice(7), r), []]; const i = all.indexOf(did); return [`<b>${card(did, r)}</b>`, all.filter((_, j) => j !== i)];
 }
 // health through the run. The line is stretched to the width there is, so the words around it are HTML
 function health(r, forms) {
@@ -67,6 +69,6 @@ export function runHtml(i) {
   const powers = r.powers ? (H.attrs || []).filter(a => r.powers[a.id] !== undefined).map(a => `<span>${a.key ? sign(a.key) : ''} ${esc(a.name)} <b>${n(r.powers[a.id])}</b></span>`).join('') : '', knacks = Object.entries(r.knacks || {}).filter(([k]) => KNACK[k]).map(([k, t]) => `${esc(KNACK[k].name)} (${TIERS[t]})`).join(', ');
   return `<div class="nums"><span><b>${time(n(r.t))}</b>survived</span><span><b>${n(r.kills).toLocaleString('en')}</b>down</span><span><b>${n(r.level)}</b>level</span><span class="${forms.length ? 'won' : ''}"><b>${forms.length}</b>Unleashed</span></div><p>${HEROES[r.hero].name}, ${r.hard ? 'Hard' : 'Normal'}${r.hyper ? ' with Hyper' : ''}, ${day(r.when)}</p>${health(r, forms)}
 <h3>Build and damage</h3><div class="built">${rows.map(([a, v]) => `${icon(a.id, a.at !== null ? 'gold' : '')}<div><div class="top"><span><b>${esc(label(a))}</b> ${a.at !== null ? `<small>Unleashed at ${time(a.at)}</small>` : pips(a.rank)}</span><span>${big(v)} <small>${Math.round(v / sum * 100)}%</small></span></div>${a.fork ? `<small>${esc(a.d[a.fork].name)}</small>` : ''}<div class="bar"><i style="width:${v / most * 100}%"></i></div></div>`).join('')}${besides({counter: n(dmg.counter), arts: n(dmg.arts), image: n(dmg.image)}).map(([k, name, v]) => `<span class="icon none">${sign(k)}</span><div><div class="top"><b>${name}</b><span>${big(v)} <small>${Math.round(v / sum * 100)}%</small></span></div><div class="bar"><i style="width:${Math.min(100, v / most * 100)}%"></i></div></div>`).join('')}</div>${powers ? `<div class="powers" style="margin-top:10px">${powers}</div>` : ''}
-${arr(r.augments).length ? `<h3>${H.boons}</h3><p>${r.augments.filter(k => AUG[k]).map(k => `<span class="had1">${AUG[k].keys.map(x => sign(x)).join('')} ${esc(AUG[k].name)}${r.tied?.[k] && BY_ID[r.tied[k]] ? ` <small>on ${esc(BY_ID[r.tied[k]].name)}</small>` : ''}${went[k] ? ` <small>went off ${went[k] === 1 ? 'once' : big(n(went[k])) + ' times'}</small>` : ''}</span>`).join('')}</p>` : ''}${knacks ? `<h3>Knacks</h3><p>${knacks}</p>` : ''}
+${arr(r.augments).length ? `<h3>${H.boons}</h3><p>${r.augments.filter(k => AUG[k]).map(k => `<span class="had1">${AUG[k].keys.map(x => sign(x)).join('')} ${esc(AUG[k].name)}${r.tied?.[k] && BY_ID[r.tied[k]] ? ` <small>on ${esc(BY_ID[r.tied[k]].name)}</small>` : ''}${went[k] ? ` <small>went off ${went[k] === 1 ? 'once' : big(n(went[k])) + ' times'}</small>` : ''}</span>`).join('')}</p>` : ''}${knacks ? `<h3>Knacks</h3><p>${knacks}</p>` : ''}${gearRows(Object.fromEntries(SLOTS.map(s => [s, isGear(r.worn?.[s]) ? r.worn[s] : null])), arr(r.found).filter(isGear), went)}
 <h3>Every card you picked</h3><div class="picks">${arr(r.picks).map(p => { const [did, rest] = took(p, r); return `<span class="when">${time(n(p.t))}</span><div>${did}${rest.length ? `<small>Passed on ${rest.map(s => card(s, r)).join(', ')}</small>` : ''}</div>`; }).join('')}</div>`;
 }

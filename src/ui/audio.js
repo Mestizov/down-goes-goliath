@@ -72,6 +72,12 @@ const S = {
   warn: [.6, (t, v) => { for (const i of [0, .26]) { tone(t + i, {f: 116, f2: 110, type: 'sawtooth', a: .02, d: .2, v: .26 * v}); tone(t + i, {f: 174, f2: 165, type: 'sawtooth', a: .02, d: .2, v: .16 * v}); } }],
   level: [.2, (t, v) => { [294, 440, 587].forEach((f, i) => tone(t + i * .055, {f, type: 'sawtooth', d: .2, v: .09 * v})); S.thud[1](t, .7); }],
   pick: [.05, (t, v) => { S.punch[1](t, .8); tone(t, {f: 440, f2: 660, type: 'triangle', d: .12, v: .14 * v}); }], move: [.03, (t, v) => hiss(t, {f: 2200, d: .025, v: .1 * v})],
+  // gear: small, dry sounds of the things themselves
+  gear: [.2, (t, v) => { hiss(t, {f: 1200, f2: 3600, q: 1, a: .02, d: .12, v: .2 * v}); [330, 494, 740].forEach((f, i) => tone(t + .06 + i * .09, {f, type: 'triangle', d: .34, v: .15 * v})); }],
+  rivets: [.2, (t, v) => { for (let i = 0; i < 4; i++) tone(t + i * .022, {f: r(1300, 2100), f2: 700, type: 'triangle', d: .05, v: .1 * v}); hiss(t, {f: 1500, f2: 400, d: .08, v: .24 * v}); }],
+  caisson: [.3, (t, v) => { tone(t, {f: 98, f2: 74, d: .5, v: .5 * v}); tone(t, {f: 247, f2: 240, type: 'triangle', d: .6, v: .12 * v}); }], bell: [1, (t, v) => { for (const [f, k] of [[196, .2], [392, .1], [470, .07], [588, .05]]) tone(t, {f, f2: f * .995, type: 'triangle', d: 1.6, v: k * v}); }],
+  fare: [.15, (t, v) => { tone(t, {f: 1760, type: 'triangle', d: .07, v: .06 * v}); tone(t + .07, {f: 2350, type: 'triangle', d: .16, v: .05 * v}); }], wire: [.1, (t, v) => { hiss(t, {f: r(4200, 6000), f2: 3000, q: 4, d: .06, v: .12 * v}); tone(t, {f: 118, type: 'sawtooth', d: .06, v: .05 * v}); }],
+  stamp: [.3, (t, v) => { tone(t, {f: 210, f2: 80, d: .07, v: .3 * v}); hiss(t, {f: 1400, f2: 500, d: .04, v: .2 * v}); }], late: [.12, (t, v) => { tone(t, {f: 900, f2: 1500, type: 'triangle', d: .05, v: .07 * v}); hiss(t + .03, {f: 1000, f2: 260, d: .1, v: .26 * v}); }],
 }; let gemN = 0;
 export function play(name, v = 1, pitch = 1) {
   if (!ctx || ctx.state !== 'running' || vol.sound <= 0) return;

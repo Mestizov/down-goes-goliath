@@ -1,0 +1,11 @@
+{
+  "work": "Gear: bosses drop chest armor, amulets and rings that are kept between runs, with twelve named pieces",
+  "team": "combat", "session": "cse_011fmBmGiZ9ofGZYC2aEgoyR", "base": "f23c83b", "head": "67a6513",
+  "note": "Rounds 1 and 2 looked at commits that were then folded into 67a6513",
+  "rounds": [
+    {"at": "2026-12-27T02:49:00Z", "base": "f23c83b", "head": "306e4a4", "reviewer": {"agent": "a97fe56865273c8f8", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 7, "not_checked": ["win rates", "frame rate", "sound", "real phone, gamepad and page database"]}, "monitor": {"agent": "ae43f06133d993ed8", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
+    {"at": "2026-12-27T03:04:00Z", "base": "f23c83b", "head": "08eedbf", "reviewer": {"agent": "a77ab2c12ba8ec50d", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 3, "not_checked": ["win rates", "frame rate", "sound", "neon look", "Hyper", "real phone, gamepad and page database"]}, "monitor": {"agent": "a6e40174a23d0b2c3", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
+    {"at": "2026-12-27T03:30:00Z", "base": "f23c83b", "head": "67a6513", "reviewer": {"agent": "a5e16ca7e5131242a", "model": "claude-opus-5-6", "verdict": "PASS", "findings": 3, "not_checked": ["win rates", "frame rate", "sound", "end screen and Gear page at 320x568", "real phone, gamepad and page database"]}, "monitor": {"agent": "a74b5c39628a754fa", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}}
+  ],
+  "outcome": "passed"
+}
