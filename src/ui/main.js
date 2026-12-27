@@ -8,6 +8,7 @@ import {Hud} from './hud.js';
 import {NUM_FONTS} from '../view/nums.js';
 import {choiceHtml, listHtml, buildHtml} from './cards.js';
 import {enter, ready as warmUp} from './entrance.js';
+import {watch} from './spirit.js';
 import {ULT, WAKES} from '../data/unleashed.js';
 import {time, star, KW, esc} from './words.js';
 import * as audio from './audio.js';
@@ -110,7 +111,7 @@ function finish() {
 const locked = () => performance.now() - openAt < (shown?.got?.[0]?.type === 'ult' ? 1300 : hold);                         // so a key held for walking does not take a card
 // held keys and a resting thumb stay as they are, so he walks on when the card is taken
 let hold = 260; const LOOK = {augment: 'b', master: 'b', tie: 'b', fork: 'c', gear: 'c', swap: 'c'};          // which of a fighter's three kinds of card a screen has (frames.css)
-function choice() { const fresh = shown !== w.choice; if (fresh) { shown = w.choice; banishing = false; sel = 0; openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } game.dataset.cards = LOOK[w.choice.kind] || 'a'; show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); if (fresh) hold = enter(screen, w.hero, (n, v, k) => audio.play(n, v, k)); }
+function choice() { const fresh = shown !== w.choice; if (fresh) { shown = w.choice; banishing = false; sel = 0; openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); watch(screen, w.hero); if (fresh) hold = enter(screen, w.hero, (n, v, k) => audio.play(n, v, k)); }
 function mark() { screen.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('sel', i === sel)); }
 function move(d) { document.activeElement?.blur?.(); const n = w.choice.options.length; sel = (sel + d + n) % n; audio.play('move'); mark(); }
 function pick(i) { if (locked() || !w.choice || !w.choice.options[i]) return; if (banishing) { if (w.banish(i)) after(); return; } if (w.choose(i) !== false) { audio.play('pick'); after(); } }
