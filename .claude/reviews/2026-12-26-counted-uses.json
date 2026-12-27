@@ -3,7 +3,7 @@
   "team": "combat",
   "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
   "base": "a60862d",
-  "head": "63f028a",
+  "head": "54ebad9",
   "rounds": [
     {
       "at": "2026-12-26T23:26:00Z",
@@ -71,7 +71,24 @@
           "one Exit Strategy trigger with Bad Feeling set aside unexplained"
         ]
       }
+    },
+    {
+      "at": "2026-12-26T23:58:00Z",
+      "redo_of": 3,
+      "reviewer": {
+        "agent": "a10014b4527b3d129",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 5,
+        "not_checked": [
+          "real phone",
+          "3D view",
+          "texts unchanged since 17cf6d0",
+          "combinations of three or more Boons"
+        ]
+      },
+      "monitor": null
     }
   ],
-  "outcome": "in progress"
+  "outcome": "stopped: out of rounds. Chain Letter with Patience was fixed after it, not reviewed. Open: Two Jobs with Wired Door while standing still; Exit Strategy and Set-Up fire once when gained; long ability cards need a swipe to reach Reroll"
 }

@@ -263,7 +263,7 @@ export function installCombat(W) {
   // Rolling Stone: the Pile is a ball that rolls after him
   P.roll = function (c, dt) {
     const p = this.p; for (const f of c.m.slice()) if (f.boss) this.unpile(f); if (!c.m.length) return;
-    const B = this.ball ||= {x: c.x, y: c.y, a: 0, k: 0}, n = c.m.length, d = dist(p.x - B.x, p.y - B.y) || 1, go = Math.min(Math.max(0, d - 60), (this.rushT > this.t ? 1300 : d > 260 ? 330 : 210) * dt); B.r = Math.min(130, 26 + 10 * Math.sqrt(n)); B.x += (p.x - B.x) / d * go; B.y += (p.y - B.y) / d * go; B.a += go / 34; c.x = B.x; c.y = B.y;
+    const B = this.ball ||= {x: c.x, y: c.y, a: 0, k: 0}, n = c.m.length, d = dist(p.x - B.x, p.y - B.y) || 1, go = Math.min(Math.max(0, d - 60), (this.rushT > this.t ? 1300 : d > 260 ? 330 : 210) * this.fast * dt); B.r = Math.min(130, 26 + 10 * Math.sqrt(n)); B.x += (p.x - B.x) / d * go; B.y += (p.y - B.y) / d * go; B.a += go / 34; c.x = B.x; c.y = B.y;
     c.m.forEach((f, i) => { if (f.air > 0 || f.held) { f.balled = false; return; } f.balled = true; const q = i * 2.4 + B.a, s = B.r * .8 * Math.sqrt((i + .5) / n); f.x = B.x + Math.cos(q) * s; f.y = B.y + Math.sin(q) * s * .8; f.z = 14 + s * .4 * (1 + Math.sin(q * 1.3 + i)); f.kx = f.ky = 0; f.dragT = 0; });
     if ((B.k -= dt) > 0) return; B.k = .4; const under = () => this.near(B.x, B.y, B.r).filter(f => !f.balled && !(f.air > 0)); const l = under(); if (!l.length) return;
     this.fire('rollingstone'); this.blow(under, this.pow * (.7 + .05 * Math.min(40, n)), {src: c.src, t: this.tag('cleave', 'phys')}); this.pileAdd(l.filter(f => !f.boss), {src: c.src});
