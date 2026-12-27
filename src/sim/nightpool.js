@@ -1,4 +1,4 @@
-import {N} from '../data/nightveil.js';
+import {N, POWER} from '../data/nightveil.js';
 import {ULT} from '../data/unleashed.js';
 // Nightveil's second dozen abilities, and what the Boons that belong to one ability do (26 December 2026). night.js folds both in: NK2 has the same shape as NK there.
 // Two more moments than kit.js knows: hid(w, ab, s) when a fresh Veil starts, and `st.now`, set by a Boon that uses an ability at once, whoever is near.
@@ -6,6 +6,7 @@ const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2, src = id => ({src:
 const d2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2, slow = (f, k, boss, t) => { f.slow = Math.min(f.slow, f.boss ? boss : k); f.slowT = Math.max(f.slowT, t); }, stun = (f, t, boss) => { f.stunT = Math.max(f.stunT, f.boss ? boss : t); };
 const standing = w => w.shades.filter(q => !q.follow && !q.brief && !q.dash);
 
+export const THROWS = new Set(['razorknife', 'batblade', 'flock', 'whatgoesup', 'upyoursleeve']);          // Knife power adds Knives to these
 export const NK2 = {
   // ═════════ KNIFE
   whatgoesup: {cast(w, ab, s) {
@@ -27,7 +28,7 @@ export const NK2 = {
   // using it hides one more Knife. They leave in step, when somebody comes close
   upyoursleeve: {cast(w, ab, s) { const st = ab.st; if ((st.up || 0) >= s.n) return false; st.up = Math.min(s.n, (st.up || 0) + 1); ab.casts--; }, hid(w, ab, s) { ab.st.up = s.n; }, step(w, ab, s, dt) {
     const st = ab.st; if ((st.gap = (st.gap || 0) - dt) > 0 || !(st.up >= 1)) return; const f = w.nearest(s.r); if (!f) return; const p = w.p, all = Math.floor(st.up), full = all >= s.n && w.forkIs(ab, 'fullsleeve'), big = w.aug.onebigknife, n = big ? 1 : all, back = Math.min(.7, (ab.ult ? .5 : 0) + (w.forkIs(ab, 'nothinguphere') ? .5 : 0)), a0 = w.aim(f), wide = ab.ult ? TAU * (1 - 1 / n) : Math.min(1.7, .17 * (n - 1)); st.gap = .45; st.up -= all - Math.floor(all * back); ab.casts++; w.wentOff(ab, NK2.upyoursleeve, s, true);
-    w.act('scatter', a0, .3); w.mirror(f, s.dmg, ab.id); for (let i = 0; i < n; i++) w.knife({x: p.x, y: p.y, ang: a0 + (n > 1 ? (i / (n - 1) - .5) * wide : 0), dmg: s.dmg * (big ? all : 1), src: ab.id, pierce: s.pierce, range: s.range, speed: 480, keen: full});
+    w.act('scatter', a0, .3); w.mirror(f, s.dmg * (big ? all : 1), ab.id); for (let i = 0; i < n; i++) w.knife({x: p.x, y: p.y, ang: a0 + (n > 1 ? (i / (n - 1) - .5) * wide : 0), dmg: s.dmg * (big ? all : 1), src: ab.id, pierce: s.pierce, range: s.range, speed: 480, keen: full});
   }},
 
   // ═════════ SLASH
@@ -137,6 +138,9 @@ export function installPool(W) {
     const o = {...s, big}; if (o.dmg) o.dmg *= k * (big ? s.n : 1); if (o.boost) o.boost *= k; if (big) o.n = 1; return o;
   };
   P.oneBig = function (ab, s, ult) { return this.aug.onebigknife && s.n > 1 && (ab.id === this.H.first || ab.id === 'batblade' || ab.id === 'flock' || ab.id === 'whatgoesup' && !ult); };
+  // how many Knives of this ability go into one huge Knife, for the cards: 0 when One Big Knife changes nothing about it. more: points a card would add
+  P.inOne = function (ab, rank = ab.rank, more) { return !this.aug.onebigknife || !THROWS.has(ab.def.id) ? 0 : ab.def.id === 'whatgoesup' && ab.ult ? 6 : this.numbers(ab.def, rank, false, ab.ult).n + this.extraKnives(more); };
+  P.extraKnives = function (more) { return Math.floor((this.points(more).knife || 0) / POWER.perKnife); };          // what Knife power adds to every throw
   P.rolling = function () { if (this.t - this.rollT > 5) this.roll = 0; return 1 + .1 * this.roll; };
   P.wentOff = function (ab, k, s, blade) {
     if (this.nowIn) return; const A = this.aug, type = ab.def.type; ab.idleT = 0; if (blade && this.alibi) { this.alibi = null; this.fire('alibi'); } if (ab.id === 'fade') this.calmFor = 0; if (type === 'cover' && A.alibi) this.alibi = ab; 

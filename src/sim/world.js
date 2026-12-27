@@ -34,7 +34,7 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   weak, slow   the damage and the pace of a rank 1 ability, as a share of what it has at rank 5. The ranks between climb evenly
 //   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
 //   hps, hits    how much more health the street has and how much harder it hits: [second, times] pairs, straight between them.
-//   rerolls      a plan made before the run lives on them, so few of them make forcing one a gamble (Talus: 15% of planned runs won with 3, 27% with 8, and adapting won as often either way)
+//   rerolls      a plan made before the run lives on them, so few of them make forcing one a gamble (Talus, the same 400 runs: 17% of planned ones won with 3 and 24% with 8, while adapting won about 26% either way)
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
 //   light        the same as hps for the small foes (`small` in foes.js). They stay weak while the big ones get tougher, so a wave of small ones is a flood he mows down and a wave of big ones is a wall
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this

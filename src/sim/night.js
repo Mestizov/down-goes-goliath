@@ -2,14 +2,14 @@ import {N, FIGHT, POWER} from '../data/nightveil.js';
 import {otherKey} from '../data/unleashed.js';
 import {AUG} from '../data/augments.js';
 import {PER} from '../data/attrs.js';
-import {NK2, installPool} from './nightpool.js';
+import {NK2, THROWS, installPool} from './nightpool.js';
 // Nightveil's rules: Knives that are counted, Slashes that clear a crowd, Shadows that stand and cut, Marks that remember, Detonations that collect.
 // world.js, combat.js and kit.js call in here only when Nightveil is the one playing, so nothing in this file can change a game with Talus.
 //
 // options of a hit, on top of the ones in combat.js:  cut  it is a Slash · wide  one that hit a crowd · shade  a Shadow did it, not you · echo  the extra hit of Crossfire Doctrine
 // What stops it from running away, as the manifesto asks: a Shadow's Knife counts for a third, boons make one Shadow per half second, there is
 // room for six at most and one more for a boon's (Unleashed forms count too), a foe can be Detonated once per 0.6 s, a blast is shared out once it reaches more than eight, and nothing chains past three deep.
-const THROWS = new Set(['razorknife', 'batblade', 'flock', 'whatgoesup', 'upyoursleeve']), AREA = ['r', 'len', 'w', 'wide', 'far'];          // Knife power adds Knives to these · what Look Both Ways makes bigger
+const AREA = ['r', 'len', 'w', 'wide', 'far'];          // what Look Both Ways makes bigger
 const TAU = Math.PI * 2, hyp = Math.hypot, atan = Math.atan2;
 
 export function installNight(W) {

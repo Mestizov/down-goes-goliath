@@ -15,7 +15,7 @@ export const mark = s => esc(s).replace(RE, m => `<b class="k ${WHO[m]}">${m}</b
 // the same text without the stars, for places that show it bare
 export const plain = s => s.replaceAll('*', '');
 const num = v => typeof v !== 'number' ? v : Math.abs(v) >= 20 ? Math.round(v) : +v.toFixed(1);
-export const fill = (s, o) => mark(s.replace(/\{(\w+)\}/g, (m, k) => k in o ? num(o[k]) : m));
+export const fill = (s, o) => mark(s.replace(/\{(\w+)\}/g, (m, k) => k in o ? num(o[k]) : m).replace(/\b1 (Knive|blade)s\b/g, (m, k) => k === 'blade' ? '1 blade' : '1 Knife'));
 // a text with the "with Launch" clauses that are awake: those whose keyword he has. `all` names every one of them, for the move list.
 export const told = (d, s, keys, all) => fill(d.text, s) + Object.entries(d.also || {}).filter(([k]) => all || keys.has(k)).map(([k, t]) => all ? ` <i>With ${KW[k].name}: ${fill(t, s)}</i>` : ` <u>${fill(t, s)}</u>`).join('');
 export const SIGN = { // one simple mark for each keyword
