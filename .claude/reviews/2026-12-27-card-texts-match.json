@@ -3,7 +3,7 @@
   "team": "other",
   "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
   "base": "f23c83b",
-  "head": "bd8e611",
+  "head": "8ed189c",
   "rounds": [
     {
       "at": "2026-12-27T02:19:00Z",
@@ -22,6 +22,27 @@
         "verdict": "SOUND",
         "cut_corners": [
           "Not Finished: the kill by a Shatter was not tested through a real Shatter"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-27T02:33:00Z",
+      "reviewer": {
+        "agent": "af292e1d00eb931bb",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 5,
+        "not_checked": [
+          "Hard, Hyper and Goliath with these cards",
+          "a real phone"
+        ]
+      },
+      "monitor": {
+        "agent": "abcbe2c0ddd9dab2a",
+        "verdict": "REDO",
+        "cut_corners": [
+          "Beatdown: the punch counts in the report were attack counts, and its own punch counter said something else",
+          "Waste Nothing: chunks seen with Long Toss were left out of the report"
         ]
       }
     }

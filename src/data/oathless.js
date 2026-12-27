@@ -225,7 +225,7 @@ export const AUGMENTS = [
   deep('heavypaws', 'Heavy Paws', 'rush', 'You deal 20% more damage while you Rush.', {sure: true}),
   deep('runover', 'Run Them Over', 'rush', '*While you Rush, you hurt every foe you touch* and knock that foe back.'),
 
-  deep('onemoreofyou', 'One More of You', 'image', '*Each time Afterimages run out, 1 more Afterimage goes with them.* This doesn\'t happen when Muscle Memory or a card makes an ability go off again.', {sends: true, sure: true, note: w => w.abilities?.some(a => a.id === 'zigzag') ? 'The Afterimages that Zigzag sends get only 1 more for the whole use, not 1 for each stretch.' : ''}),
+  deep('onemoreofyou', 'One More of You', 'image', '*Each time Afterimages run out, 1 more Afterimage goes with them.* When Muscle Memory or a card makes an ability go off again, the Afterimages that ability sends don\'t get 1 more.', {sends: true, sure: true, note: w => w.abilities?.some(a => a.id === 'zigzag') ? 'The Afterimages that Zigzag sends get only 1 more for the whole use, not 1 for each stretch.' : ''}),
   deep('overstep', 'Overstep', 'image', 'Your Dashes go 30% further, and *foes you Dash through are knocked aside*.', {needs: DASHES, sure: true}),
 
   // for one ability: more makes it happen more often · sets, it sets something else off · by, something else sets it off · joins ties it to the rest of the loop

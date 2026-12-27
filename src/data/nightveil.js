@@ -269,7 +269,7 @@ export const FIGHT = {onlyone: 'legion', legion: 'onlyone', countdown: 'openacco
 export const AUGMENTS = [
   link('conjurersedge', "Conjurer's Edge", ['knife', 'shadow'], 'Every {nth} Knife is keen. *Keen Knives leave a Shadow* next to the first foe they hit.'),
   link('pressganged', 'Press-Ganged', ['shadow', 'knife'], '*Your Shadows each throw a Knife every second* at the nearest foe. 3 of these count as 1 of yours toward your next keen Knife.'),
-  link('mirrorblades', 'Mirror Blades', ['knife', 'shadow'], 'When you throw a Knife, *every Shadow throws one at the same foe* for 60% damage. The Knives your Shadows throw this way don\'t count toward your next keen Knife.', {note: w => w.abilities?.some(a => a.id === 'whatgoesup' && a.ult) ? 'What Goes Up never stops, so your Shadows throw for it once a second.' : ''}),
+  link('mirrorblades', 'Mirror Blades', ['knife', 'shadow'], 'When you throw a Knife, *every Shadow throws one at the same foe* for 60% damage. The Knives your Shadows throw this way don\'t count toward your next keen Knife.', {note: w => w.abilities?.some(a => a.id === 'whatgoesup' && a.ult) ? `What Goes Up never stops, so your Shadows throw for it ${w.aug.onegoodtrick && w.tied.onegoodtrick === 'whatgoesup' ? 'twice' : 'once'} a second.` : ''}),
   link('brandingthrow', 'Branding Throw', ['knife', 'mark'], 'Every {nth} Knife is keen. *Keen Knives Mark every foe they hit.*'),
   link('cutdeep', 'Cut Deep', ['slash', 'mark'], '*Your Slashes Mark every foe they hit*, at most once every 3 seconds per foe.'),
   link('fuse', 'Fuse', ['slash', 'detonate'], '*Your Slashes Detonate Marked foes.*'),
