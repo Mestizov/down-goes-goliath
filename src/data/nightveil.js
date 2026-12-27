@@ -261,13 +261,13 @@ const link = (id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'l
 const deep = (id, name, key, text, o) => ({id, name, who: 'nightveil', kind: 'deep', keys: [key], text, ...o});
 const kind = (id, name, types, text, o) => ({id, name, who: 'nightveil', kind: 'type', keys: [], types, text, ...o});
 const turn = (id, name, from, to, text) => ({id, name, who: 'nightveil', kind: 'turn', keys: [from, to], text, turn: {from, to, share: N.half}, sure: true});
-// what a Boon says besides its text while he has One Big Knife. {x} and the rest are not filled in here
+// what a Boon says besides its text while he has One Big Knife, after the words "With One Big Knife:"
 const BIG_NOTE = {
-  oneforyou: 'Works with "One Big Knife": you still throw 5 separate Knives, one at each foe. Each of the 5 is huge and pierces every foe.',
-  mirrorblades: 'With "One Big Knife", each Shadow throws a Knife of normal size for 60% of your huge Knife\'s damage.',
-  pressganged: 'Works with "One Big Knife": each of these Knives is huge and pierces every foe.',
-  fromthedark: 'With "One Big Knife", a huge Knife uses up only 1 of the 5.', followthrough: 'With "One Big Knife", a huge Knife uses up only 1 of the 3.',
-  nowarning: 'Your huge Knives from "One Big Knife" already pierce every foe, so this Boon doesn\'t change them.',
+  oneforyou: 'this works. You still throw 5 separate Knives, one at each foe, and each of the 5 is huge and pierces every foe.',
+  mirrorblades: 'each Shadow throws a Knife of normal size for 60% of your huge Knife\'s damage.',
+  pressganged: 'this works. Each of these Knives is huge and pierces every foe.',
+  fromthedark: 'a huge Knife uses up only 1 of the 5.', followthrough: 'a huge Knife uses up only 1 of the 3.',
+  nowarning: 'your huge Knives already pierce every foe, so this Boon doesn\'t change them.',
 };
 const often = (w, a) => a && w.steadyOn(a) ? `${a.def.name} never stops, so every 3 seconds count as one use.` : '';
 const tie = (id, name, keys, text, o) => ({id, name, who: 'nightveil', kind: 'tie', tie: true, keys, text, ...o});
