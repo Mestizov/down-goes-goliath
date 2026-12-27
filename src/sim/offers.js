@@ -169,7 +169,7 @@ export function installOffers(W) {
   // a card made for one ability he has: more often than its rarity says, and twice as often again once he has another one for it
   P.ownOdds = function (a) { return ODDS.own * this.rarely(a) * (this.cared(a.own) ? ODDS.ownMore : 1) * (1 + (this.knack.trademark || 0) / 100); };
   // how often a card of its rarity comes up. With a deck, the rare ones come up as often as the rest once the main abilities are done (`lateFrom`)
-  P.rarely = function (a) { return this.H.deck && this.t > ODDS.lateFrom ? 1 : this.deal?.aug?.[a.tier] ?? 1; };
+  P.rarely = function (a) { return this.H.deck && !a.find && this.t > ODDS.lateFrom ? 1 : this.deal?.aug?.[a.tier] ?? 1; };
   P.augmentChoice = function (q) {
     // Nightveil and Oathless: while there is a free slot, one of the three opens a new keyword. The manifesto wants a way to turn in every offer, and it brings more Boons
     const l = this.kinds && this.abilities.length < SLOTS ? this.H.abilities.filter(d => d.first && !this.abilities.some(a => a.id === d.id) && this.open(d) && d.makes.some(k => !this.keys.has(k))) : [];

@@ -164,6 +164,7 @@ export class FX {
       case 'giantcrack': this.s('air', K.glass, e.x, e.y, 110, 330, 330, {life: .6, pal: PAL.danger, key: true}); this.s('ground', K.slam, e.x, e.y, 0, 330, 330, {life: .6, pal: PAL.force, key: true}); this.rocks(e.x, e.y, 22, 90, 1.4, 1.5); this.shake(1); this.hold(.16); S.push(['giantBreak', 1.15]); return;
       case 'hazard': { const h = e.h; if (h.kind === 'circle') { this.s('ground', K.slam, h.x, h.y, 0, h.r * 1.08, h.r * 1.08, {life: .4, pal: PAL.danger, key: true}); this.rocks(h.x, h.y, 5, h.r * .5); this.shake(.14); } else if (h.kind === 'line') { this.s('ground', K.fault, h.x + Math.cos(h.a) * h.len / 2, h.y + Math.sin(h.a) * h.len / 2, 0, h.len / 2, h.w * .8, {life: .7, rot: h.a, pal: PAL.danger, key: true}); this.shake(.1); } S.push(['slam', .8]); return; }
       case 'won': for (let i = 0; i < 7; i++) this.after(i * .16, () => { const a = R() * TAU, d = rr(0, 90); this.s('air', i % 2 ? K.blast : K.glass, e.x + Math.cos(a) * d, e.y, 100 + Math.sin(a) * d, 150 + i * 26, 150 + i * 26, {life: .6, pal: i % 2 ? PAL.force : PAL.tremor, key: true}); this.rocks(e.x, e.y, 14, 80, 1.5, 1.6); this.shake(.5); }); this.shake(1); this.hold(.3); S.push(['giantFall', 1.2]); return;
+      case 'flood': S.push(['warn', .8]); return;
       case 'wall': this.shake(.2); S.push(['warn', .8]); return;
       case 'boss': S.push(['warn', 1]); return;
     }
