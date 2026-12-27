@@ -17,7 +17,7 @@ const TAU = Math.PI * 2, WHITE = [1, 1, 1], SIZE = {chest: 50, augment: 48, brea
 export const LENS = {high: 2.76, pitch: 70, fov: 24, get small() { return Math.sqrt(this.high); }};
 // "make the mobs scale closer to our character size then zoom out" (Christan, 27 December 2026): how much bigger each foe is drawn than it was before that. The small ones most; bosses only
 // as much as the camera went back. What can be hit, and how close a foe has to come to hurt, stay the same
-export const swell = f => f.boss ? 1.2 : f.r < 20 ? 1.65 : 1.35;
+export const swell = f => f.boss ? 1.2 : f.r < 18 ? 1.65 : 1.35;
 export function frame(a) { const h = LENS.high; let H = 563 * h, W = H * a; if (W < 480 * h) { W = 480 * h; H = W / a; } if (W > 1240 * h) { W = 1240 * h; H = W / a; } return [W, H]; }
 
 // THE HOUR. The run goes from noon to dusk, and Goliath comes out on bare poster paper, where only ink and red are left.
