@@ -173,16 +173,16 @@ export const PUSH = {haymaker: 60, skyvault: 30, ragdoll: 40, debris: 100, flywh
 const NAMED = {haymaker: 'Haymaker', skyvault: 'Skyvault', ragdoll: 'Rag Doll', debris: 'Debris Field', flywheel: 'Flywheel', beatdown: 'Beatdown', clothesline: 'Clothesline'};
 const C = (id, name, kind, keys, tier, text, o) => ({id, name, kind, keys, tags: [], tier, text, need: [], ...o}), own = (of, id, name, tier, text, o) => C(id, name, 'own', [ABILITY_KEY[of]].concat(o?.also2 || []), tier, `${text} ${NAMED[of]}${of === 'flywheel' ? ', your Bursts' : ''} and everything it sets off deal ${PUSH[of]}% more damage.`, {own: of, ...o});
 const ABILITY_KEY = {haymaker: 'force', beatdown: 'crack', skyvault: 'launch', ragdoll: 'pile', debris: 'charge', clothesline: 'pile', flywheel: 'force'};
-// Cards that go on an ability he chooses (sim/ties.js, sim/brawlties.js). NO_CAST never go off by themselves, and NONSTOP never stop once they are at rank 5 or Unleashed, so nothing can make those ready
-const NO_CAST = ['immovable', 'payback', 'bobandweave', 'loosecable', 'walkitoff'], NONSTOP = ['debris', 'headlock', 'punchingbag', 'manholecover', 'drumroll'], goes = (w, ab) => !NO_CAST.includes(ab.id), quick = (w, ab) => goes(w, ab) && !NONSTOP.includes(ab.id);
-const walked = (w, ab) => ab?.id === 'walkitoff' ? 'Walk It Off deals no damage itself, so all your attacks count as Walk It Off while some of the damage you took is still to come.' : '';
+// Cards that go on an ability he chooses (sim/ties.js, sim/brawlties.js). NO_CAST never go off by themselves, NONSTOP are left out at every rank, because they stop resting along the way or hold on to foes. Others stop resting only when Unleashed (w.endless), and are left out from then on
+const NO_CAST = ['immovable', 'payback', 'bobandweave', 'loosecable', 'walkitoff'], NONSTOP = ['debris', 'headlock', 'punchingbag', 'manholecover', 'drumroll'], goes = (w, ab) => !NO_CAST.includes(ab.id), quick = (w, ab) => goes(w, ab) && !NONSTOP.includes(ab.id) && !w.endless(ab);
+const walked = (w, ab) => ab?.id === 'walkitoff' ? 'Walk It Off deals no damage itself, so all your attacks count as Walk It Off while some of the damage you took is still to come. Those attacks don\'t get the damage bonus of this card.' : '';
 const MIX = {crack: '1 Crack', charge: '1 Charge', tremor: 'a Tremor', launch: 'a Launch, 8 times a second at most', pile: 'a place in your Pile', force: 'half a Force for you'}, mixes = (w, ab) => { const k = ab && w.other1(ab.id); return [k ? `Right now each hit gives ${MIX[k]}.` : '', walked(w, ab)].filter(Boolean).join(' '); };
 const tie = (id, name, tier, text, sort, o) => C(id, name, 'tie', o?.keys || [], tier, `${text} {x} and everything it sets off deal ${PUSH.tie}% more damage.`, {tie: true, sort, note: o?.note, also: o?.also});
 export const AUGMENTS = [
   tie('doitagain', 'Do It Again', 1, '*Every 10th foe that {x} kills makes {x} ready again at once.* At most once every 2 seconds.', quick),
   tie('onnine', 'Saved the Best for Last', 1, '*Every 9th punch of Pile Driver makes {x} ready at once.* At most once every 2 seconds.', quick),
   tie('personal', 'Now It\'s Personal', 1, '*{x} is ready at once when a hit takes HP from you.* At most once every 3 seconds.', quick, {also: {force: '{x} is also ready at once when a Guard blocks a hit.'}}),
-  tie('crowdpleaser', 'Crowd Pleaser', 0, '*Each time {x} goes off, you get 8 Force.* At most once a second.', goes, {keys: ['force']}),
+  tie('crowdpleaser', 'Crowd Pleaser', 0, '*Each time {x} goes off, you get 8 Force.* At most once a second.', goes, {keys: ['force'], note: (w, ab) => ab && w.endless(ab) ? `${ab.def.name} never stops, so this happens every 3 seconds.` : ''}),
   tie('thrownout', 'Thrown Out', 1, '*Foes that {x} kills fly into the next crowd*, up to 3 a second. Each body deals the damage of the hit that killed it to every foe where it lands, and half of that to the foes on its way.', () => true, {note: walked}),
   tie('mixedarts', 'Mixed Martial Arts', 1, '*Each hit from {x} also applies the keyword of your highest-ranked other ability*, not counting Pile Driver and abilities with the same keyword as {x}. At most once a second for each foe.', () => true, {note: mixes}),
   tie('passiton', 'Pass It On', 0, '*Every hit from {x} also hits the 2 foes nearest to the foe it hit* for half the damage. At most twice a second for each foe.', () => true, {note: walked}),
@@ -204,7 +204,7 @@ export const AUGMENTS = [
   own('haymaker', 'windup', 'Wind It Up', 1, '*Each foe you hit with another Melee attack makes Haymaker ready 0.05 seconds sooner*, up to 0.5 seconds for each attack.', {role: 'more'}),
   own('haymaker', 'swingthrough', 'Swing Through', 2, '*When Haymaker kills a foe, the damage that was left over goes on to the next foe in the line*, on top of the damage that foe takes anyway.', {role: 'sets'}),
   own('haymaker', 'counterpunch', 'Counterpunch', 1, '*When a Guard blocks a hit, or one hit takes 10 HP or more, Haymaker goes off at once* as if your Force bar were full. At most once every 2 seconds.', {role: 'by'}),
-  own('beatdown', 'notfinished', 'Not Finished', 1, '*Each foe Beatdown kills adds 1 punch to your next Beatdown*, up to 12.', {role: 'more'}),
+  own('beatdown', 'notfinished', 'Not Finished', 1, '*Each foe that a punch of Beatdown kills adds 1 punch to your next Beatdown*, up to 12.', {role: 'more'}),
   own('beatdown', 'lookatme', 'Look at Me', 1, '*While Beatdown hits a foe, the foes near it stop and watch.* Those foes don\'t walk or attack until Beatdown is over. Bosses still do.', {role: 'sets'}),
   own('beatdown', 'tagin', 'Tag In', 2, '*Every 6th foe that Shatters starts another Beatdown* on the highest-HP foe next to it. Shatters from Beatdown don\'t count.', {role: 'by'}),
   own('skyvault', 'noelevator', 'No Elevator', 1, '*Every Crash near you makes Skyvault ready 0.3 seconds sooner*, up to 3 seconds for each jump. Crashes from Skyvault don\'t count.', {role: 'more'}),
@@ -245,13 +245,13 @@ export const FIGHT = {signaturemove: 'onefist', onefist: 'signaturemove', crowds
 const N = (id, name, text, v, o) => ({id, name, text, v, ...o}), STREET = ['compactcar', 'hydrant', 'dumpster', 'fusebox'];
 export const KNACKS = [
   N('knownfor', 'Known for It', 'Your highest-ranked ability besides Pile Driver deals {v}% more damage.', [15, 23, 35, 55], {many: 2}),
-  N('practiced', 'Muscle and Habit', 'From now on, each rank you give an ability also makes it ready {v}% faster.', [4, 6, 9, 15]),
+  N('practiced', 'Muscle and Habit', 'From now on, each rank you give an ability also makes it ready {v}% faster.', [4, 6, 9, 15], {climbs: true}),
   N('askaround', 'Ask Around', 'Augments that belong to one ability come up {v}% more often.', [40, 60, 90, 150], {owned: true}),
   N('onemore', 'And Another One', 'Every {v}th time an ability goes off, that ability goes off once more right away.', [12, 9, 7, 5]),
   N('bigtarget', 'Big Target', 'You deal {v}% more damage to Armored foes.', [15, 23, 35, 55]),
   N('smallfry', 'Small Fry', 'You deal {v}% more damage to foes that aren\'t Armored and aren\'t bosses.', [8, 12, 18, 30]),
   N('streetfood', 'Street Food', 'Food from street lamps also makes you deal {v}% more damage for 20 seconds.', [25, 38, 55, 90]),
-  N('heavythings', 'Lift With Your Back', 'Things you put on the street (cars, hydrants, dumpsters, fuse boxes) deal {v}% more damage.', [20, 30, 45, 75], {needs: STREET}),
+  N('heavythings', 'Lift With Your Back', 'Things you put on the street (cars, hydrants, dumpsters, fuse boxes) deal {v}% more damage. For Compact Car, this is the damage when it slides, not when it lands.', [20, 30, 45, 75], {needs: STREET}),
   N('stayput', 'Built to Last', 'Things you put on the street stay {v}% longer.', [20, 30, 45, 75], {needs: [...STREET, 'epicenter', 'liveground']}),
   N('holdthem', 'Good Grip', 'Foes you stun, root or hold stay that way {v}% longer. Bosses don\'t.', [20, 30, 45, 75]),
   N('heldstill', 'Hold It for Me', 'You deal {v}% more damage to foes that are stunned, rooted or held.', [12, 18, 28, 45]),

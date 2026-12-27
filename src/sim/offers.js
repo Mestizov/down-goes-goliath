@@ -188,7 +188,7 @@ export function installOffers(W) {
   // Goliath carries nothing: once he is here, only a chest already on the street can still do it
   P.chestLeft = function () { return !this.over && (!this.finale || this.items.some(i => i.kind === 'chest') || this.pending.some(q => q.kind === 'chest')); };
   P.ready = function () { return this.chestLeft() ? this.ripe() : []; };
-  P.unleash = function (a) { a.with = this.path(a).link.id; a.ult = true; a.ultAt = this.t; a.cd = Math.min(a.cd, .5); this.recount(); const p = this.p; p.inv = Math.max(p.inv, 1.5); for (const f of this.near(p.x, p.y, 320).slice()) if (!f.dead && !f.held) this.push(f, this.aim(f), 340); if (this.view) this.fx.push({k: 'unleash', x: p.x, y: p.y, id: a.id}); };          // it clears a little room around him, so he sees the first blow land
+  P.unleash = function (a) { a.with = this.path(a).link.id; a.ult = true; a.ultAt = this.t; a.cd = Math.min(a.cd, .5); this.retie(a); this.recount(); const p = this.p; p.inv = Math.max(p.inv, 1.5); for (const f of this.near(p.x, p.y, 320).slice()) if (!f.dead && !f.held) this.push(f, this.aim(f), 340); if (this.view) this.fx.push({k: 'unleash', x: p.x, y: p.y, id: a.id}); };          // it clears a little room around him, so he sees the first blow land
   // Masters: four Augments of one keyword bring its Master, as a choice of its own. Skipped, it comes back with the next Augment of that keyword. One a run
   P.mastered = function () { return this.augs.some(id => AUG[id].kind === 'master'); };
   P.earned = function () { return this.kinds || this.mastered() ? [] : Object.keys(MASTER).filter(k => (this.belong[k] || 0) >= R.master && this.keys.has(k) && !(MASTER[k].burst && this.aug.holditin)); };

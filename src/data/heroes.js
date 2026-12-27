@@ -27,8 +27,8 @@ const own = who => {
 };
 // On Hard: how many times the health foes have (hp) and how many times as hard they hit (hit), what changes in their `street`, and what changes in the cards (deal). Everything else is as on Normal, and Goliath's share is in world.js (GIANT)
 export const HARD = {
-  talus: {hp: 1.15, hit: 1.15, deal: HARD_DEAL},
-  nightveil: {hp: 1.3, hit: 1.25},
+  talus: {hp: 1.25, hit: 1.15, deal: HARD_DEAL},
+  nightveil: {hp: 1.3, hit: 1.34},
   oathless: {hp: 1.3, hit: 1.3},
 };
 // The second half of a run, the same for all of them, so that cards keep coming and keep changing the build
