@@ -357,7 +357,7 @@ export const K = {
     own(w, ab) {
       const back = ab.st.back = () => { const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, hurt = ab.ult ? .9 : 1 - p.hp / p.maxHp; w.boom('payback', x, y, s.r, {hurt}); w.act('roar', undefined, .34, true); w.blow(() => w.near(x, y, s.r), s.dmg * (1 + 2 * hurt), {src: ab.id, cracks: ab.ult ? 2 : 0, push: 240}); }; w.as(ab, () => { go(); if (ab.twice) w.later(.25, go); if (w.tally(ab)) w.later(.4, go); }); };
       w.hurtHooks.push(d => { if (ab.silent) return; ab.st.owed = (ab.st.owed || 0) + d * ab.s.back / 100; ab.st.rate = ab.st.owed / 4; if (w.forkIs(ab, 'thickhide')) w.addForce(40); if (!(ab.st.k > 0) && !w.p.dead) { ab.st.k = ab.s.cd; back(); } });
-      w.lastStand = () => { if (ab.silent || ab.rank < 5 || ab.st.stood) return false; ab.st.stood = true; w.p.hp = w.p.maxHp * .4; w.p.inv = 1.5; w.addForce(100); w.boom('stand', w.p.x, w.p.y, 240); back(); return true; };
+      w.lastStand = () => { if (ab.silent || ab.rank < 5 || ab.st.stood) return false; ab.st.stood = true; ab.st.k = ab.s.cd; w.p.hp = w.p.maxHp * .4; w.p.inv = 1.5; w.addForce(100); w.boom('stand', w.p.x, w.p.y, 240); back(); return true; };
     },
     step(w, ab, s, dt) { const st = ab.st, p = w.p; if (st.k > 0) st.k -= dt; ab.cd = Math.max(0, st.k || 0); if (st.owed > 0) { const n = Math.min(st.owed, st.rate * dt); st.owed -= n; w.heal(n); }
       if (ab.ult) { if ((st.u = (st.u || 0) - dt * w.quickNow()) <= 0 && w.nearest(s.r)) { st.u = s.cd * (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5 ? .5 : 1); st.back(); } } else if (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5) { st.b = (st.b ?? 0) - dt; if (st.b <= 0 && w.nearest(s.r)) { st.b = 3; st.back(); } } }},

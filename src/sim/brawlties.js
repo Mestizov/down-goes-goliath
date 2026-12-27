@@ -23,12 +23,15 @@ export function installBrawlTies(W) {
     if (ab.id === this.H.first && this.aug.onnine && (this.nine = (this.nine || 0) + 1) % 9 === 0) this.again('onnine', 2);
     if (this.aug.crowdpleaser && this.tied.crowdpleaser === ab.id && this.tieEvery1('crowdpleaser', 1)) this.addForce(8);
   };
+  // one that never stops does not go off any more: every 3 seconds count as a use for Crowd Pleaser
+  P.endless = ab => ab.id === 'debris' && ab.rank >= 5 || ab.ult && ['overdrive', 'flywheel', 'manholecover'].includes(ab.id);
+  P.stepEndless = function (dt) { const ab = this.aug.crowdpleaser && this.mine(this.tied.crowdpleaser); if (ab && this.endless(ab) && (ab.st.beat3 = (ab.st.beat3 || 0) + dt) >= 3 && this.nearest(300)) { ab.st.beat3 = 0; if (this.tieEvery1('crowdpleaser', 1)) this.addForce(8); } };
   P.tieSore = function () { if (this.aug.personal) this.again('personal', 3); };
   P.ofIts = function (card, o) { const id = this.aug[card] && this.tied[card]; return !!id && !!o.src && (o.src === id || id === WALK && this.owed > 0) && !!this.mine(id); };
   P.tieHit = function (f, real, o) {
     if (o.made) return;
     if (f.hp <= 0) { const full = real - f.hp;          // the kill itself comes right after this
-      if (this.ofIts('doitagain', o) && (this.tieKills = (this.tieKills || 0) + 1) % 10 === 0) this.again('doitagain', 2);
+      if (this.ofIts('doitagain', o) && (this.tieKills = (this.tieKills || 0) + 1) % 10 === 0) this.later(0, () => this.again('doitagain', 2));          // a moment later: in the ability's own turn its wait has not started yet
       if (this.ofIts('thrownout', o) && !f.boss && !f.fixed && !(f.held && !f.held.arms) && this.ration('thrownout', 3)) {
         const id = this.tied.thrownout, o2 = {src: id, kw: 'share', made: true}; this.later(0, () => {
           const c = this.farCrowd(90, 60, f); if (!f.dead || !c) return; this.fire('thrownout');

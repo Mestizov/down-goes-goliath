@@ -115,7 +115,7 @@ export class World {
       this.onBlock?.(f); return false;
     }
     if (this.oath && this.slipAway(f)) return false;
-    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= this.ways ? this.soak(d) : d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(f); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
+    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } p.hp -= this.ways ? this.soak(d) : d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(f); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; for (const fn of this.hurtHooks) fn(d, f); return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
     for (const fn of this.hurtHooks) fn(d, f);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.over = {won: false, by: f?.T?.name || 'the street'}; if (this.view) this.fx.push({k: 'dead', x: p.x, y: p.y}); }

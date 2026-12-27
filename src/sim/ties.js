@@ -25,10 +25,10 @@ export function installTies(W) {
   P.tiedTo = function (c) { if (this.aug[c.id]) return this.abilities.find(a => a.id === this.tied[c.id]); const l = this.tieList(c); return l.length === 1 ? l[0] : undefined; };
   P.tieName = function (c) { return this.tiedTo(c)?.def.name || 'the ability you pick'; };
   P.tie = function (card, id) { const was = this.tied[card]; this.tied[card] = id; this.recount(); this.onTie?.(card, id, was); };
-  // the cards that are on nothing: he chooses one ability for all of them. One that can't go there does nothing until that ability goes too
+  // the cards that are on nothing: he chooses one ability for all of them. One that can't go there he puts on another, and with none it can go on it waits for one
   P.loose = function () { return this.augs.filter(c => AUG[c].tie && !this.tied[c]); };
   P.tieChoice = function () { const cards = this.loose(), l = [...new Set(cards.flatMap(c => this.tieList(AUG[c])))]; return {kind: 'tie', cards, options: l.map(a => ({type: 'tie', id: a.id, ab: a, cards: cards.filter(c => this.canTie(AUG[c], a))}))}; };
-  P.takeTie = function (cards, id) { for (const c of cards) this.tie(c, id); };
+  P.takeTie = function (cards, id) { const ab = this.abilities.find(a => a.id === id); for (const c of cards) if (this.canTie(AUG[c], ab)) this.tie(c, id); if (this.loose().some(c => this.tieList(AUG[c]).length)) this.askTies(); };          // a card that can't go there is asked about again, if it can go on another
   // an ability he gave up, or that One Fist stopped, lets go of its cards
   P.untie = function (id) { for (const c in this.tied) if (this.tied[c] === id) this.tied[c] = null; this.askTies(); };
   P.askTies = function () { if (this.loose().length && !this.pending.some(q => q.kind === 'tie')) this.pending.unshift({kind: 'tie'}); };

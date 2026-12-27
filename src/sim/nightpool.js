@@ -12,7 +12,8 @@ export const NK2 = {
     if (ab.ult) return false; const p = w.p; if (!w.nearest(400)) return false; w.act('toss', undefined, .4); w.fxn('flick', p.x, p.y, {ang: -1.57, src: ab.id});
     const one = w.forkIs(ab, 'oneaddress'), stay = w.forkIs(ab, 'leftstanding'), use = w.rainN = (w.rainN || 0) + 1, lead = .2;
     // they find their crowd a moment before they land, so their fall can be seen. A crowd that Knives of another use are falling on is left to them while another is at least half as big. A boss is never left
-    const wave = () => {
+    const wave = () => { const real = w.p; w.p = p; land(); w.p = real; };          // a Shadow's Knives look for their crowd around that Shadow
+    const land = () => {
       const on = w.rains = (w.rains || []).filter(q => w.t - q.t < .5), not = on.filter(q => q.use !== use), c0 = one ? w.toughest(420) : w.thickest(240, s.r) || w.thickest(420, s.r); if (!c0) return; const c1 = !one && not.length && !w.near(p.x, p.y, 420).some(f => f.boss || f.final) && (w.thickest(240, s.r, not) || w.thickest(420, s.r, not)), c = c1 && c1.n * 2 >= c0.n ? c1 : c0; if (!one) on.push({x: c.x, y: c.y, t: w.t, use});
       const at = Array.from({length: s.n}, (_, i) => { const a = w.rnd() * TAU, d = Math.sqrt(w.rnd()) * (one ? 14 : s.n > 1 ? s.r : 0); return {x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, t: lead + i * .03}; }), wide = s.wide * w.mul.area * (s.big ? 1.8 : 1);
       w.fxn('rain', c.x, c.y, {src: ab.id, at, r: wide * .5}); for (const q of at) w.later(q.t, () => w.fallKnife(q.x, q.y, wide, s.dmg, ab.id, stay, true));
@@ -90,7 +91,7 @@ export const NK2 = {
   }},
   chainletter: {cast(w, ab, s) {
     const p = w.p, ok = f => !f.dead && f.markT > 0 && !(f.detAt > w.t); let all = w.near(p.x, p.y, s.range).filter(ok);
-    if (all.length < 3) { const l = w.near(p.x, p.y, s.range * .7).filter(f => !f.dead && !(f.markT > 0)).sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 3); if (!(all.length + l.length)) return false; for (const f of l) w.addMark(f, s.dmg, {src: ab.id, holds: true}); all = w.near(p.x, p.y, s.range).filter(ok); if (!all.length) return false; } let f = ab.rank >= 5 ? all.reduce((a, b) => b.markDmg > a.markDmg ? b : a) : w.nearest(s.range, ok), i = 0, left = s.n, again = w.forkIs(ab, 'returnaddress'), half = 1, last = 0; w.act('point', w.aim(f), .5);
+    if (all.length < 3) { const l = w.near(p.x, p.y, s.range * .7).filter(f => !f.dead && !(f.markT > 0)).sort((a, b) => (a.detAt > w.t) - (b.detAt > w.t) || d2(a, p) - d2(b, p)).slice(0, 3); if (!(all.length + l.length)) return false; for (const f of l) w.addMark(f, s.dmg, {src: ab.id, holds: true}); all = w.near(p.x, p.y, s.range).filter(ok); if (!all.length) return false; } let f = ab.rank >= 5 ? all.reduce((a, b) => b.markDmg > a.markDmg ? b : a) : w.nearest(s.range, ok), i = 0, left = s.n, again = w.forkIs(ab, 'returnaddress'), half = 1, last = 0; w.act('point', w.aim(f), .5);
     const go = () => { const x = f.x, y = f.y; if (ok(f)) { last = (f.markDmg * N.detMul + N.detFlat * w.mul.dmg) * s.boost * w.markPay(); w.detonate(f, 0, s.boost * half * (1 + s.more * i), {by: ab.id}); i++; left--; } let q = left > 0 ? w.nearestTo(x, y, s.range, q => q !== f && ok(q)) : null; if (!q && again) { again = false; left = s.n; half = .5; q = w.nearestTo(x, y, s.range, ok); } if (q) { w.fxArc({x, y}, q, 'detonate'); f = q; w.later(.07, go); return; }
       for (let k = 0; k < Math.min(8, left) && !f.dead; k++) w.later(.08 + k * .07, () => { if (!f.dead) { w.fxn('tick', f.x, f.y - f.z, {ang: k, src: ab.id}); w.hit(f, last * .5, {src: ab.id, kw: 'detonate', gen: 2}); } });          // nobody left to send it on to
       if (w.forkIs(ab, 'passiton') && !w.nearest(s.range, q => q.markT > 0)) for (const q of w.near(x, y, 260).filter(q => !q.dead).sort((a, b) => d2(a, {x, y}) - d2(b, {x, y})).slice(0, 5)) w.addMark(q, s.dmg, {src: ab.id, holds: true}); }; go();
@@ -238,7 +239,8 @@ export function installPool(W) {
     ab.cd = cd; ab.casts = casts; ab.st = mine; if (at) this.giveBack(real); this.nowIn = false; if (ok && ab.id === 'fade') this.calmFor = 0; if (ok && lent) this.fire('doublelife'); return ok;
   };
   P.also = function (ab) { this.tieUsed(ab); this.twice(ab); };
-  P.twice = function (ab) { if (this.everyThird(ab)) this.later(.5, () => { if (this.abilities.includes(ab)) this.goNow(ab); }); };
+  P.twice = function (ab) { if (this.everyThird(ab)) this.later(.5, () => this.whenAble(ab, this.t + 3)); };
+  P.whenAble = function (ab, till) { if (this.abilities.includes(ab) && !this.goNow(ab) && this.t < till) this.later(.1, () => this.whenAble(ab, till)); };          // like Once More: it waits for somebody it can hit
   P.watchTies = function (dt) {
     if (this.aug.twojobs) for (const ab of this.abilities) if (ab.def.type === 'trap' && this.steadyOn(ab) && (ab.jobsT = (ab.jobsT || 0) + dt) >= 3) { ab.jobsT = 0; this.twice(ab); }
     if (!this.tied) return; const done = new Set(); for (const id in this.tied) { const ab = this.tieOf(id); if (!ab || done.has(ab)) continue; done.add(ab); let n = ab.casts - (ab.sawN ?? ab.casts); ab.sawN = ab.casts; if (this.steadyOn(ab) && (ab.steadyT = (ab.steadyT || 0) + dt) >= 3) { ab.steadyT = 0; n = 1; } if (n > 0) this.tieUsed(ab); }
@@ -257,7 +259,7 @@ export function installPool(W) {
     if (this.t - this[k] < 2) return; if (this.goNow(ab)) { this[k] = this.t; this.fire('whiletheylook'); this.also(ab); } };
   P.tieSlain = function (f, o) {
     const id = o.src, w = this; if (!id) return;
-    if (this.tiedOn('whileimhere', id)) { const ab = this.tieOf('whileimhere'); if ((ab.killN = (ab.killN || 0) + 1) >= 8 && !(this.t - this.hereT < 1)) { ab.killN = 0; this.hereT = this.t; this.later(.05, () => { if (this.goNow(ab)) { this.fire('whileimhere'); this.also(ab); } }); } }
+    if (this.tiedOn('whileimhere', id)) { const ab = this.tieOf('whileimhere'); if ((ab.killN = (ab.killN || 0) + 1) >= 8 && !(this.t - this.hereT < 1)) { ab.killN = 0; this.hereT = this.t; this.later(.05, () => { if (this.goNow(ab)) { this.fire('whileimhere'); this.also(ab); } else ab.killN = 8; }); } }
     if (this.tiedOn('looseends', id) && this.ration('ends', 6)) { const l = this.near(f.x, f.y, 240).filter(q => q !== f && !q.dead).sort((a, b) => d2(a, f) - d2(b, f)).slice(0, 3), d = (this.tieOf('looseends').s.dmg || 20) * .5; if (l.length) this.fire('looseends'); for (const q of l) { this.addMark(q, d, {src: id, holds: true}); this.fxArc(f, q, 'mark'); } }
   };
   P.tieHitNight = function (f, o) { if (!this.tiedOn('cleanup', o.src) || f.dead || f.boss || f.final || !(f.hp > 0) || f.hp > f.maxHp * .15 || o.clean) return; this.later(.05, () => { if (f.dead || !this.ration('clean', 12)) return; this.fire('cleanup'); this.fxn('kill', f.x, f.y - f.z, {ang: this.aim(f), r: f.r}); this.hit(f, f.hp + 1, {src: o.src, cut: true, echo: true, clean: true}); this.afterCut(f, {src: o.src}); }); };

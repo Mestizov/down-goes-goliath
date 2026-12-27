@@ -104,6 +104,7 @@ export function installBrawlCards(W) {
   P.braced1 = function () { const p = this.p, N = this.knack; return (this.skullT > this.t ? .8 : 1) * (this.drumming ? .75 : 1) * (N.stubborn && p.hp < p.maxHp * .3 ? 1 - N.stubborn / 100 : 1); };
 
   P.stepBrawl = function (dt) {
+    this.stepEndless(dt);
     const A = this.aug, p = this.p; if ((this.brawlK = (this.brawlK || 0) - dt) <= 0) {
       this.brawlK = .1; this.boxed = this.has('closedcircuit') && this.zones.some(z => z.kind === 'fusebox' && dist(z.x - p.x, z.y - p.y) < 200); const b = this.zones.filter(z => z.bait > 0); this.baits = b.length ? b : null;
       let n = 0; if (A.badneighbors && this.heap) for (const f of this.heap.m) n += f.crack; this.heapCracks = n; if (this.drumming && !this.mine('drumroll')) this.drumming = false;
