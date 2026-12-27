@@ -70,7 +70,7 @@ export function killsHtml(r) {
 }
 // called for every pointer that moves over one of the two graphs
 export function point(e) {
-  const h = e.target.closest?.('.hpline'); document.querySelectorAll('.hpline').forEach(b => { if (b !== h) { b.querySelectorAll('.cross,.say').forEach(x => x.hidden = true); b.querySelector('u.on')?.classList.remove('on'); } }); if (!h) return; const b = h.getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); if (h.dataset.kills) return minute(h, b.right - e.clientX < 14 ? h.dataset.t : k * h.dataset.t);          // a last bar of a few seconds is too thin to hit
+  const h = e.target.closest?.('.hpline'); document.querySelectorAll('.hpline').forEach(b => { if (b !== h) { b.querySelectorAll('.cross,.say').forEach(x => x.hidden = true); b.querySelector('u.on')?.classList.remove('on'); } }); if (!h) return; const b = h.getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); if (h.dataset.kills) return minute(h, b.right - e.clientX < Math.min(14, b.width * 18 / h.dataset.t) ? h.dataset.t : k * h.dataset.t);          // a last bar of a few seconds is too thin to hit, so it borrows up to 18 seconds of the bar before it
    const l = h.dataset.hp.split(','), t = Math.round(k * h.dataset.t), i = Math.max(0, Math.min(l.length - 1, t - h.dataset.from)), c = h.querySelector('.cross'), s = h.querySelector('.say');
   c.hidden = s.hidden = false; c.style.left = k * 100 + '%'; s.textContent = `${time(t)}, ${l[i]}%`; s.style.left = `clamp(0px, calc(${k * 100}% - 45px), calc(100% - 92px))`;
 }
