@@ -25,23 +25,22 @@ import {FOES} from '../data/foes.js';
 // (https://html-classic.itch.zone/html/5185382/main.364c22b224c8899d4d20.bundle.js) the player walks 82.5 pixels a second and a foe 0.231 for each point, so a foe needs 357
 // to keep up. Measured in the released game: a bat (140) goes at 39% of the player's speed, a zombie (100) at 28%. The same sum.
 export const RUN = {length: 900, hp: 160, speed: 160, pickup: 70, iframe: .5, grow: 4, xp: 1.0}, PACE = RUN.speed / 357;
-// They start at the source's pace and strength, and stay there for the first minutes. After that the street wakes up: by the last
-// minutes they walk a third faster and take two and a half times the punishment. (Ours: the source leaves this to its Curse stat.)
+// They start at the source's pace and strength, and stay there for the first minutes. After that the street wakes up: by 11:00
+// they walk nearly twice as fast, and by 14:00 the big ones take two and a half times the punishment. (Ours: the source leaves this to its Curse stat.)
 // a value over the run, from [second, value] pairs, straight between them
 const curve = (l, t) => { let i = 0; while (i < l.length && t >= l[i][0]) i++; if (!i) return l[0][1]; if (i === l.length) return l[i - 1][1]; const [a, x] = l[i - 1], [b, y] = l[i]; return x + (y - x) * (t - a) / (b - a); };
 const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 // Talus on Normal, so that good picks show from the first minutes
 //   weak, slow   the damage and the pace of a rank 1 ability, as a share of what it has at rank 5. The ranks between climb evenly
 //   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
-//   hps, hits    how much more health the street has and how much harder it hits: [second, times] pairs, straight between them. The hits spread the danger over the whole run: they rise early, ease off around 7:00, when a build has most to catch up with, and rise again as it takes off
-//   least        never fewer foes than this on the street after the first minute, so no wave is a rest
+//   hps, hits    how much more health the street has and how much harder it hits: [second, times] pairs, straight between them.
 //   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
-//   packs        from second `from` to `to`, `n` of `foe` every `every` seconds on top of the waves, growing from the first number to the second. The late waves are slow foes that die before they get to him; a Gazebloom shoots from where it stands. They bring no XP
+//   light        the same as hps for the small foes (`small` in foes.js). They stay weak while the big ones get tougher, so a wave of small ones is a flood he mows down and a wave of big ones is a wall
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 8, pool: 1,
   hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 3.1], [600, 5.6], [900, 20]], hits: [[0, 1], [60, 1.25], [180, 1.65], [360, 2.1], [600, 3.1], [900, 4.3]],
-  light: [[0, 1], [300, 1.5], [700, 2.8], [900, 6.5]]};
+  light: [[0, 1], [300, 1.5], [700, 2.8], [900, 9]]};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 // Hyper, on top of Normal or Hard (after Vampire Survivors' mode of that name): he and the foes walk this many times as fast, his abilities come round this much sooner and what they throw flies this much faster, just as far. The waves, the clock and Goliath stay as they are

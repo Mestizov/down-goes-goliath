@@ -1,8 +1,10 @@
 // MAD FOREST, minute by minute, as recorded by two Vampire Survivors wikis (they agree on every row):
 //   https://vampire.survivors.wiki/w/Mad_Forest   https://vampire-survivors.fandom.com/wiki/Mad_Forest
-// Every number here is the source's own, in the source's own seconds. The run opens at the source's own speed: for three
-// minutes a wave lasts a full minute. Over the next three the clock winds up to 17/7 times that, and stays there, which
-// fits all 30 waves into 15 minutes without rushing the start.
+// A run has the source's 30 waves in 15 minutes, half a minute each, so its rhythm of floods and quiet spells is the same from the first wave to the last.
+// The minimums, the intervals, the bosses and the events are the source's own. Intervals and the gaps between events are in real seconds, so about as many
+// foes fall in a minute as there. Goal: the kills per minute of three recorded Mad Forest runs (test/rhythm.mjs).
+// Ours: `rush`, how many times as fast the foes of a wave walk. Our street is wider than the source's screen, so without it a flood arrives too slowly to be one.
+// Also ours: the bat swarms of wave 21 come 50% of the time (70% there), wave 28 has fewer Brutes, which filled the street and stopped its flood, and its ghosts come every 1.8 s (3 there), as the wave is half as long
 //
 // The source's spawn rule (https://vampire-survivors.fandom.com/wiki/Enemies):
 //   every `every` seconds: if fewer than `min` are alive, spawn until there are `min`; otherwise spawn one of each kind.
@@ -11,8 +13,8 @@
 // foes: which kinds. boss: arrives with the wave. chest: [5-item %, 3-item %]. evo/arcana: what the source's chest is for.
 // events: chance in % each time (100 = certain), how many times (the wikis' "x3"), seconds before the first and between them.
 export const WAVES = 30, CAP = 300, START_SPAWNS = 10;
-export const TUNE = {fast: 2, spawn: 1};
-export const rate = () => TUNE.fast, clock = t => t * TUNE.fast;
+// the source's clock at second t of a run, and how fast it runs
+export const FAST = 2, clock = t => t * FAST;
 
 const swarm = (chance, repeat, delay) => ({kind: 'swarm', foe: 'swarmling', n: 50, chance, repeat, delay});
 const ghosts = (chance, repeat, delay) => ({kind: 'swarm', foe: 'swarmwisp', n: 20, chance, repeat, delay});

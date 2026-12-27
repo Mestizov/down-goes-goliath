@@ -2,6 +2,7 @@
 // place in the table (same wiki, each enemy's page). `src` names it. Looks, names and the final boss are this game's.
 // armor: Armored, blocks most of a Physical hit. runs: a Chaser, sprints at you now and then. shoots: a Shooter, stays back and fires. These three are
 // this game's, for the threats Talus's cards answer; Nightveil's cards do not know them yet, so in those runs they walk like everyone else.
+// small: its health grows by `light` instead of `hps` (STREET in world.js), so it stays easy to mow down.
 // perLevel: health is multiplied by Talus's level when it spawns ("HP x Level" in the source).
 const S = 28;   // world units per metre of the drawings
 const f = (art, src, hp, dmg, speed, kb, xp, r, o = {}) => ({art, src, hp, dmg, speed, kb, xp, r, scale: S, ...o});
