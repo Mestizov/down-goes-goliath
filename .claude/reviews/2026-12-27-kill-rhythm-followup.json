@@ -17,8 +17,18 @@
      "random picks, planned builds with gear",
      "Hard and Hyper for Oathless"
     ]
+   },
+   "monitor": {
+    "agent": "addb6bba72d50f1f7",
+    "verdict": "SOUND",
+    "cut_corners": []
    }
   }
  ],
- "outcome": "open"
+ "outcome": "stopped",
+ "open": [
+  "A forced plan is not clearly rarer than adapting on Oathless (27% against 36%), and only slightly on Talus (19% against 25%)",
+  "Hard gets the harder hits too and is a little lower",
+  "Talus kills about twice Mad Forest's number at the end"
+ ]
 }

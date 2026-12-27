@@ -139,7 +139,7 @@ export function installPool(W) {
   };
   P.oneBig = function (ab, s, ult) { return this.aug.onebigknife && s.n > 1 && (ab.id === this.H.first || ab.id === 'batblade' || ab.id === 'flock' || ab.id === 'whatgoesup' && !ult); };
   // how many Knives of this ability go into one huge Knife, for the cards: 0 when One Big Knife changes nothing about it. more: points a card would add
-  P.inOne = function (ab, rank = ab.rank, more) { return !this.aug.onebigknife || !THROWS.has(ab.def.id) ? 0 : ab.def.id === 'whatgoesup' && ab.ult ? 6 : this.numbers(ab.def, rank, false, ab.ult).n + this.extraKnives(more); };
+  P.inOne = function (ab, rank = ab.rank, more, fork = ab.fork) { if (this.aug.onebigknife && ab.def.id === 'shadowanchor' && (fork === 'a' || ab.both)) return 3; return !this.aug.onebigknife || !THROWS.has(ab.def.id) ? 0 : ab.def.id === 'whatgoesup' && ab.ult ? 6 : this.numbers(ab.def, rank, false, ab.ult).n + this.extraKnives(more); };
   P.extraKnives = function (more) { return Math.floor((this.points(more).knife || 0) / POWER.perKnife); };          // what Knife power adds to every throw
   P.rolling = function () { if (this.t - this.rollT > 5) this.roll = 0; return 1 + .1 * this.roll; };
   P.wentOff = function (ab, k, s, blade) {
@@ -159,7 +159,7 @@ export function installPool(W) {
   // foes nearby go for this Shadow for a while
   P.taunt = function (s, time) { if (s.lure) return; s.lure = true; this.lures.push(s); this.later(time, () => { const i = this.lures.indexOf(s); if (i >= 0) { this.lures.splice(i, 1); s.lure = false; } }); };
   // Called Back: a second blade, from the body to your hand. It is never keen, so it can't call another
-  P.callBack = function (f) { if (!this.aug.calledback || this.t < this.callT) return; const a = this.abilities.find(a => a.id === 'batblade'); if (!a) return; this.callT = this.t + 1.5; this.fire('calledback'); const p = this.p; this.moon({x: f.x, y: f.y, ang: atan(p.y - f.y, p.x - f.x), range: a.s.range, dmg: a.s.dmg * .6, s: a.s, home: () => p, back: true}); };
+  P.callBack = function (f) { if (!this.aug.calledback || this.t < this.callT) return; const a = this.abilities.find(a => a.id === 'batblade'); if (!a) return; this.callT = this.t + 1.5; this.fire('calledback'); const p = this.p; this.moon({x: f.x, y: f.y, ang: atan(p.y - f.y, p.x - f.x), range: a.s.range, dmg: a.s.dmg * .6 * (this.inOne(a) || 1), s: a.s, home: () => p, back: true}); };
 
   // ── what the new Boons and Knacks do with a Slash, foe by foe
   P.cutMul = function (f, one) { const A = this.aug; let k = 1; if (A.reopened && this.t - f.detHit < 2) { k *= 2; this.fire('reopened'); } if (A.holdstill && f.markT > 0) { k *= 1 + Math.min(.75, f.markDmg / 1000); this.fire('holdstill'); } if (one && this.knack.cleanedge) k *= 1 + this.knack.cleanedge / 100; return k; };
