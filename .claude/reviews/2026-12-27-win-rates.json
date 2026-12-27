@@ -1,0 +1,14 @@
+{
+  "work": "Nightveil's street a little easier on Normal, and Hard set again for Talus and Nightveil",
+  "team": "combat",
+  "session": "cse_011fmBmGhc6r3MWMbzo5BtsT",
+  "base": "b9c3c19", "head": "f23c83b",
+  "rounds": [
+    {
+      "at": "2026-12-27T02:36:24Z",
+      "reviewer": {"agent": "a9988e0e83fedbbb6", "model": "claude-opus-5-6", "verdict": "PASS", "findings": 5, "not_checked": ["how it feels to a person", "the game in a browser", "Hyper mode", "Oathless win rates", "frame rate", "the builder's random-card games"]},
+      "monitor": {"agent": "a62436c81b8dc225b", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+    }
+  ],
+  "outcome": "passed"
+}
