@@ -3,7 +3,7 @@
  "team": "art",
  "session": "session_011fmBmG4E3nc6YBhRpuB5j2",
  "base": "1de993e",
- "head": "see rounds",
+ "head": "c649de6, then one line of hud.css",
  "rounds": [
   {
    "at": "2026-12-27T16:11:50Z",
@@ -57,7 +57,28 @@
      "Goliath rows with 14 Boons not read"
     ]
    }
+  },
+  {
+   "at": "2026-12-27T17:08:44Z",
+   "head": "c649de6",
+   "reviewer": {
+    "agent": "ac2adb84311afad3f",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 5,
+    "not_checked": [
+     "real phones, Safari, GPU, frame rate",
+     "Neon, Hard, Hyper, gamepad, reduced motion"
+    ]
+   },
+   "monitor": {
+    "agent": "a8fac125d6d896762",
+    "model": "claude-opus-5-5",
+    "verdict": "SOUND",
+    "cut_corners": []
+   }
   }
  ],
- "outcome": "in review"
+ "outcome": "stopped",
+ "after": "Third round's finding 1 (keywords under the clock on sideways phones) was fixed after it and measured clean by the builder at 12 sizes, not read by a reviewer. Left as they are: findings 2 to 5, all small."
 }

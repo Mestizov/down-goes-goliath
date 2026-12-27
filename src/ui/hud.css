@@ -76,4 +76,6 @@
 @media (min-width:1000px) and (min-height:560px){[data-hero=nightveil] #hud .left{bottom:calc(190px + var(--sb))}[data-hero=oathless] #hud .left{bottom:calc(20px + var(--sb))}}
 /* while Goliath is up, a small or middling screen has room for his health or for the list of keywords. The list is on the pause screen too */
 @media (max-width:1239px),(max-height:480px){#hud:has(.giant:not([hidden])) .left{display:none}}@media (max-width:720px) and (max-height:480px){#hud .lead{display:none}}
+/* a phone on its side: the keywords go on to a second line before they reach the clock */
+@media (max-height:480px) and (min-width:560px){#hud .left :is(.kws,.pows){flex-wrap:wrap;width:max-content;max-width:calc(50vw - 92px - var(--sl))}}
 @media (prefers-reduced-motion:reduce){.bar.struck,.slot.is-ready{animation:none!important}}
