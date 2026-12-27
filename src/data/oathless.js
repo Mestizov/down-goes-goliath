@@ -130,7 +130,7 @@ export const ABILITIES = [
     r2: ['+1 wolf', {n: '+1'}], r4: ['+1 wolf, +60% damage', {n: '+1', dmg: 1.6}], r5: ['+2 wolves', {n: '+2'}],
     a: {id: 'tasteofblood', name: 'Taste of Blood', text: '*A wolf that kills its foe runs at another one*, up to 3 more times.'},
     b: {id: 'alpha', scale: {devour: 1}, name: 'Alpha', text: 'Sends half as many wolves. *The wolves are bigger and hit every foe around their target* for triple damage.'}}),
-  A('afterimage', 'Muscle Memory', 'rush', 'blade', 'repeats an ability', {scale: {rush: 1}, text: 'Hits every foe near you. *Then you use {n} of your other Attack or Trap abilities again*, chosen at random, for {share}% of the damage. While you Rush, you use 1 more of them again. Repeats never fire a Counter.',
+  A('afterimage', 'Muscle Memory', 'rush', 'blade', 'repeats an ability', {scale: {rush: 1}, text: 'Hits every foe near you. *Then you use {n} of your other Attack or Trap abilities again*, chosen at random, for {share}% of the damage. While you Rush, you use 1 more of them again. Repeats don\'t fire a Counter by themselves.',
     base: {cd: 5.5, dmg: 28, r: 135, n: 1, share: 70},
     r2: ['The abilities that go off again deal another 20% of their damage', {share: '+20'}], r4: ['*1 more ability goes off again*', {n: '+1', dmg: 1.5}], r5: ['The abilities that go off again deal another 40% of their damage', {share: '+40'}],
     a: {id: 'beststudent', name: 'Best Side', text: '*Muscle Memory always repeats your highest-ranked other Attack or Trap abilities* instead of random ones.'},
@@ -188,11 +188,11 @@ const change = (id, name, keys, text, cost, o) => ({id, name, who: 'oathless', k
 // a card that goes on an ability he chooses. sort: may it go on this one? note: what is different there
 const tie = (id, name, keys, text, sort, note) => ({id, name, who: 'oathless', kind: 'tie', tie: true, keys, text, sort, note});
 const UNCUT = ['openjaws', 'giveitback', 'comecloser', 'wolftrap', 'cleanplate', 'loosethepack', 'afterimage', 'burningsteps'], quick = (w, ab) => ab.id !== 'wrongone' && ab.id !== 'burningsteps';          // the ones whose hits are not Cuts by themselves · the ones a card can make ready
-const once = (w, ab) => !ab ? '' : !w.stops(ab) ? `${ab.def.name} never stops, so it goes off one extra time instead.` : ab.id === 'secondthought' ? 'Second Thought goes off right away, without a turn. That Cut never fires a Counter.' : ab.id === 'longstride' ? 'Long Stride goes off right away, however many steps you took. That Cut never fires a Counter.' : '';
+const once = (w, ab) => !ab ? '' : !w.stops(ab) ? `${ab.def.name} never stops, so it goes off one extra time instead.` : ab.id === 'secondthought' ? 'Second Thought goes off right away, without a turn. The Cut from this card doesn\'t fire a Counter by itself.' : ab.id === 'longstride' ? 'Long Stride goes off right away, however many steps you took. The Cut from this card doesn\'t fire a Counter by itself.' : '';
 const goesOff = (w, ab) => ab && !w.stops(ab) ? `${ab.def.name} never stops, so every 2 seconds count as one time.` : '';
 export const FIGHT = {bareblade: 'shortwork', shortwork: 'bareblade', neverstop: 'keeprunning', keeprunning: 'neverstop'};
 export const AUGMENTS = [
-  link('answer', 'The Answer', ['devour', 'cut'], 'After the sword Devours a hit, *your next 3 Cut attacks deal double damage*. Attacks that Muscle Memory or a card repeats don\'t get this and don\'t use it up.'),
+  link('answer', 'The Answer', ['devour', 'cut'], 'After the sword Devours a hit, *your next 3 Cut attacks deal double damage*.', {note: w => w.abilities?.some(a => a.id === 'afterimage') ? 'Attacks that Muscle Memory repeats don\'t get this and don\'t use it up.' : ''}),
   link('cutbothways', 'Cut Both Ways', ['devour', 'cut'], '*When the sword Devours a hit, the sword also Cuts every foe around you* for twice First Cut\'s damage.'),
   link('secondhelping', 'Second Helping', ['devour', 'cut'], '*Every Counter fires a second time*, for 60% damage.'),
   link('scraps', 'Scraps', ['cut', 'devour'], 'When a Cut attack kills 3 or more foes, *the next Devour is ready 2 seconds sooner*.'),
@@ -225,7 +225,7 @@ export const AUGMENTS = [
   deep('heavypaws', 'Heavy Paws', 'rush', 'You deal 20% more damage while you Rush.', {sure: true}),
   deep('runover', 'Run Them Over', 'rush', '*While you Rush, you hurt every foe you touch* and knock that foe back.'),
 
-  deep('onemoreofyou', 'One More of You', 'image', '*Each time Afterimages run out, 1 more Afterimage goes with them.* This happens once for each use of Zigzag, and never when a card or Muscle Memory repeats an ability.', {sends: true, sure: true}),
+  deep('onemoreofyou', 'One More of You', 'image', '*Each time Afterimages run out, 1 more Afterimage goes with them.* This doesn\'t happen when Muscle Memory or a card makes an ability go off again.', {sends: true, sure: true, note: w => w.abilities?.some(a => a.id === 'zigzag') ? 'The Afterimages that Zigzag sends get only 1 more for the whole use, not 1 for each stretch.' : ''}),
   deep('overstep', 'Overstep', 'image', 'Your Dashes go 30% further, and *foes you Dash through are knocked aside*.', {needs: DASHES, sure: true}),
 
   // for one ability: more makes it happen more often · sets, it sets something else off · by, something else sets it off · joins ties it to the rest of the loop
