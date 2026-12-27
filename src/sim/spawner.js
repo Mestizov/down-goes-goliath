@@ -1,4 +1,4 @@
-import {FAST, RUSH, TABLE, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
+import {FAST, RISE, AHEAD, RUSH, TABLE, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
 import {FOES, AS_BOSS} from '../data/foes.js';
 import {RUN, PACE, haste} from './world.js';
 import {len as dist} from './len.js';
@@ -21,10 +21,12 @@ export function installSpawner(W) {
     else if (m !== this.wave && m < WAVES) this.startWave(m);
     const row = this.finale ? FINAL_ROW : TABLE[this.wave]; this.row = row;
     if (this.first === undefined) { this.first = false; for (let i = 0; i < START_SPAWNS; i++) { const a = i * 2.4 + this.seed, d = 340 + i * 75; this.spawn(row.foes[i % row.foes.length], this.p.x + Math.cos(a) * d, this.p.y + Math.sin(a) * d); } }          // the first few are already on the street, each a little further off, so they come one after another
+    const into = (F - this.wave * 60) / FAST, next = this.finale ? null : TABLE[this.wave + 1], climb = this.finale ? 1 : Math.min(1, into / RISE), had = TABLE[this.wave - 1]?.min || 0;          // how far into the wave, in real seconds
+    if (next?.flood && 60 / FAST - into <= AHEAD) { if (this.told !== this.wave) { this.told = this.wave; this.aheadK = 0; if (this.view) this.fx.push({k: 'flood', text: next.flood}); } this.aheadK -= dt; while (this.aheadK <= 0) { this.aheadK += .15; if (this.alive() < CAP) this.spawnRegular(next.foes[0]); } }
     this.spawnK -= dt;
     while (this.spawnK <= 0) {
       this.spawnK += row.every; const alive = this.alive(); if (alive >= CAP) { this.capped = (this.capped || 0) + 1; continue; }
-      const now = this.regulars(), min = row.min; let made = 0;
+      const now = this.regulars(), min = row.min > had ? Math.round(had + (row.min - had) * climb) : row.min; let made = 0;
       if (now < min) { const n = Math.min(min - now, CAP - alive); for (let i = 0; i < n; i++) { this.spawnRegular(row.foes[i % row.foes.length]); made++; } }
       else for (const k of row.foes) { this.spawnRegular(k); made++; }
       this.log?.tick(this.wave, now, made);
