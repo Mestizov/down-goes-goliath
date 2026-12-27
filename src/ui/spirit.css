@@ -54,3 +54,5 @@
 @media (min-width:641px) and (max-width:900px) and (min-height:481px){#game .dim:has(.cards) .head{max-width:32vw}#game .dim:has(.cards) .head h2{max-width:32vw;font-size:20px}#game[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .head h2{font-size:16px;padding:7px 14px 8px}}
 #game .dim .cards .card{padding-bottom:8px}
 @media (max-width:640px){#game[data-hero=oathless] .dim:not(.big) .got:has(>:nth-child(3))>div{font-size:11.2px;letter-spacing:-.02em;padding-inline:5px}#game[data-hero=oathless] .dim:not(.big) .got:has(>:nth-child(3))>div small{letter-spacing:0}}
+/* room for the whole wolf, paws and all */
+@media (min-height:481px){#game[data-hero=oathless] .dim .cards{--sky:clamp(180px,35vh,380px)}}@media (min-height:481px) and (max-width:640px){#game[data-hero=oathless] .dim .cards{--sky:170px}}

@@ -26,7 +26,7 @@ export function watch(screen, hero, fresh) {
     const box = c => ({x: rowX + c.offsetLeft, y: top + c.offsetTop, w: c.offsetWidth, h: c.offsetHeight}), tight = W < 641, mid = tight ? W * .69 : W / 2;
     const Z = parseFloat(getComputedStyle(row).getPropertyValue('--sky')) || 260;
     const wideAs = Math.min(W, 1500);
-    const u = calm ? .27 : .2 + (age - SET) / 1000 / LAPTIME, big = Z / 300; if (hero === 'oathless' && age > 420) spirit(cb, W / 2, top - Z, wideAs, Z, big, u, t, ease((age - 420) / 340));
+    const u = calm ? .27 : .2 + (age - SET) / 1000 / LAPTIME, big = Math.max(Z / 390, .3); if (hero === 'oathless' && age > 420) spirit(cb, W / 2, top - Z, wideAs, Z, big, u, t, ease((age - 420) / 340));
     if (hero === 'talus') street(cb, W / 2, top, wideAs, Z, t, ease((age - 330) / 620));
     if (hero === 'nightveil') { const r = Z * .54, y = top - Z * .47; cb.globalAlpha = Math.min(1, Math.max(0, (age - 180) / 160)); moon(cb, mid, y, r, t, W); bats(cb, mid, y, r, t, W); cloudbank(cb, W / 2, top, W, Z, t); cb.globalAlpha = 1; }
     if (age > 300) cards.forEach((c, i) => { if (age < 300 + i * 80) return; const r = box(c), tier = +(c.className.match(/tier(\d)/)?.[1] || 0), up = i === held; if (up) { cf.save(); cf.shadowColor = cf.strokeStyle = {talus: '#ff8a1c', nightveil: '#8a5cff', oathless: '#ff2f45'}[hero]; cf.shadowBlur = 20 * px; cf.lineWidth = 9; cf.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); cf.restore(); } EDGE[hero](cf, r.x, r.y, r.w, r.h, getComputedStyle(c).getPropertyValue('--g').trim() || RIM[hero][tier], T, B + i * 3); });
