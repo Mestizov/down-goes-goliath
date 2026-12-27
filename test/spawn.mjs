@@ -1,9 +1,10 @@
 import {play} from './bot.mjs';
-import {World} from '../src/sim/world.js'; import {clock, FAST, CAP} from '../src/data/waves.js';
+import {World} from '../src/sim/world.js'; import {clock, FAST, CAP, RISE, AHEAD, TABLE} from '../src/data/waves.js';
 // Does the running game spawn what Mad Forest does? The rows below were read off the wikis on 22 December 2026, separately from
 // src/data/waves.js: minute, enemy minimum, seconds between spawns, kinds of enemy, bosses, events as [name, chance %, times].
 //   https://vampire.survivors.wiki/w/Mad_Forest   https://vampire-survivors.fandom.com/wiki/Mad_Forest
 // The waves last half a minute, with the source's intervals in real seconds, so a wave has half its spawn moments, and an event that would come after its wave is left out.
+// A wave fills up over RISE seconds, so its minimum is measured after that, and the first foes of a `flood` come AHEAD seconds early: checked on their own.
 // Ours (src/data/waves.js): 50% for the bats of wave 20, four kinds in wave 27 and its ghosts closer together.
 const S = 'swarm', W = 'wall', ROWS = [[15, 1, 1, 0], [30, 1, 2, 1], [50, .5, 3, 0, [S, 100, 3]], [40, .25, 1, 1, [S, 10, 2]], [30, 1, 2, 0, [S, 10, 2]], [10, 1, 1, 1, [W, 100, 1]], [20, .5, 2, 0, [S, 10, 2]], [80, .5, 3, 1, [S, 80, 5]], [100, 1.5, 1, 1, [S, 80, 1]], [30, .5, 2, 1, [S, 70, 1]],
   [10, .5, 2, 1, [W, 100, 1]], [300, .1, 1, 1, [S, 10, 2]], [20, .25, 3, 1, [S, 10, 2]], [150, .5, 3, 0, [S, 70, 34]], [20, .1, 2, 1], [100, .1, 3, 1, [W, 80, 1]], [100, .1, 3, 1], [20, 1, 1, 0], [60, .5, 2, 1], [100, .5, 2, 0],
@@ -12,12 +13,13 @@ let bad = 0; if (clock(900) !== 1800 || clock(180) !== 360) { bad++; console.log
 // 1. an empty street: every interval must bring exactly the minimum. 2. nobody dies: the street fills to 300 and stops. Events and bosses are counted over a dozen seeds.
 const seen = ROWS.map(() => ({ticks: 0, made: 0, boss: 0, ev: {}, kinds: new Set(), odd: 0}));
 for (let seed = 1; seed <= RUNS; seed++) {
-  const w = new World({seed}); w.abilities = []; w.log = {tick(m, now, made) { const s = seen[m]; s.ticks++; s.made += made; if (made !== Math.max(ROWS[m][0] - now, 0) && now < ROWS[m][0]) s.odd++; }, wave() {}, event(m, k) { const e = seen[Math.min(29, m)].ev; e[k] = (e[k] || 0) + 1; }};
-  const spawn = w.spawn.bind(w); let boss = 0; w.spawn = (t, x, y, o) => { const f = spawn(t, x, y, o); if (f.boss && w.wave < 30 && !f.final) seen[w.wave].boss++; else if (!f.fixed && !f.wall && !f.final) seen[w.wave].kinds.add(t); return f; };
+  const w = new World({seed}); w.abilities = []; w.log = {tick(m, now, made) { const s = seen[m]; s.ticks++; if (w.t % 30 <= RISE) { s.rise = Math.max(s.rise || 0, made); return; } s.full = (s.full || 0) + 1; s.made += made; if (made !== Math.max(ROWS[m][0] - now, 0) && now < ROWS[m][0]) s.odd++; }, wave() {}, event(m, k) { const e = seen[Math.min(29, m)].ev; e[k] = (e[k] || 0) + 1; }};
+  const spawn = w.spawn.bind(w); let boss = 0; w.spawn = (t, x, y, o) => { const f = spawn(t, x, y, o); if (f.boss && w.wave < 30 && !f.final) seen[w.wave].boss++; else if (!f.fixed && !f.wall && !f.final) { if (TABLE[w.wave + 1]?.flood && w.t % 30 >= 30 - AHEAD) seen[w.wave].early = (seen[w.wave].early || 0) + 1; else seen[w.wave].kinds.add(t); } return f; };
   while (w.t < 900 - DT) { w.t += DT; w.stepSpawner(DT); w.foes.length = 0; w.p.hp = 1e9; }
 }
 ROWS.forEach(([min, every, kinds, bosses, ev], m) => {
-  const s = seen[m], ticks = s.ticks / RUNS, want = 60 / FAST / every, per = s.made / s.ticks; if (Math.abs(ticks - want) > Math.max(1.5, want * .02)) no(`minute ${m}: ${ticks.toFixed(1)} spawn moments, the source has ${want}`); if (Math.abs(per - min) > .5) no(`minute ${m}: ${per.toFixed(1)} a time, the source has ${min}`); if (s.kinds.size > kinds || s.kinds.size < 1) no(`minute ${m}: ${s.kinds.size} kinds, the source has ${kinds}`); if (s.boss !== bosses * RUNS) no(`minute ${m}: ${s.boss / RUNS} bosses, the source has ${bosses}`);
+  const s = seen[m], ticks = s.ticks / RUNS, want = 60 / FAST / every, per = s.made / s.full; if (Math.abs(ticks - want) > Math.max(1.5, want * .02)) no(`minute ${m}: ${ticks.toFixed(1)} spawn moments, the source has ${want}`); if (Math.abs(per - min) > .5) no(`minute ${m}: ${per.toFixed(1)} a time, the source has ${min}`); if (s.kinds.size > kinds || s.kinds.size < 1) no(`minute ${m}: ${s.kinds.size} kinds, the source has ${kinds}`); if (s.boss !== bosses * RUNS) no(`minute ${m}: ${s.boss / RUNS} bosses, the source has ${bosses}`);
+  if (s.rise > Math.max(min, kinds) + .5) no(`minute ${m}: ${s.rise} at once while it fills up`); if (ROWS[m + 1] && TABLE[m + 1].flood && !(s.early / RUNS > AHEAD / .15 * .9)) no(`minute ${m}: only ${s.early / RUNS} foes come ahead of the flood`);
   const got = ev ? (s.ev[ev[0]] || 0) / RUNS : Object.values(s.ev).reduce((a, b) => a + b, 0), exp = ev ? ev[1] / 100 * ev[2] : 0,
      room = ev && ev[1] < 100 ? 3.2 * Math.sqrt(ev[2] * ev[1] / 100 * (1 - ev[1] / 100) / RUNS) + .01 : .01; if (Math.abs(got - exp) > room) no(`minute ${m}: ${got.toFixed(2)} events, the source averages ${exp.toFixed(2)}`);
   out.push(`${String(m).padStart(2)}  ${String(min).padStart(3)} every ${every}s  ${ev ? ev[0] + ' ' + got.toFixed(1) + ' of ' + exp.toFixed(1) : ''}`);
