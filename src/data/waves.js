@@ -39,7 +39,7 @@ export const TABLE = [
   /* 10 */ {foes: ['slag1', 'slag2'], min: 10, every: 0.5, bite: 0.9, boss: ['reaverLord'], chest: [3, 10], events: [wall(100, 60)]},
   /* 11 */ {foes: ['visor'], flood: 'Hundreds of Visors. They come from one side first.', rush: 2.1, min: 300, every: 0.1, bite: 0.85, boss: ['herald'], chest: [0, 0], events: [swarm(10, 2, 5)]},
   /* 12 */ {foes: ['hound', 'wisp', 'visor'], min: 20, every: 0.25, bite: 1.1, boss: ['gilt'], chest: [1, 5], events: [swarm(10, 2, 5)]},
-  /* 13 */ {foes: ['hound', 'wisp', 'wisp'], flood: 'Wisps and Street Hounds. They come from one side first.', rush: 2.2, min: 150, every: 0.5, events: [ghosts(70, 21, 1.2), ghosts(70, 21, 2.3)]},
+  /* 13 */ {foes: ['hound', 'wisp', 'wisp'], flood: 'Street Hounds and Wisps, most of them from one side first.', rush: 2.2, min: 150, every: 0.5, events: [ghosts(70, 21, 1.2), ghosts(70, 21, 2.3)]},
   /* 14 */ {foes: ['gloomwing', 'hound'], min: 20, every: 0.1, bite: 1.1, boss: ['silver'], chest: [3, 10]},
   /* 15 */ {foes: ['hound', 'gloomwing', 'slag2'], rush: 1.8, min: 100, every: 0.1, bite: 0.85, boss: ['houndLord'], chest: [3, 10], events: [wall(80, 60)]},
   /* 16 */ {foes: ['reaver', 'slag1', 'slag2'], rush: 1.8, min: 100, every: 0.1, bite: 0.85, boss: ['gilt'], chest: [1, 5]},
@@ -53,7 +53,7 @@ export const TABLE = [
   /* 24 */ {foes: ['thorn', 'brute'], rush: 1.7, min: 300, every: 0.1, bite: 0.9, boss: ['bloom']},
   /* 25 */ {foes: ['bloom'], rush: 1.8, min: 100, every: 0.1, bite: 0.8, boss: ['bloomQueen'], chest: [3, 10], events: [wall(100, 10, 6, 10)]},
   /* 26 */ {foes: ['bloom', 'thorn'], rush: 1.8, min: 150, every: 0.1, bite: 0.8},
-  /* 27 */ {foes: ['slag1', 'slag2', 'slag1', 'wisp', 'brute'], flood: 'Hundreds of foes. They come from one side first.', rush: 2.5, min: 300, every: 0.1, bite: 0.9, boss: ['gilt'], chest: [3, 10], events: [ghosts(100, 1, 0), ghosts(100, 20, 1.8)]},
+  /* 27 */ {foes: ['slag1', 'slag2', 'slag1', 'wisp', 'brute'], flood: 'Hundreds of foes, most of them from one side first.', rush: 2.5, min: 300, every: 0.1, bite: 0.9, boss: ['gilt'], chest: [3, 10], events: [ghosts(100, 1, 0), ghosts(100, 20, 1.8)]},
   /* 28 */ {foes: ['gloomwing', 'gilt0'], min: 300, every: 0.1, bite: 0.9},
   /* 29 */ {foes: ['gilt0', 'silver0'], min: 300, every: 0.1, bite: 0.9, boss: ['gilt'], chest: [3, 10], events: [swarm(100, 1, 0), swarm(60, 20, 3)]},
 ];
