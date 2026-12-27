@@ -1,0 +1,26 @@
+{
+  "work": "Reroll, Banish and Skip stay on screen while long cards scroll",
+  "team": "other",
+  "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
+  "base": "01650c1",
+  "head": "4db8eba",
+  "rounds": [
+    {
+      "at": "2026-12-27T00:32:00Z",
+      "reviewer": {
+        "agent": "adf8abbfd3624f093",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 3,
+        "not_checked": [
+          "real phones, Safari and Firefox",
+          "tooltips near the strip",
+          "Skip and Go back not pressed",
+          "Master bonus card screen"
+        ]
+      },
+      "monitor": null
+    }
+  ],
+  "outcome": "in progress"
+}
