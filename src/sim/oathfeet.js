@@ -20,7 +20,7 @@ export function installFeet(W) {
   // does he hold any of these, abilities or Arts?
   P.holdsAny = function (ids) { return ids.some(id => this.aug[id] || this.find(id)); };
   // does anything he has send out Afterimages?
-  P.sends = function () { const A = this.aug; return !!(A.closebehind || A.followmylead || A.feedthemtoo) || this.abilities.some(a => !a.silent && a.def.home === 'image') || this.res.image >= 3; };
+  P.sends = function () { const A = this.aug; return !!(A.closebehind || A.neveralone || A.followmylead || A.feedthemtoo) || this.abilities.some(a => !a.silent && a.def.home === 'image') || this.res.image >= 3; };
   P.oathSuits = function (k) { return (!k.needs || this.holdsAny(k.needs)) && (!k.sends || this.sends()) && !(k.id === 'runout' && this.aug.neverstop); };
 
   // ── Dashes
@@ -42,7 +42,7 @@ export function installFeet(W) {
   // what every Dash sets off, where it ends
   P.dashed = function (use) {
     const A = this.aug; this.made.image++; this.fired.dash = (this.fired.dash || 0) + 1; this.tieDash(); if (this.res.image >= 3) this.sendOut(D.imgThree, {src: use.src, use});
-    if (A.drawonthemove) { let b = null; for (const a of this.abilities) if (!a.silent && a.def.type === 'blade' && a.id !== 'afterimage' && !(A.allfootwork && a.id === 'firstcut') && (!b || a.rank > b.rank)) b = a; if (b) { this.fire('drawonthemove'); this.echo(b, D.draw); } }
+    if (A.drawonthemove) { const b = this.bestBlade(); if (b) { this.fire('drawonthemove'); this.echo(b, D.draw, null, true); } }
     if (A.allfootwork) { const f = this.find('firstcut'); if (f) { this.fire('allfootwork'); this.cur = f; this.onFoot = true; if (this.kit.firstcut.cast(this, f, f.s) !== false) f.casts++; this.onFoot = false; } }
   };
   P.allSooner = function (sec) { for (const ab of this.abilities) if (!ab.silent && this.starts(ab)) ab.cd -= sec; };
@@ -51,7 +51,7 @@ export function installFeet(W) {
   P.eatOnTheWay = function (f) { const d = this.dashNow; if (!d || !this.aug.eatenontheway || d.use.ate || this.p.dead) return false; d.use.ate = true; this.fire('eatenontheway'); this.devoured(f); return true; };
   // Wrong One: the hit lands on something that was never there. No Devour was ready, or that would have taken it
   P.slipAway = function () {
-    const ab = this.find('wrongone'), p = this.p; if (!ab || !(ab.st.ready > 0) || this.dashNow) return false; const s = ab.s, x = p.x, y = p.y; if (ab.st.ready >= this.slips(ab)) ab.cd = s.cd; ab.st.ready--; ab.casts++; this.used(ab);
+    const ab = this.find('wrongone'), p = this.p; if (!ab || !(ab.st.ready > 0) || this.dashNow) return false; const s = ab.s, x = p.x, y = p.y; if (ab.st.ready >= this.slips(ab)) ab.cd = s.cd; ab.st.ready--; ab.casts++; this.kindNow(ab); this.used(ab);
     let a = 0, best = 1e9; const turn = this.rnd() * TAU, far = 170 * this.dashReach(); for (let i = 0; i < 12; i++) { const q = turn + i / 12 * TAU, n = this.near(x + Math.cos(q) * far, y + Math.sin(q) * far, 110).length; if (n < best) { best = n; a = q; } }
     const was = this.cur; this.cur = ab; const use = this.dash([{a, len: 170}], {ab, inv: .5}); this.fxd('image', x, y, {ang: a + Math.PI, len: 0, w: s.r, r: s.r, t: D.imgRun});
     this.later(D.imgRun, () => { this.fxd('arc', x, y, {r: s.r, ang: a, arc: TAU, shade: true}); this.imageCut(this.near(x, y, s.r).slice(), s.dmg, {src: ab.id, use}, a); this.strikeLamps(x, y, s.r); });
@@ -86,10 +86,10 @@ export function installFeet(W) {
   // what the kills of one Afterimage add up to
   P.imageKills = function (n, o) {
     const A = this.aug; if (!n || o.part) return; this.paid.image += n; this.hunger -= n * POWER.nip * (this.have.image || 0); this.dashKill(o.use, n);
-    if (A.borrowedteeth) for (this.imgKills += n; this.imgKills >= D.teeth; this.imgKills -= D.teeth) { this.fire('borrowedteeth'); this.hunger -= D.teethGive; } if (A.twostepsahead && n >= 3 && this.t - this.soonT >= 1) { this.soonT = this.t; this.fire('twostepsahead'); this.allSooner(D.soon); }
+    if (this.cur?.mute) return; if (A.borrowedteeth) for (this.imgKills += n; this.imgKills >= D.teeth; this.imgKills -= D.teeth) { this.fire('borrowedteeth'); this.hunger -= D.teethGive; } if (A.twostepsahead && n >= 3 && this.t - this.soonT >= 1) { this.soonT = this.t; this.fire('twostepsahead'); this.allSooner(D.soon); }
   };
-  // a use of an ability that something else set off. It sets off nothing itself. by: whose damage and kills these are, if not its own
-  P.echo = function (a, share, by) { const fake = Object.assign(Object.create(a), {copy: true, by}), was = this.cur, p = this.p; fake.s = {...a.s, dmg: a.s.dmg * share}; this.cur = fake; this.fxd('echo', p.x, p.y, {ang: p.face}); this.kit[a.id].cast(this, fake, fake.s); this.cur = was; };
+  // a use of an ability that something else set off. It sets off nothing itself. by: whose damage and kills these are, if not its own · mute: its card says that it doesn't set off other cards. Returns false when it had nobody in reach
+  P.echo = function (a, share, by, mute) { const fake = Object.assign(Object.create(a), {copy: true, by, mute}), was = this.cur, p = this.p; fake.s = {...a.s, dmg: a.s.dmg * share}; this.cur = fake; this.fxd('echo', p.x, p.y, {ang: p.face}); const out = this.kit[a.id].cast(this, fake, fake.s); this.cur = was; return out; };
 
   // ── what the smaller cards add to a hit, in percent
   P.oathKnack = function (f, o) {
@@ -105,7 +105,7 @@ export function installFeet(W) {
     // a sharp turn: 90 degrees or more within half a second
     const F = this.faces; while (F.length && F[0].t < t - D.turnFor) F.shift(); if (p.moving) { if (F.some(q => gap(q.a, p.face) >= D.turn)) { this.turnT = t; F.length = 0; if (A.sharpturn && t - this.sharpAt >= D.sharpGap) { this.sharpAt = t; this.sharp = true; } } F.push({t, a: p.face}); }
     // a Rush ends
-    const on = this.rushT > 0; if (this.wasRush && !on && !A.neverstop) { if (A.catchbreath && this.rushKills >= D.breath) { this.fire('catchbreath'); this.heal(Math.min(D.breathMost, Math.floor(this.rushKills / D.breath))); } if (this.knack.runout) for (const a of this.abilities) if (a.cd > 0 && a.id !== 'wrongone') a.cd *= 1 - this.knack.runout / 100; } this.wasRush = on;
+    const on = this.rushT > 0; if (this.wasRush && !on && !A.neverstop) { if (A.catchbreath && this.rushKills >= D.breath) { this.fire('catchbreath'); this.heal(Math.min(D.breathMost, Math.floor(this.rushKills / D.breath))); } if (this.knack.runout) for (const a of this.abilities) if (a.cd > 0 && a.id !== 'wrongone') a.cd *= 1 - this.knack.runout / 100; this.rushKills = 0; } this.wasRush = on;
     if (A.nameyourtarget && !((this.preyK = (this.preyK || 0) - dt) > 0)) { this.preyK = .25; const o = this.find('onestroke'), far = o && o.s.range * this.cutReach(), f = this.prey; if (!o) this.prey = null; else if (!f || f.dead || hyp(f.x - p.x, f.y - p.y) > far + f.r) this.prey = this.toughest(far); }
   };
 }
@@ -115,7 +115,7 @@ const line = (w, l, wd) => w.grid.line(l.x, l.y, l.a, l.len, wd, []).slice();
 const close = w => { const p = w.p; return p.moving && (w.near(p.x, p.y, 175).length >= 2 || w.near(p.x, p.y, 75).length > 0); };
 const stun = (l, sec, boss) => { for (const f of l) f.stunT = Math.max(f.stunT, f.boss ? boss : sec); };
 // you Cut everyone you passed in a Dash, a moment later: a Cut attack like any other
-const cutPassed = (w, ab, lines, wd, dmg, use) => { const passed = lines.map(l => line(w, l, wd)), a = lines[0].a; w.later(.35, () => { const U = w.useCut(a), go = (k, again) => lines.forEach((l, i) => { w.fxd('sheathed', l.x, l.y, {ang: l.a, len: l.len, w: wd, shade: again}); const out = w.strike(again ? line(w, l, wd) : passed[i], dmg * k, {src: ab.id, cut: true, ang: l.a, at: U.at}); w.dashKill(use, out.killed); w.strikeLamps(l.x + Math.cos(l.a) * l.len / 2, l.y + Math.sin(l.a) * l.len / 2, l.len / 2); }); go(U.k, false); if (U.again) w.later(.35, () => go(U.k * D.twin, true)); }); };
+const cutPassed = (w, ab, lines, wd, dmg, use) => { const passed = lines.map(l => line(w, l, wd)), a = lines[0].a; w.later(.35, () => { if (w.sharp) { wd *= D.sharp; lines.forEach((l, i) => { passed[i] = [...new Set([...passed[i], ...line(w, l, wd)])]; }); } const U = w.useCut(a), go = (k, again) => lines.forEach((l, i) => { w.fxd('sheathed', l.x, l.y, {ang: l.a, len: l.len, w: wd, shade: again}); const out = w.strike(again ? line(w, l, wd) : passed[i], dmg * k, {src: ab.id, cut: true, ang: l.a, at: U.at}); w.dashKill(use, out.killed); w.strikeLamps(l.x + Math.cos(l.a) * l.len / 2, l.y + Math.sin(l.a) * l.len / 2, l.len / 2); }); go(U.k, false); if (U.again) w.later(.35, () => go(U.k * D.twin, true)); }); };
 // is a point inside a closed path?
 const inside = (f, pts) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if (a.y > f.y !== b.y > f.y && f.x < (b.x - a.x) * (f.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
 const side = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
@@ -159,12 +159,12 @@ export const FEET = {
     if (!copy) st.used = w.turnT; const a0 = p.face, U = w.useCut(a0), x = p.x, y = p.y; w.act('drawB', a0, .3); let hit = 0;
     const cut = (a, k, shade) => { w.fxd('stroke', x, y, {ang: a, len: L, w: wd, shade}); hit += w.strike(w.grid.line(x, y, a, L, wd, []).slice(), s.dmg * k, {src: ab.id, cut: true, each: ab.ult, ang: a, at: U.at}).n; w.strikeLamps(x + Math.cos(a) * L / 2, y + Math.sin(a) * L / 2, L / 2); };
     const go = (k, shade) => { if (round) { const q = R * (s.back ? 1.2 : 1); w.fxd('arc', x, y, {r: q, ang: a0, arc: TAU, shade, big: ab.ult}); hit += w.strike(w.near(x, y, q).slice(), s.dmg * k, {src: ab.id, cut: true, ang: a0, at: U.at}).n; w.strikeLamps(x, y, q); } if (ab.ult) for (let i = -2; i <= 2; i++) cut(a0 + i * .3, k, shade); else if (!round) cut(a0, k, shade); if (s.back && !round) cut(a0 + Math.PI, k, shade); };
-    go(U.k, false); if (U.again) w.later(.35, () => go(U.k * D.twin, true)); if (hit >= 5 && !copy && w.forkIs(ab, 'onyourheel')) w.later(.02, () => ab.cd = 0);
+    go(U.k, false); if (U.again) w.later(.35, () => go(U.k * D.twin, true)); if (hit >= 5 && w.forkIs(ab, 'onyourheel')) { const a = w.find(ab.id); w.later(.02, () => { a.cd = 0; }); }          // ab can be a copy (echo)
   }},
-  longstride: {cast(w, ab, s) { if (!w.cur?.copy) return false; FEET.longstride.cut(w, ab, s, 1); }, cut(w, ab, s, k) {
-    const p = w.p, st = ab.st, wide = w.forkIs(ab, 'runningjump') && (st.n = (st.n || 0) + 1) % 4 === 0, r = s.r * w.reachNow() * (wide ? 2 : 1), l = w.near(p.x, p.y, r).slice(), x = p.x, y = p.y, old = ab.ult && st.last; st.last = {x, y}; if (!l.length && !(old && w.near(old.x, old.y, r).length)) return;
+  longstride: {cast(w, ab, s) { if (!w.cur?.copy) return false; return FEET.longstride.cut(w, ab, s, 1); }, cut(w, ab, s, k) {
+    const p = w.p, st = ab.st, wide = w.forkIs(ab, 'runningjump') && (st.n = (st.n || 0) + 1) % 4 === 0, r = s.r * w.reachNow() * (wide ? 2 : 1), l = w.near(p.x, p.y, r).slice(), x = p.x, y = p.y, old = ab.ult && st.last; st.last = {x, y}; if (!l.length && !(old && w.near(old.x, old.y, r).length)) return false;
     const U = w.useCut(p.face), go = (k, shade) => { for (const c of old ? [{x, y}, old] : [{x, y}]) { w.fxd('arc', c.x, c.y, {r, ang: p.face, arc: TAU, shade: shade || c === old, big: wide}); w.strike(w.near(c.x, c.y, r).slice(), s.dmg * k, {src: ab.id, cut: true, ang: p.face, at: U.at, push: wide ? 340 : 0, from: c}); w.strikeLamps(c.x, c.y, r); } }; go(U.k * k, false); if (U.again) w.later(.35, () => go(U.k * k * D.twin, true));
   }, step(w, ab, s) {
-    const st = ab.st, need = s.steps * D.step; if (w.still > 1) st.run = 0; st.d = (st.d || 0) + w.went; if (st.d < need) return; st.d %= need; const k = w.forkIs(ab, 'groundcovered') ? 1 + .05 * Math.min(12, st.run || 0) : 1; st.run = (st.run || 0) + 1; ab.casts++; w.act(st.run % 2 ? 'drawA' : 'drawB', w.p.face, .25); FEET.longstride.cut(w, ab, s, k); w.used(ab);
+    const st = ab.st, need = s.steps * D.step; if (w.still > 1) st.run = 0; st.d = (st.d || 0) + w.went; if (st.d < need) return; st.d %= need; const k = w.forkIs(ab, 'groundcovered') ? 1 + .05 * Math.min(12, st.run || 0) : 1; st.run = (st.run || 0) + 1; ab.casts++; w.kindNow(ab); w.act(st.run % 2 ? 'drawA' : 'drawB', w.p.face, .25); FEET.longstride.cut(w, ab, s, k); w.used(ab);
   }},
 };

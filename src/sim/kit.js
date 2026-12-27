@@ -9,7 +9,7 @@ import {len as dist} from './len.js';
 // step(w, ab, s, dt) every tick for the lasting ones, and own(w, ab) once when it is learned.
 const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const AREA = ['r', 'len', 'w', 'orbit', 'wave'];
-const DOUBLED = new Set(['skyvault', 'flashpoint', 'overdrive', 'debris', 'breakapart']);          // One Fist: these gain nothing from going off again straight away, so they hit twice as hard
+export const DOUBLED = new Set(['skyvault', 'flashpoint', 'overdrive', 'debris', 'breakapart']);          // One Fist: these gain nothing from going off again straight away, so they hit twice as hard
 
 export const otherSide = ab => ab.fork === 'a' ? 'b' : 'a';
 
@@ -58,9 +58,11 @@ export function installKit(W) {
   // ── hands
   // one attack that reaches different foes at different times: a ring rolling out, an arm coming round. `when(f)` is how long it takes to get there
   P.spread = function (ab, list, dmg, o, when) {
-    const t = o.t || this.T[ab.id]; let l = list.filter(f => !f.dead), k = t.k || 1; if (!l.length) return 0; if (t.tunnel) { l = [this.toughestOf(l)]; k *= R.tunnel; } const at = {}, x = this.p.x, y = this.p.y;
-    for (const f of l) this.later(when(f), () => { if (!f.dead) this.blow([f], dmg * k, {src: ab.id, ...o, at, part: true, tuned: true}); }); if (t.melee) this.addForce(2.2);
-    if (t.cleave && this.aug.packedhouse && l.length >= 5 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 1; this.fire('packedhouse'); this.later(.4, () => { this.boom('slam', x, y, 120, {small: true}); this.spread(ab, l, dmg, {...o, rep: true}, when); }); } return l.length;
+    const A = this.aug, t = o.t || this.T[ab.id]; let l = list.filter(f => !f.dead), k = t.k || 1; if (!l.length) return 0; if (t.tunnel) { l = [this.toughestOf(l)]; k *= R.tunnel; } if (t.melee) for (const f of this.arms1() || []) if (!f.dead && !l.includes(f)) l.push(f);
+    const at = {}, x = this.p.x, y = this.p.y, deal = f => (typeof dmg === 'function' ? dmg(f) : dmg) * k; o = {...o}; if (t.melee) { this.swung(o); this.addForce(R.forceMelee * (1 + (this.knack.longfuse || 0) / 100)); }
+    for (const f of l) this.later(when(f), () => { if (!f.dead) this.blow([f], deal(f), {src: ab.id, ...o, at, part: true, tuned: true}); });
+    if (t.melee && A.onetwo && l.length === 1 && !o.rep) { const f = l[0]; this.later(when(f) + .09, () => { if (f.dead) return; this.fire('onetwo'); this.blow([f], deal(f), {src: ab.id, ...o, rep: true, part: true, tuned: true, lift: false}); }); }
+    if (t.cleave && A.packedhouse && l.length >= 5 && !o.rep && !(this.packT > this.t)) { this.packT = this.t + 1; this.fire('packedhouse'); this.later(.4, () => { this.boom('slam', x, y, 120, {small: true}); this.spread(ab, l, dmg, {...o, rep: true}, when); }); } return l.length;
   };
   // Blunt Instrument: what he would have thrown stays in his hand, and goes round
   P.swing = function (ab, dmg, o = {}) { const p = this.p, r = 135 * this.mul.area; this.fire('blunt'); this.boom('wheel', p.x, p.y, r); this.act('hammer', undefined, .3); this.strikeLamps(p.x, p.y, r); return this.blow(() => this.near(p.x, p.y, r), dmg * R.blunt, {src: ab.id, push: 90, ...o}); };
@@ -68,7 +70,8 @@ export function installKit(W) {
   P.slab = function (ab, f, fn, dx = 0) { const p = this.p; this.fire('throwstreet'); this.shoot({x: p.x + dx, y: p.y, ang: Math.atan2(f.y - p.y, f.x - p.x - dx), speed: 520, life: .9, r: 16 * this.mul.area, pierce: 1, src: ab.id, kind: 'slab', on: q => fn(q)}); };
   // something thrown in an arc that lands on a spot. Ricochet makes it bounce to one more
   P.lob = function (x, y, r, fn, t = .28, show = true) {
-    const again = .3 / this.fast; t /= this.fast; if (show) this.boom('fall', x, y, r, {t}); this.later(t, () => { fn(x, y); const q = this.aug.ricochet && this.nearestFrom({x, y}, 360, q => dist(q.x - x, q.y - y) > r * .8); if (!q) return this.drop1(x, y); this.fire('ricochet'); const x2 = q.x, y2 = q.y; this.boom('fall', x2, y2, r, {t: again}); this.later(again, () => { fn(x2, y2); this.drop1(x2, y2); }); });
+    const mail = this.fifth(this.cur?.id), hit = (x, y) => { const was = this.mailed; this.mailed = mail; fn(x, y, mail ? 1.5 : 1); this.mailed = was; }; if (mail) r *= 1.5;          // Something Heavier: a thing he lobs is a Projectile as well
+    const again = .3 / this.fast; t /= this.fast; if (show) this.boom('fall', x, y, r, {t}); this.later(t, () => { hit(x, y); const q = this.aug.ricochet && this.nearestFrom({x, y}, 360, q => dist(q.x - x, q.y - y) > r * .8); if (!q) return this.drop1(x, y); this.fire('ricochet'); const x2 = q.x, y2 = q.y; this.boom('fall', x2, y2, r, {t: again}); this.later(again, () => { hit(x2, y2); this.drop1(x2, y2); }); });
   };
   // anything but a boss, and nobody already in the air or in his hands
   P.canGrab = function (f) { return !f.dead && !f.boss && !f.final && !f.held && !f.balled && !f.fixed && !f.wall && !(f.air > 0); };
@@ -92,7 +95,7 @@ export function installKit(W) {
       if (ab.cd > 0) { ab.cd -= dt * fast; if (ab.cd > 0) continue; }
       ab.idle = k.cast(this, ab, s) === false; if (ab.idle) { ab.cd = .08; continue; }          // ready, but nobody in reach
       if (ab.free) ab.free = false; else { ab.casts++; if (again && ab.casts % again === 0) ab.more = true; } if (this.ways) this.usedT(ab); ab.cd = s.cd || 1;
-      if (ab.twice && !DOUBLED.has(ab.id)) this.later(.2, () => k.cast(this, ab, ab.s));
+      if (ab.twice && !DOUBLED.has(ab.id)) this.later(.2, () => { if (k.cast(this, ab, ab.s) !== false && this.ways) this.went(ab); });          // the second time is a use too, if there was one
     }
     this.cur = null; if (this.p.air > 0) { this.p.air -= dt; if (this.p.air <= 0) { this.p.air = 0; this.p.inv = Math.max(this.p.inv, .15); this.onLand?.(); } }
   };
@@ -117,10 +120,10 @@ export const K = {
     const p = w.p, T = w.T.crater, r = s.r; let x = p.x, y = p.y;
     if (T.proj) { const c = w.thickest(340, r); if (!c) return false; x = c.x; y = c.y; } else if (!w.near(p.x, p.y, r * .8).length) return false;
     w.act('hammer', undefined, .55, true);
-    const land = (x, y) => {
-      const blow = (mul, wide) => { const R1 = r * wide; w.boom('slam', x, y, R1); w.blow(() => w.near(x, y, R1), s.dmg * mul, {src: 'crater', cracks: s.cracks, airMul: 2, launch: ab.ult ? f => ({dmg: s.dmg * mul * .5, ang: Math.atan2(f.y - y, f.x - x), throw: 90}) : null}); w.strikeLamps(x, y, R1); };
+    const land = (x, y, big = 1) => {
+      const blow = (mul, wide) => { const R1 = r * wide * big; w.boom('slam', x, y, R1); w.blow(() => w.near(x, y, R1), s.dmg * mul, {src: 'crater', cracks: s.cracks, airMul: 2, launch: ab.ult ? f => ({dmg: s.dmg * mul * .5, ang: Math.atan2(f.y - y, f.x - x), throw: 90}) : null}); w.strikeLamps(x, y, R1); };
       blow(1, 1); if (w.forkIs(ab, 'aftershock')) w.later(.6, () => blow(.6, 1.3));
-      if (ab.rank >= 5) w.zone({x, y, r, life: 3, every: .5, kind: 'pit', c: 0, tick(z) { for (const f of w.near(x, y, r).slice()) { f.slow = Math.min(f.slow, .55); f.slowT = .6; if (z.c % 2 === 0) w.addCrack(f, 1, s.dmg * .25, src('crater')); } z.c++; }});
+      if (ab.rank >= 5) w.zone({x, y, r, life: 3, every: .5, kind: 'pit', c: 0, tick(z) { const at = {}; for (const f of w.near(x, y, r).slice()) { f.slow = Math.min(f.slow, .55); f.slowT = .6; if (z.c % 2 === 0) w.addCrack(f, 1, s.dmg * .25, {src: 'crater', at}); } z.c++; }});
     };
     if (T.proj) { if (T.street) w.fire('throwstreet'); w.lob(x, y, r, land); } else land(x, y);
   }},
@@ -148,15 +151,15 @@ export const K = {
   }},
   beatdown: {
     own(w, ab) { w.shatterHooks.push((f, by) => { if (by !== ab.id || !(ab.st.left >= 0)) return; if (ab.ult) w.addForce(4); if (w.forkIs(ab, 'staydown')) ab.st.hard = Math.min((ab.st.hard || 1) * 1.15, 2.02); if (w.forkIs(ab, 'whosnext') && ab.st.total < 20 && ab.st.total > 0) { ab.st.left += 2; ab.st.f = w.toughest(ab.s.range, new Set([f.id])) || f; } }); },
-    cast(w, ab, s) { const old = ab.fork && ab.st.f, stay = old && !old.dead && !old.held && dist(old.x - w.p.x, old.y - w.p.y) < s.range + old.r, f = stay ? old : w.toughest(s.range); if (!f) return false; ab.st.f = f; const more = ab.st.more || 0; ab.st.more = 0; if (more) w.fire('notfinished'); ab.st.left = s.blows + more + (ab.twice && ab.st.left > 0 ? ab.st.left : 0); ab.st.k = 0; if (!stay) ab.st.hard = 1; ab.st.total = 0; },
+    cast(w, ab, s) { const old = ab.fork && ab.st.f, stay = old && !old.dead && !old.held && dist(old.x - w.p.x, old.y - w.p.y) < s.range + old.r, f = stay ? old : w.toughest(s.range); if (!f) return false; ab.st.f = f; const more = ab.st.more || 0; ab.st.more = 0; if (more) w.fire('notfinished'); ab.st.left = Math.min(60, s.blows + more + (ab.st.left > 0 ? ab.st.left : 0));          // punches he still owed when it goes off again are not lost, up to 12 seconds of them
+      ab.st.k = 0; if (!stay) ab.st.hard = 1; ab.st.total = 0; },
     step(w, ab, s, dt) {
       const st = ab.st; if (!st.left) return; st.k -= dt; if (st.k > 0) return; st.k += .2;
       if (!st.f || st.f.dead) { st.f = w.toughest(s.range); st.hard = 1; if (!st.f) { st.left = 0; return; } }
       const f = st.f, a = w.aim(f), d = s.dmg * (st.hard || 1); st.left--; st.total++; w.act(st.left % 2 ? 'left' : 'right', a, .19);
-      if (w.aug.lookatme) { w.fired1('lookatme'); for (const q of w.near(f.x, f.y, 130)) if (q !== f && !q.boss) q.stunT = Math.max(q.stunT, .3); }
       const punch = K.beatdown.punch(w, ab, d); if (w.T.beatdown.proj) w.slab(ab, f, punch, st.left % 2 ? 12 : -12); else punch(f);
     },
-    punch(w, ab, d = ab.s.dmg) { return f => { const x = f.x, y = f.y; w.boom('jab', x, y - f.z, 26 + f.r * .5, {ang: w.aim(f), x0: w.p.x, y0: w.p.y}); w.blow([f], d, {src: ab.id, cracks: 1}); if (ab.ult) { const r = 88 * w.mul.area; w.boom('slam', x, y, r, {small: true}); w.blow(() => w.near(x, y, r).filter(q => q !== f).slice(0, 16), d * .6, {src: ab.id, cracks: 1}); } }; }},
+    punch(w, ab, d = ab.s.dmg) { return f => { const x = f.x, y = f.y; w.boom('jab', x, y - f.z, 26 + f.r * .5, {ang: w.aim(f), x0: w.p.x, y0: w.p.y}); w.blow([f], d, {src: ab.id, cracks: 1}); if (w.aug.lookatme) { w.fired1('lookatme'); for (const q of w.near(x, y, 130)) if (q !== f && !q.boss) q.stunT = Math.max(q.stunT, .3); } if (ab.ult) { const r = 88 * w.mul.area; w.boom('slam', x, y, r, {small: true}); w.blow(() => w.near(x, y, r).filter(q => q !== f).slice(0, 16), d * .6, {src: ab.id, cracks: 1}); } }; }},
 
   // ═════════ CHARGE
   overdrive: {
@@ -184,14 +187,14 @@ export const K = {
   }},
   flashpoint: {cast(w, ab, s) {
     const p = w.p, l = w.near(p.x, p.y, s.r); if (!l.length) return false; let burning = 0; for (const f of l) if (f.charge >= 3) burning++; if (burning < 3 && (ab.st.wait = (ab.st.wait || 0) + 1) < 14) return false; ab.st.wait = 0; w.act('hammer', undefined, .5, true);
-    const flash = wide => { const r = s.r * wide, x = p.x, y = p.y; let i = 0; w.boom('ignite', x, y, r); w.blow(() => w.near(x, y, r), s.dmg, {src: ab.id, on(f, was) {
-      if (!was.burn) { w.addCharge(f, 2, s.dmg, src(ab.id)); return; } if (f.dead) return; w.later((i++ % 12) * .018, () => { const n = w.overload(f, {mul: (ab.rank >= 5 ? 1.5 : 1) * (ab.twice ? 2 : 1), keep: w.forkIs(ab, 'wildfire') ? .5 : 0}); if (!n || f.dead) return; if (w.forkIs(ab, 'crucible')) w.addCrack(f, Math.floor(n / 2), s.dmg * 1.5, src(ab.id)); if (ab.ult) w.addCrack(f, 2, s.dmg * 1.5, src(ab.id)); });
+    const flash = wide => { const r = s.r * wide, x = p.x, y = p.y, by = {src: ab.id, at: {}}; let i = 0; w.boom('ignite', x, y, r); w.blow(() => w.near(x, y, r), s.dmg, {src: ab.id, on(f, was) {
+      if (!was.burn) { w.addCharge(f, 2, s.dmg, src(ab.id)); return; } if (f.dead) return; w.later((i++ % 12) * .018, () => { const n = w.overload(f, {mul: (ab.rank >= 5 ? 1.5 : 1) * (ab.twice ? 2 : 1), keep: w.forkIs(ab, 'wildfire') ? .5 : 0}); if (!n || f.dead) return; if (w.forkIs(ab, 'crucible')) w.addCrack(f, Math.floor(n / 2), s.dmg * 1.5, by); if (ab.ult) w.addCrack(f, 2, s.dmg * 1.5, by); });
     }}); w.strikeLamps(x, y, r); };
     flash(1); if (ab.ult) { w.later(.5, () => flash(1.3)); w.later(1.05, () => flash(1.6)); }
   }},
   debris: {
     cast(w, ab, s) { if (!w.nearest(220)) return false; ab.st.on = s.dur; ab.st.fly = 0; ab.cd = 0; w.act('hammer', undefined, .4); },
-    own(w, ab) { ab.st.fling = () => { if (!w.forkIs(ab, 'letfly')) return; const p = w.p, n = ab.s.n, t = w.tag('proj', 'phys'); for (let i = 0; i < n; i++) { const a = ab.st.a + i / n * TAU; w.shoot({x: p.x + Math.cos(a) * ab.s.orbit, y: p.y + Math.sin(a) * ab.s.orbit, ang: a, speed: 300, life: 1.15, r: 22, pierce: 5, src: ab.id, kind: 'chunk', dmg: ab.s.dmg * 2, on(q, h) { w.blow([q], h.dmg, {src: ab.id, t, at: h.at, on(f, was) { if (f.dead) return; if (was.burn) w.overload(f); else w.addCharge(f, 3, h.dmg, src(ab.id)); }}); }}); } }; w.burstHooks.push(() => { if (ab.st.on > 0) ab.st.fling(); }); },
+    own(w, ab) { ab.st.fling = () => { if (!w.forkIs(ab, 'letfly')) return; const p = w.p, n = ab.s.n, t = w.tag('proj', 'phys'); for (let i = 0; i < n; i++) { const a = ab.st.a + i / n * TAU; w.shoot({x: p.x + Math.cos(a) * ab.s.orbit, y: p.y + Math.sin(a) * ab.s.orbit, ang: a, speed: 300, life: 1.15, r: 22, pierce: 5, src: ab.id, kind: 'chunk', t, dmg: ab.s.dmg * 2, on(q, h) { w.blow([q], h.dmg, {src: ab.id, t, at: h.at, on(f, was) { if (f.dead) return; if (was.burn) w.overload(f); else w.addCharge(f, 3, h.dmg, src(ab.id)); }}); }}); } }; w.burstHooks.push(() => { if (ab.st.on > 0) ab.st.fling(); }); },
     step(w, ab, s, dt) {
       const p = w.p, st = ab.st; if (!(st.on > 0)) return; if (ab.rank < 5) st.on -= dt; ab.cd = Math.max(ab.cd, .1); st.a = (st.a || 0) + s.spin * w.mul.tempo * dt; const outer = w.forkIs(ab, 'outerring'); if (st.plus) st.plus = st.plus.filter(t => t > w.t); const n = s.n + (st.plus?.length || 0), run = w.aug.centrifuge ? st.run = Math.max(0, Math.min(1, (st.run || 0) + (p.moving ? dt / 4 : -dt / 2))) : 0; if (st.plus?.length) st.on = Math.max(st.on, .2); if (run) { st.a += s.spin * w.mul.tempo * dt * run; w.fired1('centrifuge'); } st.n = n; st.outer = outer; if (w.forkIs(ab, 'letfly') && (st.fly = (st.fly || 0) + dt) >= Math.min(4, s.dur) - .02) { st.fly = 0; st.fling(); } if (st.on <= 0) { st.on = 0; ab.cd = s.cd; return; }
       for (let ring = 0; ring < (outer ? 2 : 1); ring++) for (let i = 0; i < n; i++) { const a = (ring ? -st.a * .8 : st.a) + i / n * TAU, o = s.orbit * (ring ? 1.6 : 1), x = p.x + Math.cos(a) * o, y = p.y + Math.sin(a) * o, l = w.near(x, y, s.r).filter(f => !(f.air > 0) && w.touch(f, 'debris' + ring, (ab.ult ? .6 : .85) / (1 + run))); if (l.length && w.aug.looseorbit && (st.hits = (st.hits || 0) + l.length) >= 8) { st.hits -= 8; const g = w.toughest(460); if (g) { w.fire('looseorbit'); const h = w.shoot({x, y, ang: Math.atan2(g.y - y, g.x - x), speed: 480, life: 1.2, r: 22, pierce: 1, src: ab.id, kind: 'chunk', dmg: s.dmg * 4, t: w.tag('proj', 'phys')}); for (const f of l) if (f !== g) h.seen.add(f.id); } } if (l.length) w.blow(l, s.dmg, {src: ab.id, pile: ab.ult, ang: a, push: 50, on(f, was) { if (f.dead) return; if (was.burn && f.charge >= 6) w.overload(f); else w.addCharge(f, w.aug.centrifuge ? 4 : 2, s.dmg, src(ab.id)); }}); }
@@ -280,15 +283,17 @@ export const K = {
       l.forEach((f, i) => w.later((i % 24) * .016, () => { if (f.dead || !(f.tremorT > 0)) return; w.quake(f); if (!f.dead && !f.boss && w.forkIs(ab, 'swallowed') && f.hp < f.maxHp * .3) w.hit(f, (f.hp + 1) * 1.4, {src: ab.id, kw: 'tremor'}); }));
       w.boom('slam', x, y, s.r, {quake: true}); w.blow(() => w.near(x, y, s.r), s.dmg * d, {src: ab.id, on(f, was) { if (!was.tremor) w.addTremor(f, s.dmg, src(ab.id)); }});
       if (w.forkIs(ab, 'neversettles')) w.later(1, () => { for (const f of l) if (!f.dead) w.addTremor(f, s.dmg * 1.5, src(ab.id)); });
-      if (ab.ult) for (const f of w.foes) if (!f.dead && !f.held && w.inView(f)) { w.addCharge(f, 3, s.dmg * .2, src(ab.id)); if (!(f.tremorT > 0)) w.addTremor(f, s.dmg * .3, src(ab.id)); } };
+      const by = {src: ab.id, at: {}}; if (ab.ult) for (const f of w.foes) if (!f.dead && !f.held && w.inView(f)) { w.addCharge(f, 3, s.dmg * .2, by); if (!(f.tremorT > 0)) w.addTremor(f, s.dmg * .3, src(ab.id)); } };
     shock(1); if (ab.ult) for (const t of [1.1, 2.2]) w.later(t, () => { marked = all(); w.act('hammer', undefined, .5, true); shock(.3); });
   }},
 
   // ═════════ PILE
   clothesline: {cast(w, ab, s) {
     const f = w.nearest(s.len * .9); if (!f) return false; const p = w.p, a = w.aim(f); w.act('left', a, .45);
-    if (ab.ult) { const turns = w.forkIs(ab, 'botharms') ? 2 : 1, T = .42, x = p.x, y = p.y;
-      for (let t = 0; t < turns; t++) w.later(t * T, () => { w.spread(ab, w.near(x, y, s.len).slice(), s.dmg * (t ? .6 : 1), {cracks: 2, pile: true}, q => ((Math.atan2(q.y - y, q.x - x) - a) % TAU + TAU) % TAU / TAU * T); for (let k = 0; k < 6; k++) w.later(k / 6 * T, () => { const b = a + k / 6 * TAU; w.boom('lash', p.x, p.y, s.len, {ang: b, w: s.w}); w.act(k % 2 ? 'right' : 'left', b, .12); w.strikeLamps(p.x + Math.cos(b) * s.len * .6, p.y + Math.sin(b) * s.len * .6, 60); }); }); return; }
+    if (ab.ult) { const turns = w.forkIs(ab, 'botharms') ? 2 : 1, T = .42, x = p.x, y = p.y, stack = w.aug.stackedup, ex = x + Math.cos(a) * s.len * .9, ey = y + Math.sin(a) * s.len * .9;          // a whole turn ends where it began
+      const round = (mul, dir) => { const n = w.spread(ab, w.near(x, y, s.len).slice(), f => s.dmg * mul * (stack && f.pile ? 1.4 : 1), {cracks: 2, pile: true, on: stack ? f => { if (!f.dead) { w.drag(f, ex, ey, .25, 12); w.fired1('stackedup'); } } : null}, q => ((dir * (Math.atan2(q.y - y, q.x - x) - a)) % TAU + TAU) % TAU / TAU * T);
+        for (let k = 0; k < 6; k++) w.later(k / 6 * T, () => { const b = a + dir * k / 6 * TAU; w.boom('lash', p.x, p.y, s.len, {ang: b, w: s.w}); w.act(k % 2 ? 'right' : 'left', b, .12); w.strikeLamps(p.x + Math.cos(b) * s.len * .6, p.y + Math.sin(b) * s.len * .6, 60); }); return n; };
+      for (let t = 0; t < turns; t++) w.later(t * T, () => { if (round(t ? .6 : 1, 1) >= 4 && !t && w.aug.bothlanes) { w.fire('bothlanes'); w.later(turns * T, () => round(1, -1)); } }); return; }
     const swing = (k, back) => { for (const b of back ? [back] : w.forkIs(ab, 'botharms') ? [a, a + Math.PI] : [a]) { const x = p.x, y = p.y; w.boom('lash', x, y, s.len, {ang: b, w: s.w}); const stack = w.aug.stackedup, n = w.blow(() => w.grid.line(x, y, b, s.len, s.w, []), f => s.dmg * k * (stack && f.pile ? 1.4 : 1), {src: ab.id, pile: true, on: stack ? f => { if (!f.dead) { w.drag(f, x + Math.cos(b) * s.len * .9, y + Math.sin(b) * s.len * .9, .25, 12); w.fired1('stackedup'); } } : null}); if (w.aug.bothlanes && n >= 4 && !back && k === 1) { w.fire('bothlanes'); w.later(.16, () => { w.act('right', b + Math.PI, .3); swing(1, b + Math.PI); }); } w.strikeLamps(x + Math.cos(b) * s.len * .6, y + Math.sin(b) * s.len * .6, 60); } };
     swing(1); if (ab.rank >= 5) w.later(.32, () => { w.act('right', a, .4); swing(.5); });
   }},
@@ -311,7 +316,7 @@ export const K = {
       st.dolls.forEach((D, i) => { const a = st.a + i / st.dolls.length * TAU; if (w.aug.freshone && (!D.f || D.f.dead)) { const g = w.nearest(230, q => w.canGrab(q)); if (g) { D.f = g; g.held = st; D.art = g.art; D.z = g.size * g.T.scale; D.size = D.z * (1 + G); if ((st.more || 0) < 4) { st.more = (st.more || 0) + .5; st.on += .5; } w.fire('freshone'); w.boom('grab', g.x, g.y, 30); } } const b = D.f, pass = w.aug.carrier && b && {crack: b.crack > 0, burn: b.charge > 0, shake: b.tremorT > 0}; if (b) { b.x = p.x + Math.cos(a) * o; b.y = p.y + Math.sin(a) * o; }
         for (const u of [1, .62]) { const x = p.x + Math.cos(a) * o * u, y = p.y + Math.sin(a) * o * u, l = w.near(x, y, u === 1 ? r : r * .6).filter(f => !f.held && w.touch(f, 'doll', .8)); if (l.length) { const n = w.blow(l, s.dmg * (u === 1 ? 1 : .6) * hard, {src: ab.id, charges: Math.max(charges, pass && pass.burn ? 1 : 0), cracks: pass && pass.crack ? 1 : 0, tremors: !!(pass && pass.shake), pile: true, ang: a + 1.2, push: 130}); if (pass && (pass.crack || pass.burn || pass.shake)) w.fired1('carrier'); if (ab.ult) st.grow = Math.min(1, (st.grow || 0) + .035 * n); if (b && !b.dead) w.hit(b, s.dmg * .15 * n, src(ab.id)); } if (u === 1) w.strikeLamps(x, y, r); } });
       if (st.on <= 0) { st.on = 0; ab.cd = s.cd; const c = special && w.thickest(330, 80), t = w.tag('proj', 'phys'); st.dolls.forEach((D, i) => { const b = D.f, at = st.a + i / st.dolls.length * TAU, x = p.x + Math.cos(at) * o, y = p.y + Math.sin(at) * o, a = c ? Math.atan2(c.y - y, c.x - x) : at + 1.2;          // dead or not, what is in his hand gets thrown, from that hand
-        const h = w.shoot({x, y, ang: a, speed: 330, life: c ? Math.max(.2, dist(c.x - x, c.y - y) / 330) : .75, r: 24 * w.mul.area, pierce: 99, src: ab.id, kind: 'body', col: 'pile', art: D.art, size: D.size, body: b, dmg: s.dmg * hard, on(q, h) { w.blow([q], h.dmg, {src: ab.id, t, at: h.at, ang: Math.atan2(h.vy, h.vx), push: 200}); },
+        const h = w.shoot({x, y, ang: a, speed: 330, life: c ? Math.max(.2, dist(c.x - x, c.y - y) / 330) : .75, r: 24 * w.mul.area, pierce: 99, src: ab.id, kind: 'body', col: 'pile', art: D.art, size: D.size, body: b, t, dmg: s.dmg * hard, on(q, h) { w.blow([q], h.dmg, {src: ab.id, t, at: h.at, ang: Math.atan2(h.vy, h.vx), push: 200}); },
           end(h) { const f = h.body; if (f && !f.dead) { f.held = null; f.stunT = .4; w.hit(f, h.dmg, src(ab.id)); } if (!c) return; const r = 92 * w.mul.area; w.boom('slam', h.x, h.y, r, {small: true, links: true}); w.blow(() => w.near(h.x, h.y, r), h.dmg * 4, {src: ab.id, t: w.tag('cleave', 'phys'), pile: true}); }}); if (b) { h.seen.add(b.id); h.own = b.id; b.held = h; } }); }
     }},
   fastball: {cast(w, ab, s) {
@@ -320,7 +325,7 @@ export const K = {
       const p = w.p, r = s.r, at = []; if (w.T.fastball.melee) { if (w.near(p.x, p.y, 130).length < 2) return false; w.swing(ab, s.dmg * s.n, o); return; }
       for (let i = 0; i < s.n; i++) { const c = w.thickest(s.range, r, at); if (c) at.push(c); } if (!at.length || at[0].n < 2) return false; w.act('hammer', w.aim(at[0]), .5, true); const used = [];
       for (const c of at) { const f = w.nearest(150, q => !used.includes(q) && w.canGrab(q)); used.push(f); if (f) f.held = c; w.boom('fastball', c.x, c.y, r, {t: .42, x0: p.x, y0: p.y, art: f ? f.art : null, size: f ? f.size * f.T.scale : 0});      // nobody in reach: he throws a piece of the street
-        w.lob(c.x, c.y, r, (x, y) => { if (f && f.held === c) { f.held = null; if (!f.dead) { f.x = x; f.y = y; } } w.boom('slam', x, y, r, {links: true}); w.blow(() => { const l = w.near(x, y, r).slice(); if (f && !f.dead && !l.includes(f) && dist(f.x - x, f.y - y) < r) l.push(f); return l; }, s.dmg, o); }, .42, false); } };
+        w.lob(c.x, c.y, r, (x, y, big) => { const r = s.r * big; if (f && f.held === c) { f.held = null; if (!f.dead) { f.x = x; f.y = y; } } w.boom('slam', x, y, r, {links: true}); w.blow(() => { const l = w.near(x, y, r).slice(); if (f && !f.dead && !l.includes(f) && dist(f.x - x, f.y - y) < r) l.push(f); return l; }, s.dmg, o); }, .42, false); } };
     if (pitch() === false) return false; if (ab.ult) { w.addForce(6); for (const t of [.55, 1.1]) w.later(t, () => { if (pitch() !== false) w.addForce(6); }); }
   }},
   breakapart: {own(w, ab) { w.crashHooks.push((x, y, f) => { const L = f.lid; if (!L) return; f.lid = null; w.cur = ab; w.boom('slam', x, y, L.r, {small: true, links: true}); w.cur = null; w.blow(() => w.near(x, y, L.r), L.dmg, src(ab.id)); }); }, cast(w, ab, s) {
@@ -332,34 +337,34 @@ export const K = {
 
   // ═════════ FORCE
   flywheel: {
-    cast(w, ab, s) { if (!w.nearest(260) && w.p.guards >= w.guardMax()) return false; w.addGuard(1); ab.st.on = s.dur * (w.forkIs(ab, 'friction') ? 2 : 1); w.act('guard', undefined, .8); ab.cd = 0; w.boom('wheel', w.p.x, w.p.y, s.r); },
+    cast(w, ab, s) { if (ab.st.on > 0 || !w.nearest(260) && w.p.guards >= w.guardMax()) return false; w.addGuard(1); ab.st.on = s.dur * (w.forkIs(ab, 'friction') ? 2 : 1); w.act('guard', undefined, .8); ab.cd = 0; w.boom('wheel', w.p.x, w.p.y, s.r); },
     step(w, ab, s, dt) {
-      const st = ab.st, fr = w.forkIs(ab, 'friction'), p = w.p; if (ab.ult) { st.on = 1 + dt; if ((st.g = (st.g ?? 99) + dt * w.mul.tempo) >= s.cd * .5) { st.g = 0; w.addGuard(1); } } const door = st.door > 0 && !(st.on > 0); if (st.door > 0) st.door -= dt; if (!(st.on > 0) && !door) return; if (!door) { st.on -= dt; ab.cd = Math.max(ab.cd, .1); }
+      const st = ab.st, fr = w.forkIs(ab, 'friction'), p = w.p; if (ab.ult) { st.on = 1 + dt; if ((st.g = (st.g ?? 99) + dt * w.quickNow()) >= s.cd * .5) { st.g = 0; w.addGuard(1); } } const door = st.door > 0 && !(st.on > 0); if (st.door > 0) st.door -= dt; if (!(st.on > 0) && !door) return; if (!door) { st.on -= dt; ab.cd = Math.max(ab.cd, .1); }
       if ((st.k = (st.k || 0) - dt) <= 0) { st.k = (ab.ult && fr ? .36 : .5) * (w.aug.holdontight && p.moving ? .5 : 1); if (w.aug.holdontight) w.fired1('holdontight'); const n = w.blow(() => w.near(p.x, p.y, s.r).filter(f => !(f.air > 0)), s.dmg * (ab.twice ? 2 : 1), {src: ab.id, push: 130, on(f, was) { if (f.dead) return; if (ab.ult && was.burn && f.charge >= 6) w.overload(f); else if (ab.ult || fr && w.keys.has('charge')) w.addCharge(f, 1, s.dmg, src(ab.id)); }}); if (w.aug.pushoff && n && (st.off || 0) < 3) { const m = Math.min(3 - (st.off || 0), .05 * n); st.off = (st.off || 0) + m; if (door) st.door += m; else st.on += m; w.fired1('pushoff'); } } if (door) { if (st.door <= 0) st.off = 0; return; } if (st.on <= 0) { st.off = 0; st.on = 0; ab.cd = s.cd; } }},
   immovable: {
     own(w, ab) {
-      const answer = ab.st.answer = () => { if (ab.silent) return; const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, tremors = ab.ult || w.forkIs(ab, 'shaken') && w.keys.has('tremor'), off = w.forkIs(ab, 'getoff'); w.boom('immovable', x, y, s.r, {kw: tremors ? 'tremor' : null}); w.act('hammer', undefined, .3, true); w.blow(() => w.near(x, y, s.r), s.dmg, {src: ab.id, tremors, stun: off ? 1 : 0, push: 260, launch: off && w.keys.has('launch') ? f => ({dmg: s.dmg, ang: w.aim(f), throw: 100}) : null}); }; w.as(ab, () => { go(); if (w.forkIs(ab, 'shaken')) w.later(.5, go); if (ab.twice) w.later(.25, go); }); };
+      const answer = ab.st.answer = () => { if (ab.silent) return; const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, tremors = ab.ult || w.forkIs(ab, 'shaken') && w.keys.has('tremor'), off = w.forkIs(ab, 'getoff'); w.boom('immovable', x, y, s.r, {kw: tremors ? 'tremor' : null}); w.act('hammer', undefined, .3, true); w.blow(() => w.near(x, y, s.r), s.dmg, {src: ab.id, tremors, stun: off ? 1 : 0, push: 260, launch: off && w.keys.has('launch') ? f => ({dmg: s.dmg, ang: w.aim(f), throw: 100}) : null}); }; const use = () => { go(); if (w.tally(ab)) w.later(.4, go); }; w.as(ab, () => { use(); if (w.forkIs(ab, 'shaken')) w.later(.5, go); if (ab.twice) w.later(.25, use); }); };
       const old = w.onBlock; w.onBlock = f => { old?.(f); answer(); }; w.burstHooks.push(() => { if (ab.rank >= 5) answer(); });
     },
-    step(w, ab, s, dt) { if (ab.ult && (ab.st.u = (ab.st.u || 0) - dt * w.mul.tempo) <= 0 && w.nearest(s.r * .9)) { ab.st.u = 2.5; ab.st.answer(); } ab.st.g = (ab.st.g || 0) + dt * w.mul.tempo; if (ab.st.g >= s.grow) { if (w.p.guards < w.guardMax()) { ab.st.g = 0; w.addGuard(1); } else ab.st.g = s.grow; } }},
-  haymaker: {cast(w, ab, s) {
-    const f = w.nearest(s.len * .9); if (!f) return false;
-    K.haymaker.punch(w, ab, false); if (ab.rank >= 5) w.later(.3, () => K.haymaker.punch(w, ab, true));
+    step(w, ab, s, dt) { if (ab.ult && (ab.st.u = (ab.st.u || 0) - dt * w.quickNow()) <= 0 && w.nearest(s.r * .9)) { ab.st.u = 2.5 / (s.pace || 1); ab.st.answer(); } ab.st.g = (ab.st.g || 0) + dt * w.quickNow(); if (ab.st.g >= s.grow) { if (w.p.guards < w.guardMax()) { ab.st.g = 0; w.addGuard(1); } else ab.st.g = s.grow; } }},
+  haymaker: {cast(w, ab, s, fill) {
+    const f = w.nearest(s.len * (fill ? 1 : .9)); if (!f) return false;
+    K.haymaker.punch(w, ab, false, fill); if (ab.rank >= 5) w.later(.3, () => K.haymaker.punch(w, ab, true, fill));
   }, punch(w, ab, left, fill) {
-    const s = ab.s, p = w.p, g = w.nearest(s.len); if (!g) return; const a = w.aim(g), x = p.x, y = p.y, full = fill ?? Math.min(1, w.force / 100), d = s.dmg * (1 + 2 * full), far = w.forkIs(ab, 'followthrough') && w.force >= 60, len = s.len * (far ? 1.5 : 1), wd = s.w * (1 + .3 * full); w.act(left ? 'left' : 'right', a, .42); w.boom('punch', x, y, len, {ang: a, w: s.w, full}); let prev = null, before = 0, asked = 0; const through = w.aug.swingthrough; w.blow(() => { const l = w.grid.line(x, y, a, len, wd, []); return through ? l.sort((q, r) => (q.x - x) ** 2 + (q.y - y) ** 2 - (r.x - x) ** 2 - (r.y - y) ** 2) : l; }, !through ? d : f => { let more = 0; if (prev?.dead && prev.hp < 0) { more = asked * -prev.hp / (before - prev.hp); w.fired1('swingthrough'); } prev = f; before = f.hp; return asked = d + more; }, {src: ab.id, push: 160, ang: a, launch: ab.ult || far && w.keys.has('launch') ? {dmg: d * .6, ang: a, throw: 110} : null}); w.strikeLamps(x + Math.cos(a) * s.len * .6, y + Math.sin(a) * s.len * .6, 60);
+    const s = ab.s, p = w.p, g = w.nearest(s.len); if (!g) return; const a = w.aim(g), x = p.x, y = p.y, full = fill ?? Math.min(1, w.force / 100), d = s.dmg * (1 + 2 * full), far = w.forkIs(ab, 'followthrough') && w.force >= 60, len = s.len * (far ? 1.5 : 1), wd = s.w * (1 + .3 * full); w.act(left ? 'left' : 'right', a, .42); w.boom('punch', x, y, len, {ang: a, w: s.w, full}); let prev = null, before = 0, asked = 0; const through = w.aug.swingthrough; w.blow(() => { prev = null; const l = w.grid.line(x, y, a, len, wd, []); return through ? l.sort((q, r) => (q.x - x) ** 2 + (q.y - y) ** 2 - (r.x - x) ** 2 - (r.y - y) ** 2) : l; }, !through ? d : f => { let more = 0; if (prev?.dead && prev.hp < 0) { more = asked * -prev.hp / (before - prev.hp); w.fired1('swingthrough'); } prev = f; before = f.hp; return asked = d + more; }, {src: ab.id, push: 160, ang: a, launch: ab.ult || far && w.keys.has('launch') ? {dmg: d * .6, ang: a, throw: 110} : null}); w.strikeLamps(x + Math.cos(a) * s.len * .6, y + Math.sin(a) * s.len * .6, 60);
   }, own(w, ab) { w.onKill.haymaker = () => { if (w.forkIs(ab, 'secondnature')) w.addForce(4); }; }},
   payback: {
     own(w, ab) {
-      const back = ab.st.back = () => { const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, hurt = ab.ult ? .9 : 1 - p.hp / p.maxHp; w.boom('payback', x, y, s.r, {hurt}); w.act('roar', undefined, .34, true); w.blow(() => w.near(x, y, s.r), s.dmg * (1 + 2 * hurt), {src: ab.id, cracks: ab.ult ? 2 : 0, push: 240}); }; w.as(ab, () => { go(); if (ab.twice) w.later(.25, go); }); };
+      const back = ab.st.back = () => { const go = () => { const p = w.p, s = ab.s, x = p.x, y = p.y, hurt = ab.ult ? .9 : 1 - p.hp / p.maxHp; w.boom('payback', x, y, s.r, {hurt}); w.act('roar', undefined, .34, true); w.blow(() => w.near(x, y, s.r), s.dmg * (1 + 2 * hurt), {src: ab.id, cracks: ab.ult ? 2 : 0, push: 240}); }; const use = () => { go(); if (w.tally(ab)) w.later(.4, go); }; w.as(ab, () => { use(); if (ab.twice) w.later(.25, use); }); };
       w.hurtHooks.push(d => { if (ab.silent) return; ab.st.owed = (ab.st.owed || 0) + d * ab.s.back / 100; ab.st.rate = ab.st.owed / 4; if (w.forkIs(ab, 'thickhide')) w.addForce(40); if (!(ab.st.k > 0) && !w.p.dead) { ab.st.k = ab.s.cd; back(); } });
-      w.lastStand = () => { if (ab.silent || ab.rank < 5 || ab.st.stood) return false; ab.st.stood = true; w.p.hp = w.p.maxHp * .4; w.p.inv = 1.5; w.addForce(100); w.boom('stand', w.p.x, w.p.y, 240); back(); return true; };
+      w.lastStand = () => { if (ab.silent || ab.rank < 5 || ab.st.stood) return false; ab.st.stood = true; ab.st.k = ab.s.cd; w.p.hp = w.p.maxHp * .4; w.p.inv = 1.5; w.addForce(100); w.boom('stand', w.p.x, w.p.y, 240); back(); return true; };
     },
     step(w, ab, s, dt) { const st = ab.st, p = w.p; if (st.k > 0) st.k -= dt; ab.cd = Math.max(0, st.k || 0); if (st.owed > 0) { const n = Math.min(st.owed, st.rate * dt); st.owed -= n; w.heal(n); }
-      if (ab.ult) { if ((st.u = (st.u || 0) - dt * w.mul.tempo) <= 0 && w.nearest(s.r)) { st.u = s.cd * (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5 ? .5 : 1); st.back(); } } else if (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5) { st.b = (st.b ?? 0) - dt; if (st.b <= 0 && w.nearest(s.r)) { st.b = 3; st.back(); } } }},
+      if (ab.ult) { if ((st.u = (st.u || 0) - dt * w.quickNow()) <= 0 && w.nearest(s.r)) { st.u = s.cd * (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5 ? .5 : 1); st.back(); } } else if (w.forkIs(ab, 'badtemper') && p.hp < p.maxHp * .5) { st.b = (st.b ?? 0) - dt; if (st.b <= 0 && w.nearest(s.r)) { st.b = 3; st.back(); } } }},
   kineticburst: {
     own(w, ab) {
       const huge = () => { if (ab.silent) return; const s = ab.s, p = w.p, r = s.r * 1.15, blow = mul => { const x = p.x, y = p.y; w.boom('slam', x, y, r, {burst: true}); w.blow(() => w.near(x, y, r), s.dmg * 2 * mul * (ab.twice ? 2 : 1), {src: ab.id, big: true}); w.strikeLamps(x, y, r); };
-        w.cur = ab; ab.casts++; w.act('hammer', undefined, .6, true); blow(1); if (w.forkIs(ab, 'doubletap')) w.later(.35, () => blow(.6)); w.cur = null;
+        w.cur = ab; w.went(ab); w.act('hammer', undefined, .6, true); blow(1); if (w.forkIs(ab, 'doubletap')) w.later(.35, () => blow(.6)); w.cur = null;
         if (w.forkIs(ab, 'shockfront')) { const x = p.x, y = p.y, seen = new Set(), at = {}; w.zone({x, y, r, life: .5, every: .05, kind: 'front', to: r * 2, tick(z) { const R1 = r + (z.to - r) * (z.t / z.life); z.now = R1; const l = w.near(x, y, R1).filter(f => !seen.has(f.id) && dist(f.x - x, f.y - y) >= R1 - 60); for (const f of l) seen.add(f.id); w.blow(l, s.dmg * .6, {src: ab.id, at, part: true, launch: w.keys.has('launch') ? f => ({dmg: s.dmg * .44, ang: Math.atan2(f.y - y, f.x - x), throw: 70}) : null}); }}); }
         if (ab.rank >= 5) w.addForce(30); };
       w.burstHooks.push(huge); w.windHooks.push(() => { if (!ab.ult || ab.silent) return; const p = w.p, l = w.near(p.x, p.y, ab.s.r * 2).filter(f => !f.held && !f.boss).slice(0, 120); w.as(ab, () => w.boom('pull', p.x, p.y, ab.s.r * 1.8)); for (const f of l) { w.drag(f, p.x, p.y, .24, 44); f.stunT = Math.max(f.stunT, .6); } });

@@ -127,10 +127,10 @@ const OWN2 = [
   N('secondserving', 'Second Serving', 'Each Counter heals you for {v} HP.', [1, 1.5, 2.5, 4], {key: 'devour'}),
   N('bristle', 'Bristle', 'For 4 seconds after the sword Devours a hit, foes deal {v}% less damage to you.', [15, 23, 35, 55], {key: 'devour'}),
   N('coldedge', 'Cold Edge', 'After 8 seconds without losing HP, your Cuts deal {v}% more damage until you lose HP again.', [15, 23, 35, 55], {key: 'cut'}),
-  N('wolfsshare', "Wolf's Share", 'Your wolves deal {v}% more damage.', [20, 30, 45, 75], {key: 'rush', needs: ['loosethepack', 'theycome', 'huntingparty']}),
+  N('wolfsshare', "Wolf's Share", 'Your wolves deal {v}% more damage.', [20, 30, 45, 75], {key: 'rush', needs: ['loosethepack', 'theycome', 'huntingparty', 'calltheothers']}),
   // one ability, or how the abilities take turns
   N('practice', 'Practice', 'Your highest-ranked ability deals {v}% more damage.', [12, 18, 28, 45], {many: 2}),
-  N('oldhabits', 'Old Habits', 'From now on, each rank you give an ability also makes it deal {v}% more damage.', [6, 9, 14, 24]),
+  N('oldhabits', 'Old Habits', 'From now on, each rank you give an ability also makes it deal {v}% more damage.', [6, 9, 14, 24], {climbs: true}),
   N('neversame', 'Never the Same Twice', 'An ability deals {v}% more damage if the ability that went off before it was of another kind (Attack, Trap or Defense).', [10, 15, 23, 38], {many: 3}),
   N('stayonit', 'Stay on It', 'Each hit on a boss makes your next hits on that boss deal {v}% more damage, up to 10 times. The bonus starts over when you hit another boss, or after 3 seconds without hitting that boss.', [1.5, 2, 3, 5]),
   N('farside', 'The Far Side', 'You deal {v}% more damage to foes that are too far away for First Cut to reach.', [12, 18, 28, 45]),
