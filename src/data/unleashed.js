@@ -56,7 +56,7 @@ Object.assign(ULT, NIGHT, OATH); for (const a of ABILITIES) a.ult = ULT[a.id];
 const LINKS = Object.values(AUG).filter(a => a.kind === 'link'), linksOf = u => u.any ? LINKS.filter(l => l.keys.includes(u.any)) : [AUG[u.link]];
 export const WAKES = {}; for (const [id, u] of Object.entries(ULT)) for (const l of linksOf(u)) (WAKES[l.id] ||= []).push(id);          // which abilities a link unleashes
 // what the form does, in words. `link` only matters for the one that takes any
-export const ultText = (id, link) => { const u = ULT[id]; if (!u.any) return u.text; const k = link && AUG[link].keys.find(k => k !== u.any); return `${u.text}, ${k ? u.by[k] : u.other || 'and each leaves something of the other keyword in the link'}.`; };
+export const ultText = (id, link, big) => { const u = big && ULT[id].big ? {...ULT[id], ...ULT[id].big} : ULT[id]; if (!u.any) return u.text; const k = link && AUG[link].keys.find(k => k !== u.any); return `${u.text}, ${k ? u.by[k] : u.other || 'and each leaves something of the other keyword in the link'}.`; };
 export const otherKey = (id, link) => AUG[link || ULT[id].link].keys.find(k => k !== ULT[id].any);
 
 // Where an ability stands on the way there, for the cards, the slots and the chest. `keys` is the set of keywords he has, `ok` says

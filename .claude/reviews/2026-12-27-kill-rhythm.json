@@ -73,10 +73,9 @@
  ],
  "outcome": "stopped",
  "open": [
-  "After round 3: Talus has 3 rerolls instead of 8, because a planned Talus won as often as an adapting one. Measured (planned 6 of 40, adapting 13 of 40), not read by a reviewer.",
+  "Forcing a plan is not rare enough: over the reviewer's own runs Oathless wins 27% planned against 36% adapting, Talus 19 against 25, Nightveil 16 against 36. Oathless has 6 rerolls.",
   "Talus gets about twice the target kills in the last half minutes before Goliath.",
-  "Nightveil and Oathless win about 40% adapting without gear, above the 30% goal. Oathless: planned and adapting are close.",
-  "Hard fell to about 14% wins without gear; HARD in heroes.js was not touched.",
-  "Frame rate, a phone and how it feels: not checked."
+  "Hard fell to about 14% wins without gear; HARD in heroes.js was not touched, and Hard also gets the two changes of this round.",
+  "Frame rate, a phone and how it feels: not checked by a reviewer."
  ]
 }
