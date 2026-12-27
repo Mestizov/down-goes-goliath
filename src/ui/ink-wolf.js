@@ -2,7 +2,7 @@
 export const rnd=s=>{s=Math.sin(s*127.1+311.7)*43758.5453;return s-Math.floor(s)};
 export const mix=(a,b,k)=>a+(b-a)*k,cl=v=>Math.max(0,Math.min(1,v));
 export function tuft(c,x,y,a,l,w,bend,col){const dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx,tx=x+dx*l+nx*bend*l,ty=y+dy*l+ny*bend*l,mx=x+dx*l*.5,my=y+dy*l*.5;c.fillStyle=col;c.beginPath();c.moveTo(x-dx*w*.6,y-dy*w*.6);c.quadraticCurveTo(mx+nx*w,my+ny*w,tx,ty);c.quadraticCurveTo(mx-nx*w*.9,my-ny*w*.9,x-dx*w*.6,y-dy*w*.6);c.fill()}
-const PAL=['#0c0308','#26050e','#560a18','#9c1424','#dc2a38','#ff6a5c','#ffd9c4'];
+const PAL=['#14020a','#4a0713','#7d0d1c','#ad1423','#d9222b','#f4443a','#ffb39c'];
 const G=(x,y,cx,cy,sx,sy)=>Math.exp(-((x-cx)**2/sx/sx+(y-cy)**2/sy/sy));
 // how light it is at a point of the right half of the face
 const light=(x,y)=>{const f=.36+.42*G(x,y,46,-88,40,34)+.5*G(x,y,0,-2,15,62)+.42*G(x,y,112,18,42,30)+.55*G(x,y,34,66,20,17)-.62*G(x,y,66,-30,40,17)-.4*G(x,y,28,20,13,40)-.3*G(x,y,0,-110,16,44)-.34*G(x,y,70,92,60,26);return f};
@@ -49,18 +49,3 @@ export function wolf(c,x,y,s,t,look=0,o={}){
   c.restore();
 }
 
-// the spirit on its own: it swims through the dark, a long body of loose fur behind it, comes near and goes off again, and never looks away from you
-const swim = (t, wide, high) => [Math.sin(t * .52) * wide * .36 + Math.sin(t * .83 + 1) * wide * .06, high * (.5 + .2 * Math.sin(t * .61 + .6) + .08 * Math.sin(t * 1.27)), .84 + .2 * Math.sin(t * .47 + 2)];
-export const whereWolf = swim;
-export function spirit(c, x, y, wide, high, s, t, open = 0, tail = 1) {
-  const T = Math.floor(t * 12) / 12, B = Math.floor(t * 12) % 3, [hx, hy, near] = swim(T, wide, high), X = x + hx, Y = y + hy, S = s * near, N = 34;
-  // the body is where the head has been, blown back and thinning into streamers
-  const spine = []; for (let i = 0; i < N; i++) { const k = i / (N - 1), [px, py] = swim(T - k * 3.6, wide, high), wave = Math.sin(T * 2 - k * 8) * 74 * k * S; spine.push([x + px - Math.cos(T * .52) * k * 330 * S, y + py + wave - k * 30 * S, k]); }
-  if (tail > 0) for (let l = 0; l < 3; l++) for (let i = N - 2; i > 0; i--) { const [ax, ay, k] = spine[i], b = spine[i - 1], back = Math.atan2(ay - b[1], ax - b[0]), w = (1 - k) ** .7 * [190, 140, 84][l] * S; for (let q = 0; q < 9; q++) { const n = i * 7 + q * 3 + l * 100, o = (rnd(n) - .5) * 2; c.globalAlpha = tail * (1 - k * .75) * [.75, .85, .9][l]; tuft(c, ax + Math.sin(back) * o * w, ay - Math.cos(back) * o * w, back + o * .45 + Math.sin(T * 2 + n) * .12 + (rnd(n + B) - .5) * .04, (110 + 150 * rnd(n + 1)) * S * (1 - k * .5), (9 + 7 * rnd(n + 2)) * S * (1 - k * .6), .16 * Math.sign(o), [['#1c040b', '#26050e', '#3a0712'], ['#560a18', '#3a0712', '#7d1020'], ['#9c1424', '#dc2a38', '#560a18']][l][q % 3]); } }
-  c.globalAlpha = 1;
-  // sparks it leaves
-  for (let i = 0; i < 22; i++) { const f = (T * .4 + rnd(i)) % 1, [px, py] = swim(T - f * 2.4, wide, high); tuft(c, x + px + (rnd(i + 3) - .5) * 220 * S, y + py + (rnd(i + 5) - .5) * 160 * S - f * 60, -1.57 + Math.sin(T * 3 + i) * .6, 15 * (1 - f) * S + 2, 3.4 * (1 - f) * S + .6, .2, i % 3 ? '#ff6a5c' : '#ffc94a'); }
-  // now and then it shows its teeth
-  const p = (T % 6.4) / 6.4, snarl = Math.max(open, p > .55 && p < .8 ? Math.sin((p - .55) / .25 * Math.PI) * .42 : 0);
-  wolf(c, X, Y, S, t, Math.cos(T * .52) * .9, {open: snarl}); return [X, Y, S];
-}
