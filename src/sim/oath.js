@@ -149,7 +149,7 @@ export const SK = {
       for (const a of list) { const h = w.shoot({x: x + Math.cos(a) * 14, y: y + Math.sin(a) * 14, ang: a, speed: s.speed, life: s.range * reach / s.speed, r: s.r, r0: s.r, grows, pierce: 999, src: ab.id, kind: 'crescent', shade, on: q => { w.strike([q], s.dmg * k, {src: ab.id, cut: true, each: true, ang: a, at: U.at}); }}); h.full = h.life; } });
   }},
   onestroke: {cast(w, ab, s) {
-    const far = s.range * w.reachNow(), f0 = w.prey && !w.prey.dead && hyp(w.prey.x - w.p.x, w.prey.y - w.p.y) < far + w.prey.r ? w.prey : w.toughest(far); if (!f0) return false; ab.st.saved = 0; const U = w.useCut(w.aim(f0)), seen = new Set(), wide = w.forkIs(ab, 'widestroke'); let more = w.forkIs(ab, 'andthenext') ? 4 : 0;
+    const far = s.range * w.reachNow(), f0 = w.prey && !w.prey.dead && hyp(w.prey.x - w.p.x, w.prey.y - w.p.y) < far + w.prey.r ? w.prey : w.toughest(far); if (!f0) return false; if (!w.cur?.copy) ab.st.saved = 0; const U = w.useCut(w.aim(f0)), seen = new Set(), wide = w.forkIs(ab, 'widestroke'); let more = w.forkIs(ab, 'andthenext') ? 4 : 0;
     const one = f => { seen.add(f.id); const x = f.x, y = f.y, a = w.aim(f); w.act('iai', a, .34);
       twice(w, U, (k, shade) => { const m = shade ? w.near(x, y, 40).slice().sort((p, q) => q.hp - p.hp)[0] : f; w.fxd('iai', x, y, {ang: a, r: wide ? s.r : 0, f: f.r, shade, big: ab.ult}); if (m) w.strike([m], s.dmg * k, {src: ab.id, cut: true, ang: a, at: U.at}); if (wide) w.strike(w.near(x, y, s.r).filter(q => q !== m), s.dmg * k * .5, {src: ab.id, cut: true, each: true, at: U.at}); });
       if (f.dead && more > 0) { more--; w.later(.12, () => { const q = w.toughest(far, seen); if (q) one(q); }); } };

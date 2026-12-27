@@ -44,7 +44,7 @@ export const RESONANCE = {
   shadow: {2: 'You can have 1 more Shadow at a time.', 3: 'Shadows attack as soon as they appear.'},
   mark: {2: 'Marks store 35% instead of 20%.'},
   detonate: {2: 'Detonations have a 30% bigger AoE.'},
-  veil: {2: 'Your Veils last 1 second longer.', 3: 'You walk 30% faster while you are Veiled.'},
+  veil: {2: 'Your Veils last 1 second longer, except the ones from Lights Out and Wait for It.', 3: 'You walk 30% faster while you are Veiled.'},
 };
 export const TYPES = {blade: 'Attack', trap: 'Trap', cover: 'Defense'};
 

@@ -139,7 +139,7 @@ export function installNight(W) {
     const d = f.markDmg * this.markPay(); f.markT = 0; f.markDmg = 0; this.paid.mark++; this.receipt(); this.fxn('markend', f.x, f.y - f.z, {r: f.r}); this.callName(f, d / this.markPay(), f.markSrc); this.payMark(f, d, f.markSrc);
   };
   // a Mark ends and deals what is in it. A foe that this kills died Marked
-  P.payMark = function (f, d, src) { f.mourned = false; this.hit(f, d, {src, kw: 'mark'}); if (f.dead && !f.mourned) this.deadMark(f); };
+  P.payMark = function (f, d, src) { f.mourned = false; this.hit(f, d, {src, kw: 'mark'}); if (f.dead && !f.below && !f.mourned) this.deadMark(f); };          // below: only down the Trapdoor
   // One Name: what is stored in that one Mark, everybody around it takes too, whichever way the Mark ends.
   P.callName = function (f, held, src, gen = 0) {
     if (!this.aug.onename || f !== this.named || held < 1) return false; const l = this.near(f.x, f.y, N.nameR).filter(q => q !== f && !q.dead); if (!l.length) return false; this.fire('onename'); this.paid.mark++;
@@ -160,7 +160,7 @@ export function installNight(W) {
     f.detAt = this.t + N.detGap; if (o.keep) f.markT = Math.max(f.markT, 1.5); else { f.markT = 0; f.markDmg = 0; f.markHold = false; } this.paid.detonate++; this.made.detonate++; this.callName(f, held, src, gen);
     if (old > 1.2) this.fire('patience'); if (A.flinch) for (const s of this.shades) if (!s.dash && !(s.jumpT > this.t) && (s.x - x) ** 2 + (s.y - y) ** 2 < 170 ** 2) { s.jumpT = this.t + 1; this.fire('flinch'); this.later(.1, () => { if (this.shades.includes(s)) this.shadeCut(s); }); }
     const was = !f.dead; if (was) f.mourned = false; this.blast(x, y, dmg, r, {main: f, src, gen: gen + 1}); this.wentUp(f, x, y, src, gen);
-    if (f.dead && !o.keep && !(was && f.mourned)) { if (was) { this.twoMore(f, gen + 1); this.deadMark(f); } this.jump(f, held, left, src); }          // the Mark that killed it was its own. With o.keep it is still on, or it got another in the middle of the blast (mourned): then nightKill has seen to all this
+    if (f.dead && !f.below && !o.keep && !(was && f.mourned)) { if (was) { this.twoMore(f, gen + 1); this.deadMark(f); } this.jump(f, held, left, src); }          // the Mark that killed it was its own. With o.keep it is still on, or it got another in the middle of the blast (mourned): then nightKill has seen to all this
     if (A.pyre) this.pyre(x, y, r * .62, dmg, src); return true;
   };
   // Chain Reaction: the two nearest Marks go too, at half strength. It lives off Marks, so it blooms in a crowd that was prepared and fizzles in one that was not

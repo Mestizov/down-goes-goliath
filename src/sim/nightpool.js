@@ -9,7 +9,7 @@ const standing = w => w.shades.filter(q => !q.follow && !q.brief && !q.dash);
 export const NK2 = {
   // ═════════ KNIFE
   whatgoesup: {cast(w, ab, s) {
-    if (ab.ult) return false; const p = w.p, f0 = w.nearest(400); if (!f0) return false; w.act('toss', undefined, .4); w.mirror(f0, s.dmg, ab.id); w.fxn('flick', p.x, p.y, {ang: -1.57, src: ab.id});
+    if (ab.ult) return false; const p = w.p, f0 = w.nearest(400); if (!f0) return false; w.act('toss', undefined, .4); w.mirror(w.forkIs(ab, 'oneaddress') ? w.toughest(420) : f0, s.dmg, ab.id); w.fxn('flick', p.x, p.y, {ang: -1.57, src: ab.id});
     const one = w.forkIs(ab, 'oneaddress'), stay = w.forkIs(ab, 'leftstanding'), use = w.rainN = (w.rainN || 0) + 1, lead = .2;
     // they find their crowd a moment before they land, so their fall can be seen. A crowd that Knives of another use are falling on is left to them while another is at least half as big. A boss is never left
     const wave = () => { const real = w.p; w.p = p; land(); w.p = real; };          // a Shadow's Knives look for their crowd around that Shadow
@@ -20,7 +20,7 @@ export const NK2 = {
     };
     w.fxn('aloft', p.x, p.y, {src: ab.id, n: s.n * s.waves, t: 1.5}); for (let i = 0; i < s.waves; i++) w.later(1.5 - lead + i * .5, wave);
   }, step(w, ab, s, dt) {
-    if (!ab.ult) return; if (w.aug.mirrorblades && (ab.st.m = (ab.st.m || 0) - dt) <= 0) { const f = w.nearest(400); if (f) { ab.st.m = 1; w.mirror(f, s.dmg, ab.id); } }          // it never stops: the Shadows throw once a second
+    if (!ab.ult) return; if (w.aug.mirrorblades && (ab.st.m = (ab.st.m || 0) - dt) <= 0) { const f = w.forkIs(ab, 'oneaddress') ? w.toughest(420) : w.nearest(400); if (f) { ab.st.m = 1; w.mirror(f, s.dmg * (w.aug.onebigknife ? 6 : 1), ab.id); } }          // it never stops: the Shadows throw once a second
     if ((ab.st.k = (ab.st.k || 0) - dt * w.mul.tempo) > 0) return; const big = w.aug.onebigknife; ab.st.k = big ? 1 : 1 / 6; const c = w.forkIs(ab, 'oneaddress') ? w.toughest(420) : (w.thickest(240, s.r) || w.thickest(420, s.r)); if (!c) return;
     const a = w.rnd() * TAU, d = Math.sqrt(w.rnd()) * (w.forkIs(ab, 'oneaddress') ? 14 : s.r); w.fallKnife(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d, s.wide * w.mul.area * (big ? 1.8 : 1), s.dmg * (big ? 6 : 1), ab.id, w.forkIs(ab, 'leftstanding'));
   }},
@@ -45,7 +45,7 @@ export const NK2 = {
   // ═════════ SHADOW
   tradingplaces: {cast(w, ab, s) {
     const p = w.p; { const l = w.near(p.x, p.y, 135); if (!ab.st.now && l.length < 5 && !l.some(f => f.boss || f.final)) return false; } const x0 = p.x, y0 = p.y, r = s.r * w.slashReach() / w.mul.area, lure = w.forkIs(ab, 'neitherherenorthere');
-    const cut = (x, y, shade, q) => { w.fxn('cut', x, y, {r, ang: p.face, arc: TAU, shade, src: ab.id}); w.cut(w.near(x, y, r), s.dmg * (q ? w.shadeMul(q) : 1), shade ? {src: ab.id, shade: true, kw: 'shadow'} : src(ab.id)); w.strikeLamps(x, y, r); };
+    const cut = (x, y, shade, q) => { const edge = shade && w.aug.afterimageedge, R = r * (edge ? 1.3 : 1), go = () => { w.fxn('cut', x, y, {r: R, ang: p.face, arc: TAU, shade, src: ab.id}); w.cut(w.near(x, y, R), s.dmg * (q ? w.shadeMul(q) : 1), shade ? {src: ab.id, shade: true, kw: 'shadow'} : src(ab.id)); w.strikeLamps(x, y, R); }; go(); if (edge) { w.fire('afterimageedge'); w.later(.16, go); } };
     const left = (x, y) => { if (w.forkIs(ab, 'badtrade')) for (const f of w.near(x, y, r * 1.2)) stun(f, 1.2, .3); };
     const swap = q => { const x = p.x, y = p.y; w.fxn('dash', x, y, {ang: atan(q.y - y, q.x - x), len: hyp(q.x - x, q.y - y), w: 40, src: ab.id}); p.x = q.x; p.y = q.y; q.x = x; q.y = y; q.hitT = w.t; q.act = 'cut'; p.inv = Math.max(p.inv, .35); left(x, y); if (lure) w.taunt(q, 2); cut(p.x, p.y); cut(x, y, true, q); };
     w.act('spin', undefined, .4, true); const l = standing(w).filter(q => d2(q, p) > 60 ** 2 && d2(q, p) < 700 ** 2).sort((a, b) => d2(b, p) - d2(a, p));
@@ -102,8 +102,8 @@ export const NK2 = {
   // who falls is off the street altogether: nothing can find it. It comes back as the same foe
   trapdoor: {cast(w, ab, s) {
     const p = w.p, l = w.near(p.x, p.y, s.r).filter(f => !f.boss && !f.final && !f.fixed && !f.wall && !f.held && !(f.air > 0)).sort((a, b) => d2(a, p) - d2(b, p)).slice(0, s.n); if (l.length < (ab.st.now ? 1 : Math.min(3, s.n))) return false; w.fallen += l.length; w.act('blackout', undefined, .45, true); w.fxn('lightsout', p.x, p.y, {r: s.r * .8, src: ab.id});
-    const at = l.map(f => ({x: f.x, y: f.y})); l.forEach((f, i) => { f.dead = true; w.fxn('shadego', f.x, f.y, {src: ab.id}); }); w.vanish(w.forkIs(ab, 'downwiththem') ? 2.2 : 1);          // after they fell: what the Veil sets off must not find them
-    w.later(2, () => { w.fallen -= l.length; const v = w.veilAt; l.forEach((f, i) => { const a = i * 2.4, d = Math.sqrt(i) * (ab.ult ? 10 : 20), c = v || (ab.ult ? at[0] : at[i]); f.dead = false; f.x = c.x + (v || ab.ult ? Math.cos(a) * d : 0); f.y = c.y + (v || ab.ult ? Math.sin(a) * d : 0); f.kx = f.ky = 0; f.fell = false; w.foes.push(f); stun(f, 1, .3); w.hit(f, s.dmg, src(ab.id)); if (!f.dead && w.forkIs(ab, 'longwaydown') && f.hp < f.maxHp * .3) w.hit(f, f.hp + 1, src(ab.id)); f.fell = !f.dead; }); const c = v || at[0]; w.fxn('lightsout', c.x, c.y, {r: s.r * .6, src: ab.id}); });
+    const at = l.map(f => ({x: f.x, y: f.y})); l.forEach((f, i) => { f.dead = f.below = true; w.fxn('shadego', f.x, f.y, {src: ab.id}); }); w.vanish(w.forkIs(ab, 'downwiththem') ? 2.2 : 1);          // after they fell: what the Veil sets off must not find them
+    w.later(2, () => { w.fallen -= l.length; const v = w.veilAt; l.forEach((f, i) => { const a = i * 2.4, d = Math.sqrt(i) * (ab.ult ? 10 : 20), c = v || (ab.ult ? at[0] : at[i]); f.dead = f.below = false; f.x = c.x + (v || ab.ult ? Math.cos(a) * d : 0); f.y = c.y + (v || ab.ult ? Math.sin(a) * d : 0); f.kx = f.ky = 0; f.fell = false; w.foes.push(f); stun(f, 1, .3); w.hit(f, s.dmg, src(ab.id)); if (!f.dead && w.forkIs(ab, 'longwaydown') && f.hp < f.maxHp * .3) w.hit(f, f.hp + 1, src(ab.id)); f.fell = !f.dead; }); const c = v || at[0]; w.fxn('lightsout', c.x, c.y, {r: s.r * .6, src: ab.id}); });
   }},
 };
 function snag(w, ab, s, f, key, ang) { if (f.dead || !w.touch(f, key, ab.ult ? w.tiedOn('onegoodtrick', ab.id) ? .125 : .25 : .5)) return; w.addMark(f, s.dmg, src(ab.id)); w.hit(f, s.dmg, src(ab.id)); w.fxn('tick', f.x, f.y - f.z, {ang, src: ab.id}); }
@@ -163,7 +163,7 @@ export function installPool(W) {
     const A = this.aug; if (f.dead) { if (A.redcarpet && this.carpet < 40) { this.carpet++; this.fire('redcarpet'); } return; } if (!A.finishit || o.src === 'cutthroat' || f.hp > f.maxHp * .2 || !this.touch(f, 'finish', f.boss ? 3 : .5) || !this.ration('finish', 2)) return;
     const a = this.abilities.find(a => a.id === 'cutthroat'); if (a) { this.fire('finishit'); this.later(.06, () => { if (!f.dead) this.throat(a, f, a.s.dmg * .6 * (this.aug.onaroll ? this.rolling() : 1)); }); }
   };
-  P.wideCut = function (dmg, o) { const s = this.t >= this.footT && !o.shade && this.aug.samefootwork && standing(this).sort((a, b) => d2(a, this.p) - d2(b, this.p))[0]; if (!s) return; this.footT = this.t + 1; this.fire('samefootwork'); this.later(.12, () => { if (!this.shades.includes(s)) return; const r = s.r * this.slashReach() * 1.2; s.hitT = this.t; s.act = 'cut'; this.fxn('cut', s.x, s.y, {r, ang: this.p.face, arc: TAU, shade: true}); this.cut(this.near(s.x, s.y, r), dmg * .6 * this.shadeMul(s), {src: o.src, shade: true, kw: 'shadow'}); }); };
+  P.wideCut = function (dmg, o) { const s = this.t >= this.footT && !o.shade && this.aug.samefootwork && standing(this).sort((a, b) => d2(a, this.p) - d2(b, this.p))[0]; if (!s) return; this.footT = this.t + 1; this.fire('samefootwork'); const edge = this.aug.afterimageedge, go = () => { if (!this.shades.includes(s)) return; const r = s.r * this.slashReach() * 1.2 * (edge ? 1.3 : 1); s.hitT = this.t; s.act = 'cut'; this.fxn('cut', s.x, s.y, {r, ang: this.p.face, arc: TAU, shade: true}); this.cut(this.near(s.x, s.y, r), dmg * .6 * this.shadeMul(s), {src: o.src, shade: true, kw: 'shadow'}); }; this.later(.12, go); if (edge) { this.fire('afterimageedge'); this.later(.28, go); } };
   // Cutthroat's own blow, and what its Boons make of a kill
   P.throat = function (ab, f, dmg) {
     const x = f.x, y = f.y, cold = this.forkIs(ab, 'frombehind') && this.t - f.meAt > 3, A = this.aug; this.fxn('kill', x, y - f.z, {ang: this.aim(f), r: f.r, big: cold}); this.cut([f], dmg * (cold ? 2 : 1), src(ab.id)); if (!f.dead) return; ab.cd = Math.min(ab.cd, .18); if (ab.ult && !(this.t - ab.st.hidT < 3)) { ab.st.hidT = this.t; this.vanish(1); }

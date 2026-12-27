@@ -337,7 +337,7 @@ export const K = {
 
   // ═════════ FORCE
   flywheel: {
-    cast(w, ab, s) { if (!w.nearest(260) && w.p.guards >= w.guardMax()) return false; w.addGuard(1); ab.st.on = s.dur * (w.forkIs(ab, 'friction') ? 2 : 1); w.act('guard', undefined, .8); ab.cd = 0; w.boom('wheel', w.p.x, w.p.y, s.r); },
+    cast(w, ab, s) { if (ab.st.on > 0 || !w.nearest(260) && w.p.guards >= w.guardMax()) return false; w.addGuard(1); ab.st.on = s.dur * (w.forkIs(ab, 'friction') ? 2 : 1); w.act('guard', undefined, .8); ab.cd = 0; w.boom('wheel', w.p.x, w.p.y, s.r); },
     step(w, ab, s, dt) {
       const st = ab.st, fr = w.forkIs(ab, 'friction'), p = w.p; if (ab.ult) { st.on = 1 + dt; if ((st.g = (st.g ?? 99) + dt * w.quickNow()) >= s.cd * .5) { st.g = 0; w.addGuard(1); } } const door = st.door > 0 && !(st.on > 0); if (st.door > 0) st.door -= dt; if (!(st.on > 0) && !door) return; if (!door) { st.on -= dt; ab.cd = Math.max(ab.cd, .1); }
       if ((st.k = (st.k || 0) - dt) <= 0) { st.k = (ab.ult && fr ? .36 : .5) * (w.aug.holdontight && p.moving ? .5 : 1); if (w.aug.holdontight) w.fired1('holdontight'); const n = w.blow(() => w.near(p.x, p.y, s.r).filter(f => !(f.air > 0)), s.dmg * (ab.twice ? 2 : 1), {src: ab.id, push: 130, on(f, was) { if (f.dead) return; if (ab.ult && was.burn && f.charge >= 6) w.overload(f); else if (ab.ult || fr && w.keys.has('charge')) w.addCharge(f, 1, s.dmg, src(ab.id)); }}); if (w.aug.pushoff && n && (st.off || 0) < 3) { const m = Math.min(3 - (st.off || 0), .05 * n); st.off = (st.off || 0) + m; if (door) st.door += m; else st.on += m; w.fired1('pushoff'); } } if (door) { if (st.door <= 0) st.off = 0; return; } if (st.on <= 0) { st.off = 0; st.on = 0; ab.cd = s.cd; } }},

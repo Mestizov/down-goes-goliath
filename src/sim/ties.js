@@ -31,8 +31,8 @@ export function installTies(W) {
   P.takeTie = function (cards, id) { const ab = this.abilities.find(a => a.id === id); for (const c of cards) if (this.canTie(AUG[c], ab)) this.tie(c, id); if (this.loose().some(c => this.tieList(AUG[c]).length)) this.askTies(); };          // a card that can't go there is asked about again, if it can go on another
   // an ability he gave up, or that One Fist stopped, lets go of its cards
   P.untie = function (id) { for (const c in this.tied) if (this.tied[c] === id) this.tied[c] = null; this.askTies(); };
-  // it changed (Unleashed, it never rests any more), so a card on it may have nothing left to do there: he chooses again. With no other ability for the card it stays
+  // it changed (Unleashed, it never rests any more), so a card on it may have nothing left to do there: he chooses again. With no other ability for the card it stays, until he learns one
   P.retie = function (ab) { for (const c in this.tied) if (this.tied[c] === ab.id && AUG[c].tie && !this.canTie(AUG[c], ab) && this.tieList(AUG[c]).length) this.tied[c] = null; this.askTies(); };
   P.askTies = function () { if (this.loose().length && !this.pending.some(q => q.kind === 'tie')) this.pending.unshift({kind: 'tie'}); };
-  const gain = P.gain; P.gain = function (id) { const ab = gain.call(this, id); if (this.loose().length) this.askTies(); return ab; };
+  const gain = P.gain; P.gain = function (id) { const ab = gain.call(this, id); for (const a of this.abilities) this.retie(a); if (this.loose().length) this.askTies(); return ab; };
 }
