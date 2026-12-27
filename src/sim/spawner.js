@@ -1,4 +1,4 @@
-import {TABLE, rate, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
+import {TUNE, TABLE, rate, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
 import {FOES, AS_BOSS} from '../data/foes.js';
 import {RUN, PACE} from './world.js';
 import {len as dist} from './len.js';
@@ -21,7 +21,7 @@ export function installSpawner(W) {
     else if (m !== this.wave && m < WAVES) this.startWave(m);
     const row = this.finale ? FINAL_ROW : TABLE[this.wave]; this.row = row;
     if (this.first === undefined) { this.first = false; for (let i = 0; i < START_SPAWNS; i++) { const a = i * 2.4 + this.seed, d = 340 + i * 75; this.spawn(row.foes[i % row.foes.length], this.p.x + Math.cos(a) * d, this.p.y + Math.sin(a) * d); } }          // the first few are already on the street, each a little further off, so they come one after another
-    this.spawnK -= dt * k;
+    this.spawnK -= dt * TUNE.spawn;
     while (this.spawnK <= 0) {
       this.spawnK += row.every; const alive = this.alive(); if (alive >= CAP) { this.capped = (this.capped || 0) + 1; continue; }
       const now = this.regulars(), min = this.wave > 0 && !this.finale ? Math.max(row.min, this.street?.least || 0) : row.min; let made = 0;
@@ -33,11 +33,11 @@ export function installSpawner(W) {
     if (this.events.length) { let n = 0; for (const e of this.events) { if (e.at > F) { this.events[n++] = e; continue; } if (this.rnd() * 100 < e.chance) this.runEvent(e); } this.events.length = n; }
     this.lampK -= dt * k; if (this.lampK <= 0) { this.lampK = 1; if (this.lamps.length < 10 && this.rnd() < .1) { const s = this.edge(.2); if (!this.lamps.some(l => dist(l.x - s.x, l.y - s.y) < 200)) this.lamps.push({x: s.x, y: s.y, hp: 1, ph: this.rnd() * 6}); } }
   };
-  P.spawnRegular = function (type) { const s = this.edge(this.rnd()); return this.spawn(type, s.x, s.y); };
+  P.spawnRegular = function (type) { const s = this.edge(this.rnd()); const f = this.spawn(type, s.x, s.y); f.speed *= this.row?.rush || 1; return f; };
   P.startWave = function (m) {
     this.wave = m; const row = TABLE[m], F = m * 60; this.spawnK = 0; if (this.view) this.fx.push({k: 'wave', m});
     for (const b of row.boss || []) { const s = this.edge(0), T = FOES[b], as = T.boss ? {} : AS_BOSS[b] || {}; const last = b === row.boss[row.boss.length - 1]; const f = this.spawn(b, s.x, s.y, {boss: true, scale: as.scale, hp: as.hp, chest: row.chest && last ? row.chest : null}); if (this.view) this.fx.push({k: 'boss', name: f.T.name}); }
-    for (const e of row.events || []) for (let i = 0; i < e.repeat; i++) this.events.push({...e, m, at: F + (i + 1) * e.delay});
+    for (const e of row.events || []) for (let i = 0; i < e.repeat && (i + 1) * e.delay * TUNE.fast < 60; i++) this.events.push({...e, m, at: F + (i + 1) * e.delay * TUNE.fast});
     this.log?.wave(m);
   };
   P.runEvent = function (e) {

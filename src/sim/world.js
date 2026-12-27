@@ -40,7 +40,7 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
 export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 8, pool: 1,
   hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 2.9], [600, 4.7], [900, 16]], hits: [[20, 1], [90, 1.35], [200, 1.65], [300, 1.7], [420, 1.35], [540, 1.4], [660, 1.95], [780, 2.4], [900, 2.3]],
-  packs: {from: 450, to: 780, every: 5, n: [1, 6], foe: 'bloom'}};
+  light: [[0, 1], [300, 1.5], [900, 3]]};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
 export const GIANT = {hp: 1.6, hit: 1.5};
 // Hyper, on top of Normal or Hard (after Vampire Survivors' mode of that name): he and the foes walk this many times as fast, his abilities come round this much sooner and what they throw flies this much faster, just as far. The waves, the clock and Goliath stay as they are
@@ -71,8 +71,8 @@ export class World {
   fxArc(a, b, kw) { if (this.view) this.fx.push({k: 'arc', x: a.x, y: a.y, x2: b.x, y2: b.y, kw, ...(this.cur?.def && ARCS.has(this.cur.id) ? this.whose() : null)}); }
 
   spawn(type, x, y, o = {}) {
-    const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * (T.final ? 1 : tough(this.t));
-    if (S) hp *= curve(S.hps, this.t);
+    const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp * 1;
+    if (S) hp *= T.small ? curve(S.light, this.t) : curve(S.hps, this.t) * tough(this.t);
     const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE * (T.final ? 1 : this.fast), r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
