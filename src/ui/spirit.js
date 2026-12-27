@@ -3,6 +3,7 @@ import {wolf, tuft, rnd} from './ink-wolf.js';
 import {spirit, lap, LAPTIME} from './ink-spirit.js';
 import {moon, bats, cloudbank} from './ink-night.js';
 import {street} from './ink-talus.js';
+import {landed} from './entrance.js';
 const RIM = {talus: ['#f6e3c2', '#4fd67c', '#4b9bff', '#ff5fd6'], nightveil: ['#b49bff', '#5fe08a', '#5fa8ff', '#ff5fd6'], oathless: ['#0d0a10', '#1d8a42', '#1f62cf', '#d61f9c']};
 // the edge of a card, by hand. Each fighter's hand: chisel cuts, splinters of glass, a wet brush
 const EDGE = {
@@ -27,9 +28,9 @@ export function watch(screen, hero, fresh) {
     const Z = parseFloat(getComputedStyle(row).getPropertyValue('--sky')) || 260;
     const wideAs = Math.min(W, 1500);
     const u = calm ? .27 : .2 + (age - SET) / 1000 / LAPTIME, big = Math.max(Z / 390, .3); if (hero === 'oathless' && age > 420) spirit(cb, W / 2, top - Z, wideAs, Z, big, u, t, ease((age - 420) / 340));
-    if (hero === 'talus') street(cb, W / 2, top, wideAs, Z, t, ease((age - 330) / 620));
+    if (hero === 'talus' && age > 540) street(cb, W / 2, top, wideAs, Z, t, ease((age - 540) / 440));
     if (hero === 'nightveil') { const r = Z * .54, y = top - Z * .47; cb.globalAlpha = Math.min(1, Math.max(0, (age - 180) / 160)); moon(cb, mid, y, r, t, W); bats(cb, mid, y, r, t, W); cloudbank(cb, W / 2, top, W, Z, t); cb.globalAlpha = 1; }
-    if (age > 300) cards.forEach((c, i) => { if (age < 300 + i * 80) return; const r = box(c), tier = +(c.className.match(/tier(\d)/)?.[1] || 0), up = i === held; if (up) { cf.save(); cf.shadowColor = cf.strokeStyle = {talus: '#ff8a1c', nightveil: '#8a5cff', oathless: '#ff2f45'}[hero]; cf.shadowBlur = 20 * px; cf.lineWidth = 9; cf.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); cf.restore(); } EDGE[hero](cf, r.x, r.y, r.w, r.h, getComputedStyle(c).getPropertyValue('--g').trim() || RIM[hero][tier], T, B + i * 3); });
+    if (age > 300) cards.forEach((c, i) => { if (age < landed(hero, i, cards.length, W > 640)) return; const r = box(c), tier = +(c.className.match(/tier(\d)/)?.[1] || 0), up = i === held; if (up) { cf.save(); cf.shadowColor = cf.strokeStyle = {talus: '#ff8a1c', nightveil: '#8a5cff', oathless: '#ff2f45'}[hero]; cf.shadowBlur = 20 * px; cf.lineWidth = 9; cf.strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6); cf.restore(); } EDGE[hero](cf, r.x, r.y, r.w, r.h, getComputedStyle(c).getPropertyValue('--g').trim() || RIM[hero][tier], T, B + i * 3); });
     // the wolf comes out of the dark at the reader, its jaws over all the cards, shuts them, and swims off
     if (hero === 'oathless' && age < SET) { const [hx, hy] = lap(u, wideAs, Z), X = W / 2 + hx, Y = top - Z + hy, inn = Math.max(0, Math.min(1, age / 210)) ** 1.8, out = ease((age - 400) / 360), view = Math.min(dim.clientHeight, H), full = Math.min(W / 420, view / 330), S = age < 210 ? .35 + (full - .35) * inn : full + (big - full) * out, yy = dim.scrollTop + view * .36, open = age < 210 ? inn : age < 300 ? 1 - ((age - 210) / 90) ** 2 : 0; cf.save(); cf.globalAlpha = Math.min(1, age / 90) * (1 - Math.max(0, (age - 520) / 240)); wolf(cf, W / 2 + (X - W / 2) * out, yy + (Y - yy) * out, S, t, 0, {open}); cf.restore(); }
     // a slow computer gets fewer pictures, so that pointing and scrolling stay smooth
