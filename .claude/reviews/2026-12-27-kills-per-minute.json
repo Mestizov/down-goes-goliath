@@ -1,0 +1,10 @@
+{
+  "work": "Kills per minute: a graph on the screen after a run and when going over a saved run",
+  "team": "combat", "session": "cse_011fmBmFGqJZbgihRCf6Mb3s", "base": "99e7eac", "head": "5596c99",
+  "rounds": [
+    {"at": "2026-12-27T12:37:00Z", "base": "99e7eac", "head": "119e81c", "reviewer": {"agent": "a7959562f215fe0f0", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 4, "not_checked": ["real phone and page database", "Hard and a new Hyper run", "frame rate", "screen reader"]}, "monitor": {"agent": "a3e4d1a30638c9887", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
+    {"at": "2026-12-27T12:45:00Z", "base": "99e7eac", "head": "78b6d75", "reviewer": {"agent": "a86bb2658eb19c810", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 4, "not_checked": ["real phone and page database", "end screen after a real death or win", "frame rate", "screen reader"]}, "monitor": {"agent": "acc226c8ec977f7ee", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
+    {"at": "2026-12-27T12:57:00Z", "base": "78b6d75", "head": "5596c99", "reviewer": {"agent": "ae2c2a405bf265f70", "model": "claude-opus-5-6", "verdict": "PASS", "findings": 2, "not_checked": ["real phone and page database", "end screen at sizes other than 390x844", "frame rate", "screen reader"]}, "monitor": {"agent": "ac600abfbd162d68b", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}}
+  ],
+  "outcome": "passed"
+}
