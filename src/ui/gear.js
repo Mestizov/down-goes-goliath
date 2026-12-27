@@ -19,7 +19,7 @@ const text = it => `${linesOf(it).map(s => `<em>${esc(s)}</em>`).join('')}${it.n
 
 // ── he walked over a piece
 export function gearChoice(w, c) {
-  const it = c.item, on = w.worn[it.slot], card = (i, it, foot) => `<button class="card gear ${it ? 'gear' + it.rar : 'none'}" data-i="${i}"><div class="tag">${it ? tier(it) : `<span>${SLOT[c.item.slot]}</span>`}</div><div class="pic">${it ? gearPic(it) : ''}<span class="key">${i + 1}</span></div><h3>${it ? esc(nameOfGear(it)) : 'Nothing'}</h3><div class="txt">${it ? text(it) : `You wear no ${SLOT[c.item.slot].toLowerCase()}.`}</div><div class="foot"><b>${foot}</b></div></button>`;
+  const it = c.item, on = w.worn[it.slot], card = (i, it, foot) => `<button class="card gear ${it ? 'gear' + it.rar : 'none'}" data-i="${i}"><div class="tag">${it ? tier(it) : `<span>${SLOT[c.item.slot]}</span>`}</div><div class="pic">${it ? gearPic(it) : ''}<span class="key">${i + 1}</span></div><h3>${it ? esc(nameOfGear(it)) : 'Nothing'}</h3><div class="txt">${it ? text(it) : `You wear no ${SLOT[c.item.slot].toLowerCase()}.`}</div><div class="foot"><b>${foot}</b></div><i class="trim"></i></button>`;
   return `<div class="dim"><div class="head on-dark"><h2>You found gear</h2><p>It is yours to keep, even if you lose this run. What you don't wear waits under Gear on the title screen.</p></div><div class="cards">${card(0, it, on ? 'Wear this instead' : 'Wear it')}${card(1, on, on ? 'Keep wearing this' : 'Wear nothing here')}</div></div>`;
 }
 

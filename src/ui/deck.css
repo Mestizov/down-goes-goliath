@@ -1,0 +1,103 @@
+/* Each fighter's own cards: level-ups, Boons, the two sides of an ability, chests, gear. style.css lays them out; this says what they are made of, to go with hud.css.
+     Talus      slabs of concrete that drop out of the sky, with a stripe of hazard tape. The rarer the slab, the harder it was hit
+     Nightveil  cards of night. They come out of the dark, and the moon on the one you hold is full
+     Oathless   paper charms, cut out of the air with one stroke, with a red sun and a torn edge
+   `.trim` is an empty piece on every card for whatever hangs off it. It must never catch a click */
+.trim{position:absolute;pointer-events:none}
+.dim:is(:has(.cards),:has(.got)){--serif:'Hud Serif','Bodoni Moda',serif;--goth:'Hud Gothic','Dela Gothic One',sans-serif}
+/* these letters reach further down than the ones the heading was spaced for */
+#game[data-hero] .dim:is(:has(.cards),:has(.got)) .head h2{margin-bottom:5px;line-height:1.12}
+/* on a pale card the small signs are too pale to see */
+#game:not([data-hero=nightveil]) .card :is(.deals,.txt) .sign{filter:brightness(.55) saturate(1.6)}
+
+/* ── Talus */
+[data-hero=talus] .dim:is(:has(.cards),:has(.got)):not(.big){--drop:#ff8a1c;--floor:#17100c;background:repeating-linear-gradient(115deg,#ff8a1c12 0 46px,#0000 46px 92px),#17100ce8}
+[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .head h2{display:inline-block;padding:7px 24px 8px;background:#ff8a1c;color:var(--ink);border:4px solid var(--ink);font-style:normal;font-stretch:125%;text-transform:uppercase;font-size:clamp(24px,3.7vw,42px);clip-path:polygon(0 9%,98% 0,100% 90%,2% 100%)}
+[data-hero=talus] .card{--slab:#ddd6ca;background:radial-gradient(circle at 18% 72%,#0000 0 3px,#0000 4px),radial-gradient(#7d756920 1.2px,#0000 1.6px) 0 0/11px 13px,radial-gradient(#ffffff70 1px,#0000 1.5px) 5px 6px/17px 15px,linear-gradient(#e9e3d8,var(--slab));border:4px solid var(--ink);box-shadow:8px 9px 0 #ff8a1c;animation:slam .34s cubic-bezier(.5,0,.9,.5) backwards}
+[data-hero=talus] .card:nth-child(2){animation-delay:.09s}[data-hero=talus] .card:nth-child(3){animation-delay:.18s}
+@keyframes slam{0%{opacity:0;transform:translateY(-130px) scale(1.12) rotate(-5deg)}62%{opacity:1;transform:translateY(0) scale(1,.95)}78%{transform:translate(4px,-5px) rotate(.7deg)}100%{transform:none}}
+[data-hero=talus] .card:is(.sel,:hover){box-shadow:13px 17px 0 #ff8a1c}[data-hero=talus] .card.sel{outline:5px solid #ffc62e}
+[data-hero=talus] .card .tag{position:relative;margin-bottom:9px;font-weight:800;font-stretch:108%}[data-hero=talus] .card .tag::after{content:'';position:absolute;left:0;right:0;top:100%;height:9px;padding:0;background:repeating-linear-gradient(115deg,#ff8a1c 0 13px,#1a1118 13px 24px);border-bottom:3px solid var(--ink)}
+[data-hero=talus] .card h3{font-style:normal;text-transform:uppercase;font-stretch:122%;font-size:21px;letter-spacing:-.025em;overflow-wrap:anywhere;hyphens:none}
+[data-hero=talus] .card .pic .key{left:0;right:auto;bottom:0;padding:3px 11px;background:var(--ink);color:#ff9a2e;font-weight:900;font-size:16px}
+[data-hero=talus] .card .txt em,[data-hero=talus] .deals b{font-stretch:112%;font-weight:850}
+[data-hero=talus] .card .pair{background:linear-gradient(115deg,#1a1118 50%,#ff8a1c 50%)}
+/* a card with few words has something of its fighter's in the empty half */
+[data-hero=talus] .card:is(.knack,.cond) .txt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150' fill='none' stroke='%2314121c' stroke-opacity='.2' stroke-width='4'%3E%3Cpath d='M100 78l-14-22 6-20-22-30M100 78l26-14 8-24 30-16M100 78l32 10 20-8 34 22M100 78l8 28-12 16 10 26M100 78l-30 14-8 24-34 10M100 78l-34-10-20 8-36-22M86 56l18-26M126 64l24 6M132 88l6 28M70 92l-26-4M66 68l-12-24'/%3E%3Ccircle cx='100' cy='78' r='15' fill='%2314121c' fill-opacity='.2' stroke='none'/%3E%3C/svg%3E") 50% 96%/min(82%,250px) no-repeat}
+/* four or more slabs side by side are narrow, and a name like THUNDERCLAP has to fit */
+[data-hero=talus] .cards:has(.card:nth-child(4)) .card h3{font-stretch:100%}
+/* cracks: none on a Common, one corner on an Uncommon, more on a Rare, all of it on a Legendary */
+[data-hero=talus] .card .trim{inset:0;z-index:1;opacity:.5;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%2314121c' stroke-width='2.4'%3E%3Cpath d='M120 34L99 47l6 17-26 13 4 19-20 24M99 47L78 38M79 77L54 71 43 82M83 96l19 9 5 15'/%3E%3C/svg%3E") 100% 100%/0 0 no-repeat}
+[data-hero=talus] .card.tier1 .trim{background-size:64px 64px}[data-hero=talus] .card.tier2 .trim{background-size:104px 104px}[data-hero=talus] .card.tier3 .trim{background-size:150px 150px}
+[data-hero=talus] .card.tier1{border-color:var(--ink);box-shadow:8px 9px 0 #ff8a1c,0 0 0 3px #57c97c}[data-hero=talus] .card.tier2{border:4px solid var(--ink);background:radial-gradient(#7d756920 1.2px,#0000 1.6px) 0 0/11px 13px,linear-gradient(#dfe7f6,var(--slab) 60%);box-shadow:8px 9px 0 #ff8a1c,0 0 0 4px #5b9bff,0 0 22px #3f86ffa0}
+[data-hero=talus] .card.tier3{animation:slam .42s cubic-bezier(.5,0,.9,.5) backwards,rim 4s linear infinite}[data-hero=talus] .card.tier3 h3{color:#8d0f73}
+[data-hero=talus] .got div{background:linear-gradient(#e9e3d8,#ddd6ca);border-width:4px;box-shadow:6px 7px 0 #ff8a1c;animation-name:slam;font-weight:850;font-size:14.500px;text-transform:uppercase}[data-hero=talus] .got small{text-transform:none;font-stretch:88%}
+[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .btn{transform:none;border-width:3px;font-weight:850;font-stretch:112%}[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .btn>span{transform:none}
+
+/* ── Nightveil */
+[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)):not(.big){--floor:#07040f;background:radial-gradient(ellipse at 50% 42%,#2a1466b8,#07040ff2 72%)}
+[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)) .head h2,[data-hero=nightveil] .form h2{font-family:var(--serif);font-weight:800;letter-spacing:-.01em}[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)) .head h2{color:#efe8ff;text-shadow:0 0 26px #8a5cff}
+[data-hero=nightveil] .card{background:linear-gradient(#1b1038,#0d0720 60%);color:#ece6ff;border:1.5px solid #8f79d8;box-shadow:0 12px 34px #000a;animation:unveil .42s ease-out backwards;transition:transform .16s,box-shadow .16s}
+[data-hero=nightveil] .card:nth-child(2){animation-delay:.08s}[data-hero=nightveil] .card:nth-child(3){animation-delay:.16s}
+@keyframes unveil{0%{opacity:0;filter:blur(14px) brightness(.3);transform:translateX(-34px)}100%{opacity:1;filter:blur(0) brightness(1);transform:none}}
+[data-hero=nightveil] .card:is(.sel,:hover){box-shadow:0 0 0 1px #cbb8ff,0 0 38px #8a5cffb0;border-color:#efe8ff}[data-hero=nightveil] .card.sel{outline:2px solid #efe8ff;outline-offset:5px}
+[data-hero=nightveil] .card .trim{inset:5px;z-index:1;border:1px solid #cbb8ff38}
+/* a diamond on each corner of the frame */
+[data-hero=nightveil] .card .trim::before,[data-hero=nightveil] .card .trim::after{content:'';position:absolute;width:9px;height:9px;transform:rotate(45deg);background:#cbb8ff;bottom:-5px}[data-hero=nightveil] .card .trim::before{left:-5px}[data-hero=nightveil] .card .trim::after{right:-5px}
+[data-hero=nightveil] .card .tag{background:#0a0618}[data-hero=nightveil] .card h3{font:italic 800 27px/1.05 var(--serif);letter-spacing:0;color:#fff;padding-top:11px}
+[data-hero=nightveil] .card .pic{border-bottom:1px solid #8f79d8;background:radial-gradient(ellipse at 50% 120%,#5a32d6,#1b1038 62%,#0a0618)}
+/* the moon behind the ability: a crescent, and full on the card you hold */
+[data-hero=nightveil] .card .pic::before{content:'';position:absolute;left:50%;top:50%;height:86%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 64% 36%,#fff,#d9ccff 70%);-webkit-mask:radial-gradient(circle closest-side,#000 97%,#0000) 0 0/100% 100%;mask:radial-gradient(circle closest-side,#000 97%,#0000) 0 0/100% 100%;opacity:.92}
+[data-hero=nightveil] .card .pic::after{content:'';position:absolute;left:50%;top:50%;height:86%;aspect-ratio:1;border-radius:50%;transform:translate(-63%,-55%);background:#1a0f38;transition:transform .35s ease-out,opacity .35s}
+[data-hero=nightveil] .card:is(.sel,:hover) .pic::after{transform:translate(-135%,-62%);opacity:0}
+[data-hero=nightveil] .card .pic .icon.symbol{--tile:#0000;z-index:1;color:#f5f0ff;filter:drop-shadow(0 0 2px #1a0f38) drop-shadow(0 0 1px #1a0f38);transition:color .3s}[data-hero=nightveil] .card:is(.sel,:hover) .pic .icon.symbol{color:#2a1466;filter:none}[data-hero=nightveil] .card .pic .key{z-index:2;background:none;color:#cbb8ff;font:italic 800 17px var(--serif)}
+[data-hero=nightveil] .card .pair{background:radial-gradient(ellipse at 50% 130%,#5a32d6,#120a26 70%);border-bottom:1px solid #8f79d8}[data-hero=nightveil] .card .pair .sign{filter:drop-shadow(0 0 10px #8a5cff)}
+[data-hero=nightveil] .card:is(.knack,.cond) .txt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150'%3E%3Cpath d='M118 14a60 60 0 1 0 22 104A66 66 0 0 1 118 14z' fill='%23cbb8ff' fill-opacity='.13'/%3E%3Cpath d='M150 34l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM172 78l2 6 6 2-6 2-2 6-2-6-6-2 6-2z' fill='%23cbb8ff' fill-opacity='.3'/%3E%3C/svg%3E") 50% 94%/min(78%,240px) no-repeat}
+[data-hero=nightveil] .card .txt em{color:#fff}[data-hero=nightveil] .card .rule{background:#ffffff12}[data-hero=nightveil] .card .cost{background:#ff2b4a26}[data-hero=nightveil] .card :is(.step,.with,.foot){border-top:1px solid #cbb8ff38}[data-hero=nightveil] .card .with{background:#8a5cff1c}[data-hero=nightveil] .card .with small::before{background:#6a3fe0}[data-hero=nightveil] .card .step:not(.hot) .star{color:#cbb8ff}
+[data-hero=nightveil] .card .step.hot{color:var(--ink)}[data-hero=nightveil] .card .step.hot .k{color:inherit}
+[data-hero=nightveil] .card .k.knife{color:#dfe3f2}[data-hero=nightveil] .card .k.slash{color:#cf9fff}[data-hero=nightveil] .card .k.shadow{color:#ab9bff}[data-hero=nightveil] .card .k.mark{color:var(--mark)}[data-hero=nightveil] .card .k.detonate{color:var(--detonate)}[data-hero=nightveil] .card .k.veil{color:var(--veil)}
+[data-hero=nightveil] .card.tier0{--r:#8d86a6}[data-hero=nightveil] .card.tier1{--r:#6fdc93}[data-hero=nightveil] .card.tier2{--r:#8dbbff}[data-hero=nightveil] .card.tier3{--r:#ff86e2}[data-hero=nightveil] .card .rar{background:none;color:var(--r)}
+[data-hero=nightveil] .card.tier1{border-color:#57c97c;box-shadow:0 0 18px #57c97c40}[data-hero=nightveil] .card.tier2{border:2px solid #7db0ff;background:linear-gradient(#142250,#0d0720 55%);box-shadow:0 0 28px #3f86ff80}
+[data-hero=nightveil] .card.tier3{border-width:3px;background:linear-gradient(#3a0f45,#0d0720 60%) padding-box,linear-gradient(115deg,#ff4fd0,#7a2cff,#36d6ff,#ff4fd0,#7a2cff,#36d6ff,#ff4fd0) 0 0/300% 100% border-box;box-shadow:0 0 44px 6px #ff3fca90;animation:unveil .5s ease-out backwards,rim 4s linear infinite}[data-hero=nightveil] .card.tier3 h3{color:#ffc4f0}
+[data-hero=nightveil] .card:has(.step.hot){box-shadow:0 0 0 2px var(--gold),0 0 30px #ffc62e80}
+[data-hero=nightveil] .card.card.gear .foot{color:#ece6ff}[data-hero=nightveil] .card .gpic{z-index:1}
+[data-hero=nightveil] .got div{background:linear-gradient(#1b1038,#0d0720);color:#ece6ff;border:1.5px solid #8f79d8;box-shadow:0 0 30px #8a5cff70;animation-name:unveil;font:italic 800 19px/1.15 var(--serif)}[data-hero=nightveil] .got small{font-family:var(--face);font-style:normal;font-weight:500}[data-hero=nightveil] .got .icon{border-bottom:1px solid #8f79d8}
+[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)) .btn:not(.main){transform:none;background:#0a0618d9;border:1.5px solid #cbb8ff;font-weight:600}[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)) .btn:not(.main)>span{transform:none}[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)) .btn:not(.main):hover:not(:disabled),[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)) .btn.on{background:#cbb8ff;color:#120a26}
+[data-hero=nightveil] .dim:is(:has(.cards),:has(.got)) .btn.main{font:italic 800 25px/1.2 var(--serif);background:#cbb8ff;transform:none;box-shadow:0 0 30px #8a5cff}[data-hero=nightveil] .btn.main>span{transform:none}
+
+/* ── Oathless */
+[data-hero=oathless] .dim:is(:has(.cards),:has(.got)):not(.big){--floor:#12070a;background:radial-gradient(circle at 50% 38%,#8f0c1f8c 0 min(38vw,330px),#0000 calc(min(38vw,330px) + 2px)),#12070aeb}
+[data-hero=oathless] .dim:is(:has(.cards),:has(.got)) .head h2,[data-hero=oathless] .form h2{font-family:var(--goth);font-weight:400;font-style:normal;letter-spacing:0}[data-hero=oathless] .dim:is(:has(.cards),:has(.got)) .head h2{font-size:clamp(24px,3.7vw,42px);color:#fff6ec}
+[data-hero=oathless] .card{background:repeating-linear-gradient(3deg,#0000 0 6px,#b89b6a14 6px 7px),linear-gradient(#f8f1e2,#efe3cb);border:2px solid var(--ink);border-bottom:0;margin-bottom:10px;box-shadow:inset 9px 0 0 #d3122a;padding-left:9px;animation:drawn .3s cubic-bezier(.2,.8,.2,1) backwards}
+[data-hero=oathless] .card:nth-child(2){animation-delay:.1s}[data-hero=oathless] .card:nth-child(3){animation-delay:.2s}
+@keyframes drawn{0%{clip-path:polygon(-10% 58%,110% 38%,110% 39%,-10% 59%);filter:brightness(4)}35%{clip-path:polygon(-10% 56%,110% 36%,110% 41%,-10% 61%);filter:brightness(3)}100%{clip-path:polygon(-10% -30%,110% -50%,110% 130%,-10% 150%);filter:none}}
+[data-hero=oathless] .card:is(.sel,:hover){box-shadow:inset 9px 0 0 #d3122a,0 0 34px #ff2f45b0}[data-hero=oathless] .card.sel{outline:4px solid #d9a441;outline-offset:3px}
+/* the torn end of the paper */
+[data-hero=oathless] .card .trim{left:-2px;right:-2px;top:100%;height:11px;background:linear-gradient(90deg,var(--ink) 2px,#d3122a 2px 11px,#efe3cb 11px);clip-path:polygon(0 0,100% 0,100% 55%,94% 100%,87% 40%,80% 85%,71% 35%,63% 95%,54% 45%,46% 100%,37% 40%,28% 90%,20% 35%,12% 95%,5% 50%,0 80%)}
+[data-hero=oathless] .card h3{font:400 21px/1.12 var(--goth);letter-spacing:0;overflow-wrap:anywhere}
+[data-hero=oathless] .card .pic{border-bottom:0;background:radial-gradient(circle at 50% 50%,#d3122a 0 calc(43% - 1px),#0000 43%) 50%/auto 100%,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 82' preserveAspectRatio='none' fill='%230d0a10'%3E%3Cpath d='M10 47L32 19 90 12l70-4 46 3 8 10-20 6 24 8-32 8 26 10-42 4 20 9-70 2-72 7-32-12z'/%3E%3C/svg%3E") 50% 50%/94% 58% no-repeat;background:none}
+[data-hero=oathless] .card .pic::before{content:'';position:absolute;inset:23% 3%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 82' preserveAspectRatio='none' fill='%230d0a10'%3E%3Cpath d='M10 47L32 19 90 12l70-4 46 3 8 10-20 6 24 8-32 8 26 10-42 4 20 9-70 2-72 7-32-12z'/%3E%3C/svg%3E") 0 0/100% 100%}
+[data-hero=oathless] .card .pic::after{content:'';position:absolute;left:50%;top:50%;height:92%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:#d3122a}
+[data-hero=oathless] .card .pic .icon.symbol{--tile:#0000;z-index:1;padding:4% 0}[data-hero=oathless] .card .pic .key{z-index:2;right:9px;bottom:9px;padding:3px 9px 4px;background:#d3122a;color:#fff6ec;font:400 15px/1 var(--goth);border-radius:5px 4px 6px 3px;box-shadow:inset 0 0 0 2px #d3122a,inset 0 0 0 3px #fff6ec;transform:rotate(4deg)}
+[data-hero=oathless] .card.gear .pic::after{background:#0d0a10}[data-hero=oathless] .card .gpic{z-index:1}
+[data-hero=oathless] .card .pair{background:#0d0a10;border-bottom:0;clip-path:polygon(0 0,100% 0,100% 88%,82% 97%,61% 90%,40% 100%,19% 91%,0 98%)}
+[data-hero=oathless] .card:is(.knack,.cond) .txt{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 150' fill='none' stroke='%23d3122a' stroke-linecap='round'%3E%3Cpath d='M138 34A56 56 0 1 0 156 82' stroke-width='13' stroke-opacity='.2'/%3E%3Cpath d='M140 42A50 50 0 0 0 60 52' stroke-width='5' stroke-opacity='.16'/%3E%3C/svg%3E") 50% 94%/min(78%,240px) no-repeat}
+[data-hero=oathless] .card.tier1{border-color:var(--r);box-shadow:inset 9px 0 0 #d3122a,0 0 0 2px #57c97c}[data-hero=oathless] .card.tier2{border:2px solid var(--r);border-bottom:0;background:linear-gradient(#e2e9f5,#efe3cb 60%);box-shadow:inset 9px 0 0 #d3122a,0 0 0 3px #7db0ff,0 0 24px #3f86ffa0}
+[data-hero=oathless] .card.tier3{border-width:4px;border-bottom:0;background:linear-gradient(#fbe0ee,#efe3cb 70%) padding-box,linear-gradient(115deg,#ff4fd0,#7a2cff,#36d6ff,#ff4fd0,#7a2cff,#36d6ff,#ff4fd0) 0 0/300% 100% border-box;box-shadow:inset 9px 0 0 #d3122a,0 0 40px 6px #ff3fca90;animation:drawn .4s cubic-bezier(.2,.8,.2,1) backwards,rim 4s linear infinite}
+[data-hero=oathless] .got div{background:linear-gradient(#f8f1e2,#efe3cb);border-width:2px;box-shadow:0 0 26px #ff2f4580;animation-name:drawn;font:400 15px/1.2 var(--goth)}[data-hero=oathless] .got small{font-family:var(--face);font-weight:500}[data-hero=oathless] .got .icon{border-bottom-width:2px}
+[data-hero=oathless] .dim:is(:has(.cards),:has(.got)) .btn:not(.main){background:#0d0a10;border-color:#f3ead8}[data-hero=oathless] .dim:is(:has(.cards),:has(.got)) .btn:hover:not(:disabled),[data-hero=oathless] .dim:is(:has(.cards),:has(.got)) .btn:is(.main,.on){background:#d3122a;color:#fff6ec;border-color:#fff6ec}[data-hero=oathless] .dim:is(:has(.cards),:has(.got)) .btn.main{font:400 21px/1.2 var(--goth)}
+
+/* the buttons under long cards stand on the same ground as the screen */
+.dim .cards~.acts:not(:empty){background:linear-gradient(#0000,var(--floor,#140f4b) 14px)}
+
+/* a phone: the picture is a small stamp, so what is drawn in it gets simpler */
+@media (max-width:640px),(max-height:480px){
+[data-hero] .card:is(.knack,.cond) .txt{background:none}.dim:has(.cards) .head{margin-bottom:6px;flex:none}.dim:has(.cards){align-items:center}.dim>.cards{align-self:stretch}
+[data-hero=talus] .card h3{padding-top:9px}[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .acts .btn{font-stretch:88%}[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .head h2{padding:4px 16px 5px;font-size:21px}
+[data-hero=talus] .card .tag{margin-bottom:6px}[data-hero=talus] .card .tag::after{height:6px;border-bottom-width:2px}[data-hero=talus] .card h3{font-size:17px;font-stretch:112%}[data-hero=nightveil] .card h3{font-size:22px}[data-hero=oathless] .card h3{font-size:17px}
+[data-hero=oathless] .card .pic,[data-hero=nightveil] .card .pic{border:0!important}[data-hero=oathless] .card .pic::before{display:none}[data-hero=oathless] .card .pic::after{height:100%}[data-hero=nightveil] .card .pic{border-radius:50%}
+[data-hero=oathless] .card{margin-bottom:7px}[data-hero=oathless] .card .trim{height:8px}[data-hero=talus] .card,[data-hero=talus] .card.tier1,[data-hero=talus] .card.tier2{border-width:3px}[data-hero=talus] .card:not(.tier1,.tier2,.tier3){box-shadow:4px 5px 0 #ff8a1c}
+}
+@media (max-height:480px) and (min-width:560px){.card .tags{grid-column:1/-1;padding:3px 9px 0}.card:has(.tags){grid-template-rows:auto auto auto 1fr}[data-hero=talus] .card .tag{font-stretch:92%}}
+@media (max-width:640px){.dim .cards .card{width:100%}}
+@media (prefers-reduced-motion:reduce){[data-hero] .card,[data-hero] .got div{animation:none}[data-hero=nightveil] .card .pic::after{transition:none}}
