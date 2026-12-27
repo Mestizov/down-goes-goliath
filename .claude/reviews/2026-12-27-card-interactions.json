@@ -2,26 +2,224 @@
   "work": "Every card that sets off, counts, repeats or changes another one, for all three fighters: about 90 faults fixed, with checks in test/links-*.mjs",
   "team": "combat",
   "session": "cse_011fmBmDhtNyztgqKjwH4iHw",
-  "base": "17e150f", "head": "73f67d4",
+  "base": "17e150f",
+  "head": "c6e57d9",
   "rounds": [
-    {"at": "2026-12-27T00:30:00Z", "part": "Talus and shared rules", "base": "17e150f", "head": "1a463e2",
-      "reviewer": {"agent": "a748c089f0675dfa5", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 7, "not_checked": ["browser, look and sound", "win rates"]},
-      "monitor": {"agent": "a1318cb0b51779aa4", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
-    {"at": "2026-12-27T00:30:00Z", "part": "Nightveil", "base": "17e150f", "head": "1a463e2",
-      "reviewer": {"agent": "ad57e06a15d1d4e03", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 4, "not_checked": ["browser, look and sound", "win rates"]},
-      "monitor": {"agent": "abc54f84905d7f859", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
-    {"at": "2026-12-27T00:30:00Z", "part": "Oathless", "base": "17e150f", "head": "1a463e2",
-      "reviewer": {"agent": "a78ad360221b94e36", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 6, "not_checked": ["browser, look and sound", "win rates"]},
-      "monitor": {"agent": "a3ecef7739b7476ec", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
-    {"at": "2026-12-27T00:58:00Z", "part": "Talus and shared rules", "base": "1a463e2", "head": "73f67d4",
-      "reviewer": {"agent": "a4c35a3a27d304b81", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 4, "not_checked": ["full npm test", "whole-game runs", "speed", "the browser"]},
-      "monitor": {"agent": "a5c21c0e4c7b11e9b", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
-    {"at": "2026-12-27T00:58:00Z", "part": "Nightveil", "base": "1a463e2", "head": "73f67d4",
-      "reviewer": {"agent": "aa85572bfd514235f", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 4, "not_checked": ["full npm test", "balance", "speed", "the browser"]},
-      "monitor": {"agent": "a239cdbb3f57c7d0c", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}},
-    {"at": "2026-12-27T00:57:00Z", "part": "Oathless", "base": "1a463e2", "head": "73f67d4",
-      "reviewer": {"agent": "ab5bed3ee39868944", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 4, "not_checked": ["full npm test", "balance", "speed", "a real phone"]},
-      "monitor": {"agent": "ac0597f9ce829337c", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}}
+    {
+      "at": "2026-12-27T00:30:00Z",
+      "part": "Talus and shared rules",
+      "base": "17e150f",
+      "head": "1a463e2",
+      "reviewer": {
+        "agent": "a748c089f0675dfa5",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 7,
+        "not_checked": [
+          "browser, look and sound",
+          "win rates"
+        ]
+      },
+      "monitor": {
+        "agent": "a1318cb0b51779aa4",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T00:30:00Z",
+      "part": "Nightveil",
+      "base": "17e150f",
+      "head": "1a463e2",
+      "reviewer": {
+        "agent": "ad57e06a15d1d4e03",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 4,
+        "not_checked": [
+          "browser, look and sound",
+          "win rates"
+        ]
+      },
+      "monitor": {
+        "agent": "abc54f84905d7f859",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T00:30:00Z",
+      "part": "Oathless",
+      "base": "17e150f",
+      "head": "1a463e2",
+      "reviewer": {
+        "agent": "a78ad360221b94e36",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 6,
+        "not_checked": [
+          "browser, look and sound",
+          "win rates"
+        ]
+      },
+      "monitor": {
+        "agent": "a3ecef7739b7476ec",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T00:58:00Z",
+      "part": "Talus and shared rules",
+      "base": "1a463e2",
+      "head": "73f67d4",
+      "reviewer": {
+        "agent": "a4c35a3a27d304b81",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 4,
+        "not_checked": [
+          "full npm test",
+          "whole-game runs",
+          "speed",
+          "the browser"
+        ]
+      },
+      "monitor": {
+        "agent": "a5c21c0e4c7b11e9b",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T00:58:00Z",
+      "part": "Nightveil",
+      "base": "1a463e2",
+      "head": "73f67d4",
+      "reviewer": {
+        "agent": "aa85572bfd514235f",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 4,
+        "not_checked": [
+          "full npm test",
+          "balance",
+          "speed",
+          "the browser"
+        ]
+      },
+      "monitor": {
+        "agent": "a239cdbb3f57c7d0c",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T00:57:00Z",
+      "part": "Oathless",
+      "base": "1a463e2",
+      "head": "73f67d4",
+      "reviewer": {
+        "agent": "ab5bed3ee39868944",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 4,
+        "not_checked": [
+          "full npm test",
+          "balance",
+          "speed",
+          "a real phone"
+        ]
+      },
+      "monitor": {
+        "agent": "ac0597f9ce829337c",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T01:11:00Z",
+      "part": "Talus and shared rules",
+      "base": "73f67d4",
+      "head": "c6e57d9",
+      "reviewer": {
+        "agent": "acf658991b5f939a1",
+        "model": "claude-opus-5-6",
+        "verdict": "PASS",
+        "findings": 0,
+        "not_checked": [
+          "the browser",
+          "win rates",
+          "speed"
+        ]
+      },
+      "monitor": {
+        "agent": "a6393f9dc9db85345",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T01:12:00Z",
+      "part": "Nightveil",
+      "base": "73f67d4",
+      "head": "c6e57d9",
+      "reviewer": {
+        "agent": "a1d877f35d3c52518",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 3,
+        "not_checked": [
+          "win rates",
+          "speed",
+          "the browser, a phone"
+        ]
+      },
+      "monitor": {
+        "agent": "aeaf04a25aa467524",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T01:08:00Z",
+      "part": "Oathless",
+      "base": "73f67d4",
+      "head": "c6e57d9",
+      "reviewer": {
+        "agent": "ada90696973be0841",
+        "model": "claude-opus-5-6",
+        "verdict": "PASS",
+        "findings": 0,
+        "not_checked": [
+          "full npm test",
+          "win rates",
+          "speed",
+          "the browser"
+        ]
+      },
+      "monitor": {
+        "agent": "a6c31810127c1b752",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    }
   ],
-  "outcome": "round 3 to come"
+  "outcome": "stopped: Talus and Oathless passed, Nightveil out of rounds with three small older gaps",
+  "open": [
+    "Nightveil: Mirror Blades with One Big Knife on Up Your Sleeve throws from one Knife's damage, not from the big Knife's (older than this work)",
+    "Nightveil: Afterimage Edge does nothing for Two Exits, whose text says the Shadows Slash (older, depends on how 'attack' is read)",
+    "Nightveil: foes that only fell down Trapdoor count as kills for Good Arm, Called Back, Name After Name and Somebody Saw, with Lights Go Out and While They Look for You on Trapdoor (older)",
+    "Talus: Debris Field, Headlock, Punching Bag, Manhole Cover and Drumroll can't take the cards that make an ability ready at any rank, although they rest at lower ranks (older)",
+    "Talus: Flywheel with One Fist deals 4 to 8% less than before, about 23% less with And Another One, because it counted twice"
+  ]
 }
