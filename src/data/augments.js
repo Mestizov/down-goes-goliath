@@ -11,6 +11,17 @@ import {AUGMENTS as MORE, FIGHT as MORE_FIGHT} from './more.js';
 // tier   how rare it is, see RARE below
 // feeds  it puts this keyword on foes by itself, so it can also be how he gets that keyword
 // need   he must have something with each of these tags for it to do anything (offers.js, works). `stops`: a Projectile that stops at a foe
+// notes for abilities he has now. once: what counts as one Melee attack, where one use hits more than once. whole: things he throws that leave no chunk
+const held = (w, ids, ok = () => true) => (w.abilities || []).filter(a => ids.includes(a.id) && ok(a)), names = l => l.map(a => a.def.name).join(' or '), melee = w => a => w.T?.[a.id]?.melee;
+const once = w => {
+  const first = held(w, ['seeingdouble', 'bobandweave'], melee(w)), beat = held(w, ['beatdown'], melee(w))[0];
+  return [first.length && `One use of ${names(first)} counts as one attack, and only the first foe it hits is Launched.`, held(w, ['grouphug'], melee(w)).length && 'One use of Group Hug counts as one attack.',
+    beat && (beat.ult ? 'Each punch of Beatdown counts as one attack, and the hit on the foes around it as another.' : 'Each punch of Beatdown counts as one attack.')].filter(Boolean).join(' ');
+};
+const whole = w => {
+  const foes = held(w, ['volley', 'longtoss'], () => !w.aug?.linedrive);
+  return [foes.length && `Foes you throw with ${names(foes)} leave no chunk.`, held(w, ['manholecover']).length && 'The covers of Manhole Cover leave no chunk.'].filter(Boolean).join(' ');
+};
 const C = (id, name, kind, keys, tags, text, o) => ({id, name, kind, keys, tags, text, need: [], ...o});
 export const FIGHT = {throwstreet: 'blunt', blunt: 'throwstreet', linedrive: 'raincheck', raincheck: 'linedrive', thunderhands: 'bareknuckles', bareknuckles: 'thunderhands', ...MORE_FIGHT, ...NIGHT_FIGHT, ...OATH_FIGHT};          // they undo each other: with one, the other is never offered
 
@@ -74,8 +85,8 @@ export const AUGMENTS = [
   // ── Projectile, Melee and Cleave: a fist, a slab, a flying foe or a Quake, it is all the same to them
   C('ricochet', 'Ricochet', 'tag', [], ['proj'], 'Projectiles that stop at the foe they hit *bounce to one more foe*.', {need: ['proj', 'stops']}),
   C('sweepup', 'Sweep Up', 'tag', ['pile'], ['proj'], 'Projectiles *pull foes into your Pile instead of dealing damage*. Projectiles still deal damage to foes already in the Pile, and to every foe while the Pile is full.', {need: ['proj'], feeds: 'pile'}),
-  C('wastenothing', 'Waste Nothing', 'tag', [], ['proj', 'phys'], "Projectiles leave a chunk of street where they stop, for 3 seconds. *Walk over a chunk to throw it at the nearest foe.* Thrown chunks don't leave another chunk.", {need: ['proj']}),
-  C('upyougo', 'Up You Go', 'tag', ['launch'], ['melee'], 'Every 3rd Melee attack *also Launches every foe it hits*.', {need: ['melee'], feeds: 'launch'}),
+  C('wastenothing', 'Waste Nothing', 'tag', [], ['proj', 'phys'], "Projectiles leave a chunk of street where they stop, for 3 seconds. *Walk over a chunk to throw it at the nearest foe.* Thrown chunks don't leave another chunk.", {need: ['proj'], note: whole}),
+  C('upyougo', 'Up You Go', 'tag', ['launch'], ['melee'], 'Every 3rd Melee attack *also Launches every foe it hits*.', {need: ['melee'], feeds: 'launch', note: once}),
   C('onetwo', 'One-Two', 'tag', [], ['melee'], "Melee attacks that hit only one foe *hit that foe a second time*. Doesn't work with Pile Driver.", {need: ['melee']}),
   C('outofmyway', 'Out of My Way', 'tag', [], ['melee', 'proj', 'phys'], 'Foes killed by your Melee attacks *fly at the nearest foe and damage up to 6 foes in their path*. Each body deals at least 2.5 times the damage of the hit that killed that foe.', {need: ['melee']}),
   C('returntosender', 'Return to Sender', 'tag', [], ['melee', 'proj'], 'Your Melee attacks *send nearby enemy shots back at the foe that fired them*. The shots you send back count as your Projectiles.', {need: ['melee'], shots: true}),
