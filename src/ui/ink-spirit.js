@@ -19,7 +19,7 @@ function ribbon(c, pts, w, cols, alpha = 1) {
 const curl = (x, y, a, len, wind, ph, T, n = 22) => { const l = [[x, y]]; let q = a; for (let i = 1; i < n; i++) { const k = i / n; q = a + Math.sin(k * 6.5 - T * 1.5 + ph) * wind * (.25 + k) + Math.sin(k * 2.7 + T * .6 + ph * 2) * wind * .5; x += Math.cos(q) * len / n; y += Math.sin(q) * len / n; l.push([x, y]); } return l; };
 
 // a plume: a faint broad veil and threads in it that part from each other toward the end
-function plume(c, x, y, a, len, w, wind, ph, T, cols, alpha, many = 6) {
+export function plume(c, x, y, a, len, w, wind, ph, T, cols, alpha, many = 6) {
   ribbon(c, curl(x, y, a, len * .86, wind, ph, T), w * 1.15, [cols[0], cols[0], cols[1], cols[1]], alpha * .45);
   for (let j = 0; j < many; j++) { const q = j / (many - 1) - .5, l = curl(x + rnd(ph + j) * w * .3, y + q * w * .5, a + q * .3, len * (.72 + .4 * rnd(ph + j * 3)), wind, ph + q * .75, T, 24), n = l.length, W = w * (.13 + .16 * rnd(ph + j * 5)); c.globalAlpha = alpha * (.5 + .4 * rnd(j + ph)); c.fillStyle = cols[1 + j % 3]; c.beginPath(); const e = (i, z) => { const p = l[Math.max(0, i - 1)], r = l[Math.min(n - 1, i + 1)], d = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1, h = W * Math.sin(Math.PI * (i / (n - 1)) ** .7) * z; c.lineTo(l[i][0] - (r[1] - p[1]) / d * h, l[i][1] + (r[0] - p[0]) / d * h); }; for (let i = 0; i < n; i++) e(i, 1); for (let i = n - 1; i >= 0; i--) e(i, -1); c.fill(); }
   c.globalAlpha = 1;

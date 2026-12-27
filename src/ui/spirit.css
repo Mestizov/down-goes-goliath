@@ -46,3 +46,10 @@
 #game .dim:not(.big) .got:has(>:nth-child(4)){--sky:clamp(80px,20vh,220px);max-width:min(1100px,100%);gap:26px}#game .dim:not(.big) .got:has(>:nth-child(4))>div{width:128px}
 @media (max-width:640px){#game .dim:not(.big) .got:has(>:nth-child(3)){--sky:112px;gap:22px 20px}#game .dim:not(.big) .got:has(>:nth-child(3))>div{width:96px;font-size:12px}#game .dim:not(.big) .got:has(>:nth-child(3))>div small{font-size:11.5px;line-height:1.2}#game .dim:not(.big) .got:has(>:nth-child(3)) .icon{width:100%;height:76px}}
 @media (max-height:480px) and (min-width:641px){#game .dim:not(.big) .got:has(>:nth-child(4)){--sky:70px;gap:18px}#game .dim:not(.big) .got:has(>:nth-child(4))>div{width:112px;font-size:13px}#game .dim:not(.big) .got:has(>:nth-child(4)) .icon{height:64px}}
+/* the small words under the title stay readable over the drawing */
+#game:is([data-hero=talus],[data-hero=oathless]) .dim:is(:has(.cards),:has(.got)):not(.big) .head p{width:fit-content;background:#0d0806d9;box-shadow:0 0 8px 6px #0d0806d9;border-radius:3px}
+#game[data-hero=talus] .dim:is(:has(.cards),:has(.got)):not(.big) .head p{margin-top:12px}
+/* the narrowest cards, three side by side on a small tablet: the name gets a line of its own */
+@media (min-width:641px) and (min-height:481px){@container (max-width:215px){#game .dim .card>:is(.pic,.pair){grid-row:2;width:44px;height:44px;margin-left:9px}#game .dim .card>.tags{grid-column:2;grid-row:2;align-self:center;margin-left:-14px;padding-top:9px}#game .dim .card>h3{grid-column:1/-1;grid-row:3;margin-left:0!important;padding:6px 9px 0;font-size:min(20px,9.4cqi)!important}#game[data-hero=talus] .dim .card>h3{font-size:8.6cqi!important}#game .dim .card>.tag{font-size:11.5px;line-height:1.25}}}
+@media (min-width:641px) and (max-width:900px) and (min-height:481px){#game .dim:has(.cards) .head{max-width:32vw}#game .dim:has(.cards) .head h2{max-width:32vw;font-size:20px}#game[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .head h2{font-size:16px;padding:7px 14px 8px}}
+#game .dim .cards .card{padding-bottom:8px}
