@@ -3,7 +3,7 @@
   "team": "other",
   "session": "cse_011fmBmDSDJZ5sQLCevUTHM5",
   "base": "01650c1",
-  "head": "4db8eba",
+  "head": "634c885",
   "rounds": [
     {
       "at": "2026-12-27T00:32:00Z",
@@ -19,8 +19,33 @@
           "Master bonus card screen"
         ]
       },
-      "monitor": null
+      "monitor": {
+        "agent": "a4df9eb84575825de",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T00:48:32Z",
+      "reviewer": {
+        "agent": "a5f2869c519944e84",
+        "model": "claude-opus-5-6",
+        "verdict": "PASS",
+        "findings": 3,
+        "not_checked": [
+          "real phones, Safari, Firefox and a real gamepad",
+          "the 3D view and speed",
+          "animations"
+        ]
+      },
+      "monitor": {
+        "agent": "ac77dc475a67edd74",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
     }
   ],
-  "outcome": "in progress"
+  "outcome": "passed"
 }
