@@ -87,7 +87,12 @@
           "combinations of three or more Boons"
         ]
       },
-      "monitor": null
+      "monitor": {
+        "agent": "aea5830a345fc1761",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
     }
   ],
   "outcome": "stopped: out of rounds. Chain Letter with Patience was fixed after it, not reviewed. Open: Two Jobs with Wired Door while standing still; Exit Strategy and Set-Up fire once when gained; long ability cards need a swipe to reach Reroll"
