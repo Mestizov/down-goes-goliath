@@ -1,4 +1,4 @@
-import {FAST, RISE, AHEAD, RUSH, TABLE, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
+import {FAST, RISE, AHEAD, ROUND, RUSH, TABLE, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
 import {FOES, AS_BOSS} from '../data/foes.js';
 import {RUN, PACE, haste} from './world.js';
 import {len as dist} from './len.js';
@@ -22,19 +22,20 @@ export function installSpawner(W) {
     const row = this.finale ? FINAL_ROW : TABLE[this.wave]; this.row = row;
     if (this.first === undefined) { this.first = false; for (let i = 0; i < START_SPAWNS; i++) { const a = i * 2.4 + this.seed, d = 340 + i * 75; this.spawn(row.foes[i % row.foes.length], this.p.x + Math.cos(a) * d, this.p.y + Math.sin(a) * d); } }          // the first few are already on the street, each a little further off, so they come one after another
     const into = (F - this.wave * 60) / FAST, next = this.finale ? null : TABLE[this.wave + 1], climb = this.finale ? 1 : Math.min(1, into / RISE), had = TABLE[this.wave - 1]?.min || 0;          // how far into the wave, in real seconds
-    if (next?.flood && 60 / FAST - into <= AHEAD) { if (this.told !== this.wave) { this.told = this.wave; this.aheadK = 0; if (this.view) this.fx.push({k: 'flood', text: next.flood}); } this.aheadK -= dt; while (this.aheadK <= 0) { this.aheadK += .15; if (this.alive() < CAP) this.spawnRegular(next.foes[0]); } }
+    if (next?.flood && 60 / FAST - into <= AHEAD) { if (this.told !== this.wave) { this.told = this.wave; this.aheadK = 0; this.side = this.rnd() * Math.PI * 2; if (this.view) this.fx.push({k: 'flood', text: next.flood}); } this.aheadK -= dt; while (this.aheadK <= 0) { this.aheadK += .15; if (this.alive() < CAP) this.spawnRegular(next.foes[0], Math.PI / 3); } }
+    const wide = row.flood && into < ROUND ? Math.PI * (1 + 2 * into / ROUND) / 3 : 0;          // how far to either side of its front a flood reaches: a third of the circle at first
     this.spawnK -= dt;
     while (this.spawnK <= 0) {
       this.spawnK += row.every; const alive = this.alive(); if (alive >= CAP) { this.capped = (this.capped || 0) + 1; continue; }
       const now = this.regulars(), min = row.min > had ? Math.round(had + (row.min - had) * climb) : row.min; let made = 0;
-      if (now < min) { const n = Math.min(min - now, CAP - alive); for (let i = 0; i < n; i++) { this.spawnRegular(row.foes[i % row.foes.length]); made++; } }
-      else for (const k of row.foes) { this.spawnRegular(k); made++; }
+      if (now < min) { const n = Math.min(min - now, CAP - alive); for (let i = 0; i < n; i++) { this.spawnRegular(row.foes[i % row.foes.length], wide); made++; } }
+      else for (const k of row.foes) { this.spawnRegular(k, wide); made++; }
       this.log?.tick(this.wave, now, made);
     }
     if (this.events.length) { let n = 0; for (const e of this.events) { if (e.at > F) { this.events[n++] = e; continue; } if (this.rnd() * 100 < e.chance) this.runEvent(e); } this.events.length = n; }
     this.lampK -= dt * FAST; if (this.lampK <= 0) { this.lampK = 1; if (this.lamps.length < 10 && this.rnd() < .1) { const s = this.edge(.2); if (!this.lamps.some(l => dist(l.x - s.x, l.y - s.y) < 200)) this.lamps.push({x: s.x, y: s.y, hp: 1, ph: this.rnd() * 6}); } }
   };
-  P.spawnRegular = function (type) { const s = this.edge(this.rnd()); const f = this.spawn(type, s.x, s.y); const v = f.speed * haste(this.t), k = Math.max(1, Math.min(this.row?.rush || 1, RUSH * RUN.speed * this.fast / v)); f.speed *= k; f.rush = k; return f; };
+  P.spawnRegular = function (type, wide = 0) { let s = this.edge(this.rnd()); for (let i = 0; wide && i < 40 && Math.cos(Math.atan2(s.y - this.p.y, s.x - this.p.x) - this.side) < Math.cos(wide); i++) s = this.edge(this.rnd()); const f = this.spawn(type, s.x, s.y); const v = f.speed * haste(this.t), k = Math.max(1, Math.min(this.row?.rush || 1, RUSH * RUN.speed * this.fast / v)); f.speed *= k; f.rush = k; return f; };
   P.startWave = function (m) {
     this.wave = m; const row = TABLE[m], F = m * 60; this.spawnK = 0; if (this.view) this.fx.push({k: 'wave', m});
     for (const b of row.boss || []) { const s = this.edge(0), T = FOES[b], as = T.boss ? {} : AS_BOSS[b] || {}; const last = b === row.boss[row.boss.length - 1]; const f = this.spawn(b, s.x, s.y, {boss: true, scale: as.scale, hp: as.hp, chest: row.chest && last ? row.chest : null}); if (this.view) this.fx.push({k: 'boss', name: f.T.name}); }

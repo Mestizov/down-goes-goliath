@@ -25,6 +25,8 @@ ROWS.forEach(([min, every, kinds, bosses, ev], m) => {
   out.push(`${String(m).padStart(2)}  ${String(min).padStart(3)} every ${every}s  ${ev ? ev[0] + ' ' + got.toFixed(1) + ' of ' + exp.toFixed(1) : ''}`);
 });
 { const w = new World({seed: 3}); w.abilities = []; w.t = 331; let top = 0; for (let i = 0; i < 25 * 60; i++) { w.t += 1 / 60; w.stepSpawner(1 / 60); top = Math.max(top, w.regulars()); } if (top !== CAP && Math.abs(top - CAP) > 1) no(`nobody dying: ${top} on the street, the cap is ${CAP}`); }
+// a flood comes from one side first and is all around him half a wave later
+{ const w = new World({seed: 7}); w.abilities = []; w.t = 324; w.wave = 10; const part = (from, to) => { const l = []; const was = w.spawn.bind(w); w.spawn = (t, x, y, o) => { const f = was(t, x, y, o); if (t === 'visor' && !o) l.push(Math.cos(Math.atan2(y - w.p.y, x - w.p.x) - w.side)); return f; }; while (w.t < to) { w.t += 1 / 30; w.stepSpawner(1 / 30); w.foes.length = 0; } w.spawn = was; return [l.length, l.filter(c => c < 0).length / l.length]; }; const [n, back] = part(324, 330), [, late] = part(330 + 15, 355); if (!(n > 30) || back > 0 || !(late > .3)) no(`the flood at 5:30: ${n} foes ahead, ${back} of them from behind, ${late} from behind later`); }
 // what is sized to the picture has to work in every picture: wide, square, a phone held upright
 for (const [vw, vh] of [[2390, 1410], [2300, 1295], [1500, 1410], [1100, 2560], [1240, 620]]) {
   const mk = seed => { const w = new World({seed, vw, vh}); w.stepSpawner = () => {}; w.foes.length = 0; w.abilities = []; w.p.maxHp = w.p.hp = 1e9; return w; }, run = (w, s) => { for (let i = 0; i < s * 30; i++) w.step(1 / 30, 0, 0); };

@@ -109,7 +109,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p; if (this.oath && this.eatOnTheWay(f)) return false; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f); if (this.ways && !((dmg = this.slip(dmg, f, o)) > 0)) return false;
-    const S = this.street; if (f && !f.final && S) dmg *= curve(S.hits, this.t) * (this.row?.bite || 1);
+    const S = this.street, worn = f && !f.final && S ? (this.sore || 0) * Math.exp((this.soreT - this.t) / RUN.soreFor || 0) : 0; if (f && !f.final && S) dmg *= curve(S.hits, this.t) * (this.row?.bite || 1) / (1 + worn / (RUN.sore * p.maxHp));          // before armor and cards, so that they take off all they promise
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
@@ -119,7 +119,7 @@ export class World {
     }
     if (this.oath && this.slipAway(f)) return false;
     if (this.gear && this.caisson()) return false;
-    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } if (this.gear) d *= 1 - this.gear.take / 100; if (S && !f?.final) { const u = RUN.sore * p.maxHp, left = (this.sore || 0) * Math.exp((this.soreT - this.t) / RUN.soreFor || 0); d /= 1 + left / u; this.sore = left + d; this.soreT = this.t; } p.hp -= this.ways ? this.soak(d) : d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(f); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; for (const fn of this.hurtHooks) fn(d, f); if (this.gear) this.gearHurt(d); return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
+    let d = Math.max(1, dmg * this.braced() - this.mul.armor); if (this.has('thickhide')) d = Math.min(d, p.maxHp * .12); if (A.mountain) d *= .5; if (A.toohot && f?.charge > 0) { d *= .5; this.fire('toohot'); this.addCharge(f, 3, this.pow, {src: f.burnSrc}); } if (this.gear) d *= 1 - this.gear.take / 100; if (f && !f.final && S) { this.sore = worn + d; this.soreT = this.t; } p.hp -= this.ways ? this.soak(d) : d; this.lost = (this.lost || 0) + d; this.addForce(R.forceHurt); this.knackHurt(); if (this.night) this.nightWound(f); if (p.hp <= 0 && (this.lastStand?.() || this.oneMore())) { this.hurtTotal += d; for (const fn of this.hurtHooks) fn(d, f); if (this.gear) this.gearHurt(d); return true; } p.inv = RUN.iframe; this.hurtTotal += d; if (this.view) this.fx.push({k: 'hurt', x: p.x, y: p.y, v: d});
     for (const fn of this.hurtHooks) fn(d, f); if (this.gear) this.gearHurt(d);
     if (p.hp <= 0 && this.giant?.dead) p.hp = 1;          // his answer to the last hit was the last hit: that is a win
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.over = {won: false, by: f?.T?.name || 'the street'}; if (this.view) this.fx.push({k: 'dead', x: p.x, y: p.y}); }

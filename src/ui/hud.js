@@ -19,6 +19,8 @@ export class Hud {
   // News about the build waits its turn, so a warning is never covered. onNews plays its sound. `of` is the ability it is about: gold, and dropped if it is no longer true
   news(big, small, sound, of) { this.wait.push({big, small, sound, of}); if (this.wait.length > 4) this.wait.shift(); }
   // a level without cards: what it gave, and when the next cards come. Several at once are said as one
+  // what can't wait: next on the screen, and shown again if cards open over it
+  first(big, small) { this.wait.unshift({big, small}); this.busy = 0; }
   quiet(w, level) { let next = level + 1; while (w.quiet(next)) next++; this.wait = this.wait.filter(n => !n.level); this.news('Level ' + level, `${RUN.grow} more max HP, and heals ${RUN.grow * 2} HP.${w.steady(next) ? '' : ` Next cards at level ${next}.`}`); this.wait[this.wait.length - 1].level = level; }
   // nothing is said while cards are up, and what they covered at once is said again afterwards
   tell(w) {
