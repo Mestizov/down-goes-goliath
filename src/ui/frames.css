@@ -1,0 +1,139 @@
+/* What each fighter holds a card with. deck.css says what a card is made of; this gives it its frame and its shape. Drawn by tools/frames/draw.mjs.
+   Three versions each, chosen by data-cards on #game:
+     Talus      a  a slab of street in his fingers      b  a riveted steel sign             c  a burning meteor
+     Nightveil  a  wrapped in his cape                  b  a gothic window                  c  a playing card between two daggers
+     Oathless   a  in the wolf's jaws                   b  a shrine gate with its rope      c  a banner hung from a drawn katana
+   A frame is 400 units square: the card's edge is 48 in and the corners are 96. --k is how many pixels a unit is */
+#game[data-cards]{--k:.8}
+#game[data-cards] .dim .cards{gap:44px}
+#game[data-cards] .dim .card{border:0;margin:0;padding:8px;box-shadow:none;outline:0;animation:none}
+#game[data-cards] .dim .card>.tag{margin-inline:0}
+#game[data-cards] .dim .card>.trim{inset:calc(var(--k)*-48px);width:auto;height:auto;z-index:4;opacity:1;clip-path:none;background:none;border:calc(var(--k)*96px) solid #0000;border-image:var(--fr) 192/1/0 round var(--v,stretch);filter:drop-shadow(0 7px 5px #0008);transition:filter .15s}
+#game[data-cards] .dim .card>.trim::before,#game[data-cards] .dim .card>.trim::after{content:none}
+#game[data-cards] .dim .card:is(.sel,:hover)>.trim{filter:drop-shadow(0 0 3px var(--lit)) drop-shadow(0 0 18px var(--lit))}
+#game[data-cards] .dim .card:is(.sel,:hover){transform:translateY(-9px) scale(1.025);z-index:3}
+#game[data-hero=talus][data-cards=a] :is(.card,.got>div){--fr:url(../../assets/frames/talus-0.webp)}
+#game[data-hero=talus][data-cards=a] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/talus-1.webp)}
+#game[data-hero=talus][data-cards=a] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/talus-2.webp)}
+#game[data-hero=talus][data-cards=a] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/talus-3.webp)}
+#game[data-hero=talus][data-cards=b] .card{--fr:url(../../assets/frames/talus-b0.webp)}
+#game[data-hero=talus][data-cards=b] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/talus-b1.webp)}
+#game[data-hero=talus][data-cards=b] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/talus-b2.webp)}
+#game[data-hero=talus][data-cards=b] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/talus-b3.webp)}
+#game[data-hero=talus][data-cards=c] .card{--fr:url(../../assets/frames/talus-c0.webp)}
+#game[data-hero=talus][data-cards=c] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/talus-c1.webp)}
+#game[data-hero=talus][data-cards=c] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/talus-c2.webp)}
+#game[data-hero=talus][data-cards=c] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/talus-c3.webp)}
+#game[data-hero=nightveil][data-cards=a] :is(.card,.got>div){--fr:url(../../assets/frames/nightveil-0.webp)}
+#game[data-hero=nightveil][data-cards=a] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/nightveil-1.webp)}
+#game[data-hero=nightveil][data-cards=a] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/nightveil-2.webp)}
+#game[data-hero=nightveil][data-cards=a] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/nightveil-3.webp)}
+#game[data-hero=nightveil][data-cards=b] .card{--fr:url(../../assets/frames/nightveil-b0.webp);--arch:url(../../assets/frames/nightveil-arch0.webp)}
+#game[data-hero=nightveil][data-cards=b] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/nightveil-b1.webp);--arch:url(../../assets/frames/nightveil-arch1.webp)}
+#game[data-hero=nightveil][data-cards=b] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/nightveil-b2.webp);--arch:url(../../assets/frames/nightveil-arch2.webp)}
+#game[data-hero=nightveil][data-cards=b] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/nightveil-b3.webp);--arch:url(../../assets/frames/nightveil-arch3.webp)}
+#game[data-hero=nightveil][data-cards=c] .card{--fr:url(../../assets/frames/nightveil-c0.webp)}
+#game[data-hero=nightveil][data-cards=c] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/nightveil-c1.webp)}
+#game[data-hero=nightveil][data-cards=c] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/nightveil-c2.webp)}
+#game[data-hero=nightveil][data-cards=c] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/nightveil-c3.webp)}
+#game[data-hero=oathless][data-cards=a] :is(.card,.got>div){--fr:url(../../assets/frames/oathless-0.webp)}
+#game[data-hero=oathless][data-cards=a] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/oathless-1.webp)}
+#game[data-hero=oathless][data-cards=a] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/oathless-2.webp)}
+#game[data-hero=oathless][data-cards=a] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/oathless-3.webp)}
+#game[data-hero=oathless][data-cards=b] .card{--fr:url(../../assets/frames/oathless-b0.webp);--rope:url(../../assets/frames/oathless-rope0.webp)}
+#game[data-hero=oathless][data-cards=b] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/oathless-b1.webp);--rope:url(../../assets/frames/oathless-rope1.webp)}
+#game[data-hero=oathless][data-cards=b] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/oathless-b2.webp);--rope:url(../../assets/frames/oathless-rope2.webp)}
+#game[data-hero=oathless][data-cards=b] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/oathless-b3.webp);--rope:url(../../assets/frames/oathless-rope3.webp)}
+#game[data-hero=oathless][data-cards=c] .card{--fr:url(../../assets/frames/oathless-c0.webp)}
+#game[data-hero=oathless][data-cards=c] .card:is(.tier1,.gear1){--fr:url(../../assets/frames/oathless-c1.webp)}
+#game[data-hero=oathless][data-cards=c] .card:is(.tier2,.gear2){--fr:url(../../assets/frames/oathless-c2.webp)}
+#game[data-hero=oathless][data-cards=c] .card:is(.tier3,.gear3){--fr:url(../../assets/frames/oathless-c3.webp)}
+
+/* pale words for the dark ones */
+#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card{color:#fff3e6}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.crack{color:var(--crack)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.charge{color:var(--charge)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.launch{color:var(--launch)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.tremor{color:var(--tremor)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.pile{color:var(--pile)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.force{color:var(--force)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.knife{color:var(--knife)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.slash{color:var(--slash)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.shadow{color:var(--shadow)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.mark{color:var(--mark)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.detonate{color:var(--detonate)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.veil{color:var(--veil)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.cut{color:var(--cut)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.devour{color:var(--devour)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.rush{color:var(--rush)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .k.image{color:var(--image)}
+#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card :is(.deals,.txt) .sign{filter:none}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card.tier0{--r:#d8d0dc}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card.tier1{--r:#7df0a4}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card.tier2{--r:#9cc6ff}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card.tier3{--r:#ffabec}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .gives{color:var(--r)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .rar{background:none;color:var(--r)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .rule{background:#ffffff14}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .cost{background:#ff2b4a33}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card :is(.step,.with,.foot){border-top:1px solid #ffffff38;background:none}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .step.hot{background:var(--gold);color:var(--ink)}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card .tag{background:#0d0a14b0!important}#game:is([data-hero=talus][data-cards=c],[data-hero=oathless][data-cards=c]) .card.tier3 h3{color:#ffd0f3}
+/* and dark ones for Nightveil's pale card */
+#game[data-hero=nightveil][data-cards=c] .card .k.crack{color:#5a37bd}#game[data-hero=nightveil][data-cards=c] .card .k.charge{color:#bd2f14}#game[data-hero=nightveil][data-cards=c] .card .k.launch{color:#04688f}#game[data-hero=nightveil][data-cards=c] .card .k.tremor{color:#805800}#game[data-hero=nightveil][data-cards=c] .card .k.pile{color:#46516f}#game[data-hero=nightveil][data-cards=c] .card .k.force{color:#a94f00}#game[data-hero=nightveil][data-cards=c] .card .k.knife{color:#46506f}#game[data-hero=nightveil][data-cards=c] .card .k.slash{color:#7a2ac0}#game[data-hero=nightveil][data-cards=c] .card .k.shadow{color:#4a37b8}#game[data-hero=nightveil][data-cards=c] .card .k.mark{color:#726100}#game[data-hero=nightveil][data-cards=c] .card .k.detonate{color:#a34a06}#game[data-hero=nightveil][data-cards=c] .card .k.veil{color:#14589a}#game[data-hero=nightveil][data-cards=c] .card{color:#17102e}#game[data-hero=nightveil][data-cards=c] .card .txt em{color:#17102e}#game[data-hero=nightveil][data-cards=c] .card h3{color:#17102e}#game[data-hero=nightveil][data-cards=c] .card.tier0{--r:#5c5670}#game[data-hero=nightveil][data-cards=c] .card.tier1{--r:#1d6a35}#game[data-hero=nightveil][data-cards=c] .card.tier2{--r:#1a51ab}#game[data-hero=nightveil][data-cards=c] .card.tier3{--r:#9b127e}#game[data-hero=nightveil][data-cards=c] .card.tier3 h3{color:#8d0f73}#game[data-hero=nightveil][data-cards=c] .card .rule{background:#1a1a2412}#game[data-hero=nightveil][data-cards=c] .card .cost{background:#d3122a1c}#game[data-hero=nightveil][data-cards=c] .card :is(.step,.with,.foot){border-top:1px solid #17102e30;background:none}#game[data-hero=nightveil][data-cards=c] .card .step.hot{background:var(--gold)}#game[data-hero=nightveil][data-cards=c] .card .step:not(.hot) .star{color:#6a3fe0}#game[data-hero=nightveil][data-cards=c] .card :is(.deals,.txt) .sign{filter:brightness(.55) saturate(1.6)}#game[data-hero=nightveil][data-cards=c] .card .tag{background:none;color:#17102e;border-bottom:1.5px solid #17102e}#game[data-hero=nightveil][data-cards=c] .card .rar{color:var(--r)}
+
+#game[data-hero=talus]{--lit:#ffb04a}#game[data-hero=nightveil]{--lit:#9a74ff}#game[data-hero=oathless]{--lit:#ff3b50}#game:is([data-hero=talus],[data-hero=oathless][data-cards=a]){--v:round}
+@keyframes grip{from{transform:translateX(-26px);opacity:0}}
+/* what each is made of */
+#game[data-hero=talus][data-cards=b] .card{background:repeating-linear-gradient(90deg,#fff0 0 3px,#0000000a 3px 4px),linear-gradient(#f4f1f7,#d8d4e2)}
+#game[data-hero=talus][data-cards=c] .card{background:radial-gradient(ellipse at 50% 12%,#a83a08 0,#4a1a10 34%,#1c1218 66%)}
+#game[data-hero=talus][data-cards=c] .card.tier3{background:radial-gradient(ellipse at 50% 12%,#a81a80 0,#4a1040 34%,#1c1218 66%)}
+#game[data-hero=talus][data-cards=c] .card.tier2{background:radial-gradient(ellipse at 50% 12%,#1c56b8 0,#142a58 34%,#14121c 66%)}
+#game[data-hero=talus][data-cards=c] .card h3{color:#ffd257}
+#game[data-hero=nightveil][data-cards=b] .card{background:repeating-linear-gradient(62deg,#0000 0 62px,#8f7bd62e 62px 64px),repeating-linear-gradient(-62deg,#0000 0 62px,#8f7bd62e 62px 64px),linear-gradient(#2c1866,#120a2c 55%)}
+#game[data-hero=nightveil][data-cards=c] .card{background:linear-gradient(#f6f2ff,#ddd3f7)}
+#game[data-hero=nightveil][data-cards=c] .card.tier2{background:linear-gradient(#eaf2ff,#c8d9fb)}
+#game[data-hero=nightveil][data-cards=c] .card.tier3{background:linear-gradient(#ffeafa,#f0c9ec)}
+#game[data-hero=oathless][data-cards=b] .card{background:repeating-linear-gradient(91deg,#0000 0 9px,#9a62281c 9px 11px,#0000 11px 23px,#9a622814 23px 24px),linear-gradient(#f3d9a8,#e6bf85)}
+#game[data-hero=oathless][data-cards=c] .card{background:linear-gradient(90deg,#0003,#0000 12% 88%,#0003),linear-gradient(#a8101f,#7a0a1a)}
+#game[data-hero=oathless][data-cards=c] .card h3{color:#fff6ec}
+#game[data-hero=oathless][data-cards=c] .card :is(.deals,.txt) .sign{filter:brightness(0) invert(1)}#game[data-cards] .card.gear .foot{color:inherit;opacity:1}
+
+@media (min-width:641px) and (min-height:481px){
+/* ── Talus A: the slab. His fingers close on the one you hold */
+
+#game[data-hero=talus][data-cards=a] .cards{margin-top:30px}
+#game[data-hero=talus][data-cards=a] .dim .card:is(.sel,:hover)>.trim::before,#game[data-hero=talus][data-cards=a] .dim .card:is(.sel,:hover)>.trim::after{content:'';position:absolute;top:calc(50% - 60px);left:calc(var(--k)*-48px - 37px);right:auto;bottom:auto;width:60px;height:120px;background:url(../../assets/frames/talus-held.webp) 0 0/100% 100%;clip-path:none;animation:grip .16s cubic-bezier(.3,1.6,.6,1) backwards}
+#game[data-hero=talus][data-cards=a] .dim .card:is(.sel,:hover)>.trim::after{left:auto;right:calc(var(--k)*-48px - 37px);scale:-1 1}
+/* Talus B: the sign. A big picture, the name on a plate bolted across it */
+#game[data-hero=talus][data-cards=b] .cards{margin-top:34px}
+#game[data-hero=talus][data-cards=b] .card .tag{margin-bottom:0}#game[data-hero=talus][data-cards=b] .card .tag::after{content:none}
+#game[data-hero=talus][data-cards=b] .card :is(.pic,.pair){aspect-ratio:2.05;height:auto;border-bottom:0;clip-path:polygon(0 0,100% 0,100% 82%,0 100%);background:radial-gradient(circle at 50% 46%,#ffc163 0 20%,#ff8a1c 21% 38%,#f07200 39%)}
+#game[data-hero=talus][data-cards=b] .card .pair{background:radial-gradient(circle at 50% 46%,#5a3a22 0 24%,#2a1c1c 25%)}
+#game[data-hero=talus][data-cards=b] .card h3{position:relative;z-index:1;align-self:flex-start;margin:-33px 0 5px 5px;padding:6px 16px 7px 13px;background:#14121c;color:#ff9a2e;font-size:min(23px,7.4cqi);rotate:-3.500deg;border:3px solid #ff9a2e;box-shadow:0 0 0 3px #14121c}
+/* Talus C: the meteor. No boxes: the ability burns in the rock */
+#game[data-hero=talus][data-cards=c] .cards{margin-top:52px}
+#game[data-hero=talus][data-cards=c] .card .tag::after{content:none}#game[data-hero=talus][data-cards=c] .card :is(.pic,.pair){aspect-ratio:2.2;height:auto;background:none;border:0}
+#game[data-hero=talus][data-cards=c] .card .pic .icon.symbol{--tile:#0000;color:#ffe9b0;filter:drop-shadow(0 0 5px #ff7a1c) drop-shadow(0 0 16px #ff5a1c)}#game[data-hero=talus][data-cards=c] .card h3{text-align:center;font-size:min(27px,8.4cqi);padding-top:0;text-shadow:0 3px 0 #000}#game[data-hero=talus][data-cards=c] .card .tags{text-align:center}
+
+/* ── Nightveil A: the cape, and who is in it. His eyes open on the one you hold */
+
+#game[data-hero=nightveil][data-cards=a] .cards{margin-top:80px}
+#game[data-hero=nightveil][data-cards=a] .dim .card>.trim::before{content:'';position:absolute;left:calc(50% - 66px);top:calc(var(--k)*-48px - 75px);bottom:auto;width:132px;height:81px;background:url(../../assets/frames/nightveil-look.webp) 0 0/100% 100%;transform:none}
+#game[data-hero=nightveil][data-cards=a] .dim .card:is(.sel,:hover)>.trim::before{background-image:url(../../assets/frames/nightveil-held.webp)}
+/* Nightveil B: the window. The ability stands in the light of the round pane */
+#game[data-hero=nightveil][data-cards=b] .cards{margin-top:116px}
+#game[data-hero=nightveil][data-cards=b] .dim .card>.trim::before{content:'';position:absolute;left:calc(var(--k)*-96px + 4px);right:calc(var(--k)*-96px + 4px);width:auto;top:auto;bottom:calc(100% + var(--k)*40px);height:auto;aspect-ratio:400/94;background:var(--arch) 0 0/100% 100%;transform:none}
+#game[data-hero=nightveil][data-cards=b] .card :is(h3,.tags,.txt){text-align:center}#game[data-hero=nightveil][data-cards=b] .card .txt :is(.gives,.rule,.cost){text-align:left}
+#game[data-hero=nightveil][data-cards=b] .card .pic{aspect-ratio:2.2;border:0;background:radial-gradient(circle at 50% 50%,#8a5cff 0,#5a32d6aa 26%,#0000 58%)}#game[data-hero=nightveil][data-cards=b] .card .pair{background:radial-gradient(circle at 50% 50%,#8a5cff 0,#5a32d6aa 26%,#0000 58%);border:0}
+/* Nightveil C: the playing card. Its number in two corners, and one clean cut under the picture */
+#game[data-hero=nightveil][data-cards=c] .cards{margin-top:48px;gap:60px}
+#game[data-hero=nightveil][data-cards=c] .card{padding:8px 14px}
+#game[data-hero=nightveil][data-cards=c] .card :is(.pic,.pair){aspect-ratio:2;height:auto;margin:6px 0 0;border:0;background:radial-gradient(circle at 50% 45%,#3d2785,#120a26 70%);clip-path:polygon(0 0,100% 0,100% 66%,0 100%)}
+#game[data-hero=nightveil][data-cards=c] .card h3{margin-top:-14px;font-size:29px;position:relative}
+#game[data-hero=nightveil][data-cards=c] .card .pic .key{right:auto;left:12px;top:5px;bottom:auto;font-size:26px;color:#fff}
+
+/* ── Oathless A: the jaws. The eyes light up on the one you hold */
+
+#game[data-hero=oathless][data-cards=a] .cards{margin-top:52px}
+#game[data-hero=oathless][data-cards=a] .card{padding:22px 8px 20px}
+#game[data-hero=oathless][data-cards=a] .dim .card>.trim::before{content:'';position:absolute;left:calc(50% - 82px);top:calc(var(--k)*-48px - 58px);width:164px;height:61px;background:url(../../assets/frames/oathless-look.webp) 0 0/100% 100%}
+#game[data-hero=oathless][data-cards=a] .dim .card:is(.sel,:hover)>.trim::before{background-image:url(../../assets/frames/oathless-held.webp)}
+/* Oathless B: the gate. A wooden prayer board hangs in it, under the rope */
+#game[data-hero=oathless][data-cards=b] .cards{margin-top:52px;gap:52px}
+#game[data-hero=oathless][data-cards=b] .card{padding:10px 14px 8px}
+#game[data-hero=oathless][data-cards=b] .dim .card>.trim::before{content:'';position:absolute;left:calc(var(--k)*-52px);right:calc(var(--k)*-52px);top:calc(var(--k)*-34px);aspect-ratio:4;background:var(--rope) 0 0/100% 100%}
+#game[data-hero=oathless][data-cards=b] .card .tag{order:1;margin-top:4px;background:none;color:#3a1410;border-block:2px solid #3a141066}#game[data-hero=oathless][data-cards=b] .card .tag .rar{color:#fff}#game[data-hero=oathless][data-cards=b] .card>*{order:2}
+#game[data-hero=oathless][data-cards=b] .card :is(.pic,.pair){order:0;aspect-ratio:1.75;height:auto;background:none;clip-path:none;margin-top:4px}#game[data-hero=oathless][data-cards=b] .card .pic::before{content:none}#game[data-hero=oathless][data-cards=b] .card .pic::after{height:76%;top:60%}#game[data-hero=oathless][data-cards=b] .card .pic .icon.symbol{translate:0 14%;scale:.8}
+#game[data-hero=oathless][data-cards=b] .card .pair{background:radial-gradient(circle at 50% 60%,#0d0a10 0 37%,#0000 38%)}#game[data-hero=oathless][data-cards=b] .card h3{text-align:center}
+/* Oathless C: the banner. Black ink on red, hung from the blade */
+#game[data-hero=oathless][data-cards=c] .cards{margin-top:50px;gap:54px}
+#game[data-hero=oathless][data-cards=c] .card{padding:8px 14px 4px}
+#game[data-hero=oathless][data-cards=c] .card :is(.pic,.pair){aspect-ratio:2;height:auto;background:none;clip-path:none}#game[data-hero=oathless][data-cards=c] .card .pic::before{inset:10% -4%}#game[data-hero=oathless][data-cards=c] .card .pic::after,#game[data-hero=oathless][data-cards=c] .card .pair{background:#0d0a10}#game[data-hero=oathless][data-cards=c] .card .pic::after{height:98%;box-shadow:0 0 0 3px #d9a441}
+#game[data-hero=oathless][data-cards=c] .card .pic .key{background:#d9a441;color:#14121c;box-shadow:none}#game[data-hero=oathless][data-cards=c] .card h3{text-align:center;font-size:25px}#game[data-hero=oathless][data-cards=c] .card .tags{text-align:center}
+#game[data-cards] .dim .cards{margin-bottom:26px}#game[data-cards] .dim .card{container-type:inline-size}
+}
+/* narrower windows: thinner frames, so the cards still stand side by side */
+@media (min-width:641px) and (max-width:1129px) and (min-height:481px){#game[data-cards]{--k:.56}#game[data-cards] .dim .cards{gap:32px 34px}#game[data-cards] .dim .card{width:min(272px,calc((100vw - 170px)/3))}#game[data-cards] .dim .cards:has(.card:nth-child(4)) .card{width:min(214px,calc((100vw - 200px)/4))}#game[data-cards] .dim .card .pic .icon{max-width:100%}}
+/* phones: the plain layout of style.css and deck.css, in a thin frame */
+@media (max-width:640px),(max-height:480px){#game[data-cards]{--k:.3}#game[data-cards] .dim .card{padding:3px}#game[data-cards] .dim .card>.trim{filter:none}#game[data-cards] .dim .card:is(.sel,:hover){transform:none}#game[data-cards] .dim .card:is(.sel,:hover)>.trim{filter:drop-shadow(0 0 7px var(--lit))}}
+@media (max-width:640px){#game[data-cards] .dim .cards{gap:25px;margin-top:12px;width:calc(100% - 22px)}}
+@media (max-height:480px) and (min-width:641px){#game[data-cards] .dim .cards{gap:26px;margin-top:10px;width:calc(100% - 26px)}}
+
+/* what a chest gives, in the same frame, small */
+#game[data-cards] .dim:not(.big) .got{gap:34px;margin:14px 0}#game[data-cards] .dim:not(.big) .got>div{position:relative;border-color:#0000;box-shadow:none;animation:none}
+#game[data-cards] .got>div::after{content:'';position:absolute;inset:-20px;border:40px solid #0000;border-image:var(--fr) 192/1/0 round var(--v,stretch);pointer-events:none}
+#game[data-hero=nightveil][data-cards=c] .card .pips .new{background:#9a6bff;border-color:#17102e}
