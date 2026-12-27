@@ -1,5 +1,7 @@
 @font-face{font-family:Archivo;src:url(../../assets/fonts/archivo-normal.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 @font-face{font-family:Archivo;font-style:italic;src:url(../../assets/fonts/archivo-italic.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+@font-face{font-family:Hud Serif;font-style:italic;font-weight:800;src:url(../../assets/fonts/bodoni-hud.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Hud Gothic;src:url(../../assets/fonts/dela-hud.woff2) format('woff2');font-display:swap}
 :root{--ink:#0f0b1e;--navy:#1d1a6b;--ivory:#f1ecf4;--paper:#e8e2ec;--cobalt:#2f35c9;--silver:#b9bcc6;--orange:#f57a00;--dusk:#6d5bb5;--night:#0f0b1e;--red:#e0202c;
 --crack:#cdb7ff;--charge:#ff6a45;--launch:#8fe3ff;--tremor:#ffd257;--pile:#c3cbe0;--force:#ff9a2e;--knife:#dfe3f2;--slash:#c08cff;--shadow:#9d8bff;--mark:#f5e94a;--detonate:#ffb066;--veil:#8fc8ff;--cut:#eef2ff;--devour:#ff6b7a;--rush:#7cc0ff;--image:#c6a4ff;
 --gold:#ffc62e;--gild:linear-gradient(100deg,#ffe79a,#ffc62e 45%,#ffb000);

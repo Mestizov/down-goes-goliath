@@ -48,8 +48,10 @@ export const HYPER = 1.65;
 export const haste = t => 1 + .9 * ramp(t, 200, 660), tough = t => 1 + 1.5 * ramp(t, 300, 840);
 const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'fusebox', 'jumpercables']);          // lightning that is drawn as its own ability's
 
+// The camera went back by this much on 27 December 2026, and foes come from just outside the picture, so they come from further away. They hurry over the strip that was added, or every wave would come later and thinner
+const WIDER = 1.2, HURRY = 2.4;
 export class World {
-  constructor({seed = 1, hard = false, hyper = false, view = false, vw = 2320, vh = 1410, hero = 'talus', lean = false, worn = null, loot = null} = {}) {
+  constructor({seed = 1, hard = false, hyper = false, view = false, vw = 2784, vh = 1692, hero = 'talus', lean = false, worn = null, loot = null} = {}) {
     this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil'; this.oath = this.hero === 'oathless'; this.kinds = this.hero !== 'talus';          // kinds: no tags, no armor and no shooters, and abilities are Attacks, Traps or Defenses
     this.seed = seed; this.hard = hard; this.hyper = hyper; this.fast = hyper ? HYPER : 1; this.street = {...(this.hero === 'talus' ? STREET : this.H.street), ...(hard && this.H.hard.street)}; this.deal = hard && this.H.hard.deal || this.H.deal; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
     this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
@@ -152,7 +154,7 @@ export class World {
   stepFoes(dt) {
     const p = this.p, A = this.aug, frozen = this.frozen > 0; if (frozen) this.frozen -= dt;
     let hitBy = null, crowd = 0; const foes = this.foes, half = (this.frame = (this.frame || 0) + 1) & 1, wild = A.wildfire;
-    const hold = this.ways ? 1 / this.holdK() : 1, surf = A.crowdsurfing, bait1 = this.ways && (this.baits || A.huddled && this.heap); const lures = this.night && (this.lures.length > 0 || this.veiled), quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500;
+    const hold = this.ways ? 1 / this.holdK() : 1, surf = A.crowdsurfing, bait1 = this.ways && (this.baits || A.huddled && this.heap); const lures = this.night && (this.lures.length > 0 || this.veiled), quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500, edgeX = this.vw / 2 / WIDER, edgeY = this.vh / 2 / WIDER;
     for (let i = 0; i < foes.length; i++) {
       const f = foes[i]; if (f.dead) continue; if (f.held) { if (f.flash > 0) f.flash -= dt; f.kx = f.ky = 0; f.dragT = 0; continue; }          // in his hands, or on its way out of them
       if (f.flash > 0) f.flash -= dt; if (f.stunT > 0) f.stunT -= f.boss ? dt : dt * hold; if (f.rootT > 0) { f.rootT -= f.boss ? dt : dt * hold; if (f.rootT <= 0) { f.pinned = false; if (f.haul) { f.haul = false; this.drag(f, p.x, p.y, .4, 46); } } }
@@ -185,7 +187,7 @@ export class World {
       if (f.fixed) { f.x += f.fixed.vx * dt; f.y += f.fixed.vy * dt; f.face = f.fixed.vx > 0 ? 1 : -1; if (d > gone) { f.dead = true; this.unpile(f); continue; } }
       else if (f.wall) { const w = f.wall; w.k += 0; f.x += dx / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); f.y += dy / d * f.speed * dt * (f.stunT > 0 || frozen ? 0 : 1); }
       else if (!(f.stunT > 0 || f.rootT > 0 || frozen) && f.dragT <= 0) {
-        let s = f.speed * (f.final ? 1 : quick) * f.slow * (f.pile && !f.boss ? R.pileSlow : 1) * dt; if (A.wobblyknees && f.tremorT > 0) s *= .5; if (mad) s *= 1.3;
+        let s = f.speed * (f.final ? 1 : quick) * f.slow * (f.pile && !f.boss ? R.pileSlow : 1) * dt; if (A.wobblyknees && f.tremorT > 0) s *= .5; if (mad) s *= 1.3; if (Math.abs(dx) > edgeX || Math.abs(dy) > edgeY) s *= HURRY;
         if (!this.kinds) {
           if (f.T.runs) { if (f.sprint > 0) { f.sprint -= dt; s *= 1.8; } else if ((f.sprintK -= dt) <= 0 && f.deafT <= 0 && d < 620) { f.sprintK = 3.5 + this.rnd() * 2.5; f.sprint = 1; } }          // a Chaser: it runs you down
           if (f.T.shoots && f.deafT <= 0) { if ((f.shootK -= dt) <= 0 && d < 620 && this.bullets.length < 60) { f.shootK = 3 + this.rnd() * 2; this.enemyShot(f); } if (mad); else if (d < 330) s *= -.5; else if (d < 430) s = 0; }          // a Shooter: it stays back

@@ -37,13 +37,14 @@ export class Scene {
   spr(n, x, y, z, size, rot = 0, c = WHITE, a = 1, k = 1, flash = 0, stretch = 1) { const s = this.S[n], q = size / s.w; this.gl.spr(x, y - z, s.w * q * k * stretch, s.h * q, s.u0, s.v0, s.u1, s.v1, c[0], c[1], c[2], a, rot, 4, flash); }
   rise(n, x, y, size, up) { if (up <= 0) return; const s = this.S[n], q = size / s.w, k = Math.min(1, up), h = s.h * q * up; this.gl.spr(x, y + 6 - h / 2, s.w * q, h, s.u0, s.v0, s.u1, s.v0 + (s.v1 - s.v0) * k, 1, 1, 1, 1, 0, 4, up > 1.05 ? .5 : 0); }
   shadow(x, y, r, a = .8) { const s = this.S.shadow; this.gl.spr(x, y, r * 2.3, r * 1.1, s.u0, s.v0, s.u1, s.v1, a, a, a, a, 0, 4, 0); }
-  text(str, x, y, z, sz, a, c, flash) { let w = 0; for (const ch of str) w += this.S['n' + ch].w - 11; x -= w * sz / 2; for (const ch of str) { const s = this.S['n' + ch]; this.gl.spr(x + (s.w - 11) * sz / 2, y - z, s.w * sz, s.h * sz, s.u0, s.v0, s.u1, s.v1, c[0] * a, c[1] * a, c[2] * a, a, 0, 4, flash); x += (s.w - 11) * sz; } }
+  // set: which lettering (nums.js); wide: drawn out sideways; back: with what goes behind a crit
+  text(str, x, y, z, sz, a, c, flash, set, wide = 1, back = false) { let w = 0; for (const ch of str) w += this.S[set + ch].adv; const put = (s, px, pw, ph) => this.gl.spr(px, y - z, pw, ph, s.u0, s.v0, s.u1, s.v1, c[0] * a, c[1] * a, c[2] * a, a, 0, 4, flash); if (back) { const s = this.S[set], q = (w * 1.45 + 34) / s.w * sz; put(s, x, s.w * q * wide, s.h * Math.max(q, sz)); } let o = -w * sz * wide / 2; for (const ch of str) { const s = this.S[set + ch], d = s.adv * sz * wide; put(s, x + o + d / 2, s.w * sz * wide, s.h * sz); o += d; } }
   arrow(o, c) { const b = this.view, dx = o.x - b.x, dy = o.y - b.y, u = stage.LENS.high, hx = b.w / 2 - 34 * u, hy = b.h / 2 - 60 * u; if (Math.abs(dx) < hx + 30 && Math.abs(dy) < hy + 40) return; const k = Math.min(hx / Math.abs(dx || 1), hy / Math.abs(dy || 1)); this.spr('arrow', b.x + dx * k, b.y + dy * k, 0, 30 * u, Math.atan2(dy, dx), c); }
   foe(art, size, x, y, frame, face, rot, tint, flash, sq = 1) { // y: where its feet are on the screen. A turning body turns round its middle, not its feet
     const A = this.fm.foes[art], c = A.cell, fr = A.at[frame % A.at.length], sz = A.H * size * 1.12, oy = (.5 - A.foot) * sz, m = this.fm; let px = x, py = y + oy; if (rot) { const my = -sz * .2, vy = oy - my, cs = Math.cos(rot), sn = Math.sin(rot); px = x - vy * sn; py = y + my + vy * cs; }
     this.gl.spr(px, py, sz * face * sq, sz / sq, (fr[0] + .5) / m.w, (fr[1] + .5) / m.h, (fr[0] + c - .5) / m.w, (fr[1] + c - .5) / m.h, tint[0], tint[1], tint[2], 1, rot, 3, flash);
   }
-  body(art, size, x, y, z, turn, swing) { const A = this.fm.foes[art], sz = A.H * size * 1.12; this.foe(art, size, x, y - z + sz * .2, 0, 1, swing !== undefined ? swing + Math.PI / 2 : turn, WHITE, 0); }
+  body(art, size, x, y, z, turn, swing) { size *= 1.4; const A = this.fm.foes[art], sz = A.H * size * 1.12; this.foe(art, size, x, y - z + sz * .2, 0, 1, swing !== undefined ? swing + Math.PI / 2 : turn, WHITE, 0); }
 
   // which two drawings he is in: legs, and everything above the belt
   pose(w) {
@@ -87,7 +88,7 @@ export class Scene {
       if (!o.T) { this.spr('lamp', o.x, o.y, 34, 42); if (Math.floor(t * 9 + o.ph) % 9 !== 0) this.fx(K.light, o.x, o.y, 46, 64, 64, 0, 0, 0, 0, 0, PAL.tremor, .3, 0); continue; }
       const f = o, A = this.fm.foes[f.art], ice = w.frozen > 0 && !f.boss, fr = w.frozen > 0 && !f.final ? 0 : Math.floor(f.ph * A.fps * (f.fixed ? 2 : 1) + (f.fixed || f.wall ? t * A.fps : 0)), m = f.T.tint; let c = m ? m.map(v => v * 1.15) : WHITE; if (dim < 1) c = c.map(v => v * dim); if (ice) c = [c[0] * .6, c[1] * .85, c[2] * 1.3];
       const rot = f.air > 0 ? (1 - f.air / f.airT) * TAU * (f.kx > 0 ? 1 : -1) * (f.boss ? 0 : f.weight >= 1 ? .06 : 1) : f.kx * .0009, bob = f.T.float ? Math.sin(t * 5 + f.id) * 3 + 6 : 0;
-      this.foe(f.art, f.T.scale * f.size, f.x + (f.stunT > 0 ? Math.sin(t * 70 + f.id) * 1.6 : 0), f.y - f.z - bob, fr, f.face, rot, c, f.flash > 0 ? (f.flash > .055 ? .9 : .4) : f.breaking ? .6 : 0, f.flash > 0 ? 1 + f.flash * 2.4 : 1);
+      this.foe(f.art, f.T.scale * f.size * stage.swell(f), f.x + (f.stunT > 0 ? Math.sin(t * 70 + f.id) * 1.6 : 0), f.y - f.z - bob, fr, f.face, rot, c, f.flash > 0 ? (f.flash > .055 ? .9 : .4) : f.breaking ? .6 : 0, f.flash > 0 ? 1 + f.flash * 2.4 : 1);
       if (f.charge > 0 && lit++ < 80) stage.drawCharge(this, f);
     }
     g.flushSprites(); g.flushShapes();

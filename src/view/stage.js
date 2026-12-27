@@ -14,8 +14,11 @@ const TAU = Math.PI * 2, WHITE = [1, 1, 1], SIZE = {chest: 50, augment: 48, brea
 // across the picture takes him about 14 seconds; in the source's own demo it is 13.
 //   high   how much street fits in the picture (1 is the old, close camera)     pitch, fov   the 3D camera's tilt and lens, in degrees
 //   small  how much bigger the little things are drawn, so gems, gifts, marks and numbers can still be read from up there
-export const LENS = {high: 2.3, pitch: 70, fov: 24, get small() { return Math.sqrt(this.high); }};
-export function frame(a) { const h = LENS.high; let H = 563 * h, W = H * a; if (W < 1100) { W = 1100; H = W / a; } if (W > 1240 * h) { W = 1240 * h; H = W / a; } return [W, H]; }
+export const LENS = {high: 2.76, pitch: 70, fov: 24, get small() { return Math.sqrt(this.high); }};
+// "make the mobs scale closer to our character size then zoom out" (Christan, 27 December 2026): how much bigger each foe is drawn than it was before that. The small ones most; bosses only
+// as much as the camera went back. What can be hit, and how close a foe has to come to hurt, stay the same
+export const swell = f => f.boss ? 1.2 : f.r < 20 ? 1.65 : 1.35;
+export function frame(a) { const h = LENS.high; let H = 563 * h, W = H * a; if (W < 480 * h) { W = 480 * h; H = W / a; } if (W > 1240 * h) { W = 1240 * h; H = W / a; } return [W, H]; }
 
 // THE HOUR. The run goes from noon to dusk, and Goliath comes out on bare poster paper, where only ink and red are left.
 //   hue  what the light does to the street        air  the colour of the shade on everything solid        dusk  the colour of the shadows on the street, and how strong

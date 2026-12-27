@@ -56,7 +56,7 @@ export function installOath(W) {
   P.strike = function (list, dmg, o) {
     const A = this.aug, cut = !!o.cut || this.isCut(o); if (cut && !o.cut) this.fire('everyblade'); list = list.filter(f => !f.dead); const out = {n: list.length, killed: 0}; if (!list.length) return out;
     if (cut) { this.made.cut++; if (A.bareblade) dmg *= D.bare; if (A.heavyhand && !o.each && list.length <= 2) { dmg *= D.heavy; this.fire('heavyhand'); } }
-    const opt = {src: o.src, cut, kw: o.kw || null, big: o.big, img: o.img, wolf: o.wolf, made: o.made}, line = this.line();
+    const opt = {src: o.src, cut, kw: o.kw || null, big: o.big, img: o.img, wolf: o.wolf, made: o.made, crit: o.src === 'counter' || !!o.at?.hard}, line = this.line();
     for (const f of list) {
       if (f.dead) continue; this.hit(f, dmg, opt); if (o.img) f.imgAt = this.t;
       if (cut && !f.dead && !A.bareblade && !f.boss && !f.final && f.hp < f.maxHp * line) { this.paid.cut++; this.fxd('finish', f.x, f.y - f.z, {ang: o.ang}); this.hit(f, f.hp + 1, opt); }
@@ -73,7 +73,7 @@ export function installOath(W) {
     if (this.cur?.copy) return {k: 1, again: false, at: this.cur.mute ? null : {}}; const A = this.aug; let k = 1;
     if (this.answers > 0) { this.answers--; k *= D.answerMul; this.fire('answer'); } if (this.sprung) { this.sprung = false; if (A.runningstart) { k *= D.start; this.fire('runningstart'); } }
     const again = !!A.twinshadow && this.rushing() && ++this.twinN % 2 === 0; if (again) this.fire('twinshadow'); if (this.eaten > 0) this.letOut(ang); if (this.sharp) { this.sharp = false; this.fire('sharpturn'); }
-    if (A.followmylead && ++this.leads % D.lead === 0) { const p = this.p, len = D.imgLen * 1.3 * this.mul.area; this.fire('followmylead'); this.runLines(Array.from({length: Math.min(D.imgMost, 1 + this.moreOut())}, (_, i) => ({x: p.x, y: p.y, a: ang + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .4, len})), {}); } return {k, again, at: {}};
+    if (A.followmylead && ++this.leads % D.lead === 0) { const p = this.p, len = D.imgLen * 1.3 * this.mul.area; this.fire('followmylead'); this.runLines(Array.from({length: Math.min(D.imgMost, 1 + this.moreOut())}, (_, i) => ({x: p.x, y: p.y, a: ang + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * .4, len})), {}); } return {k, again, at: {hard: k >= 2}};
   };
 
   // ── Devour
