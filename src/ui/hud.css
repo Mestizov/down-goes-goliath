@@ -79,3 +79,6 @@
 /* a phone on its side: the keywords go on to a second line before they reach the clock */
 @media (max-height:480px) and (min-width:560px){#hud .left :is(.kws,.pows){flex-wrap:wrap;width:max-content;max-width:calc(50vw - 92px - var(--sl))}}
 @media (prefers-reduced-motion:reduce){#hud .bar.struck,.slot.is-ready{animation:none!important}}
+
+/* phones: news stands clear of the row of powers, the mood word and Goliath's name */
+@media (max-width:640px){#hud .toasts .news{top:calc(200px + var(--st))}}@media (max-height:480px) and (min-width:560px){#hud .toasts .news{top:94px}}
