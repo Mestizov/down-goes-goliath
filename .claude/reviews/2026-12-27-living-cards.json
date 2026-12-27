@@ -1,56 +1,73 @@
 {
-  "work": "Living ink art over the cards, one per fighter, and how the cards come in",
-  "team": "art",
-  "session": "cse_011fmBmG4E3nc6YBhRpuB5j2",
-  "base": "a04651d",
-  "head": "cd37db2",
-  "rounds": [
-    {
-      "at": "2026-12-27T21:12:00Z",
-      "base": "a04651d",
-      "head": "140e50e",
-      "part": "nine frames, thrown away afterwards because the owner turned them down",
-      "reviewer": {
-        "agent": "aabc525500ad91a7f",
-        "model": "claude-opus-5-6",
-        "verdict": "FIX",
-        "findings": 8,
-        "not_checked": [
-          "real phones, Safari, Firefox",
-          "sound",
-          "special choices",
-          "rotating during an entrance"
-        ]
-      },
-      "monitor": {
-        "agent": null,
-        "model": null,
-        "verdict": "not started: the owner turned the frames down before the report came in",
-        "cut_corners": []
-      }
-    },
-    {
-      "at": "2026-12-27T21:42:00Z",
-      "base": "a04651d",
-      "head": "cd37db2",
-      "reviewer": {
-        "agent": "a6584ace40a14f542",
-        "model": "claude-opus-5-6",
-        "verdict": "FIX",
-        "findings": 6,
-        "not_checked": [
-          "real phones, Safari, Firefox, real gamepad, sound",
-          "3D view beyond one screen",
-          "Master, One Fist and Signature Move screens"
-        ]
-      },
-      "monitor": {
-        "agent": "a81f6f0e7958093b7",
-        "model": "claude-opus-5-5",
-        "verdict": "SOUND",
-        "cut_corners": []
-      }
-    }
-  ],
-  "outcome": "open"
+ "work": "Living ink art over the cards, one per fighter, and how the cards come in",
+ "team": "art",
+ "session": "cse_011fmBmG4E3nc6YBhRpuB5j2",
+ "base": "a04651d",
+ "head": "cd37db2",
+ "rounds": [
+  {
+   "at": "2026-12-27T21:12:00Z",
+   "base": "a04651d",
+   "head": "140e50e",
+   "part": "nine frames, thrown away afterwards because the owner turned them down",
+   "reviewer": {
+    "agent": "aabc525500ad91a7f",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 8,
+    "not_checked": [
+     "real phones, Safari, Firefox",
+     "sound",
+     "special choices",
+     "rotating during an entrance"
+    ]
+   },
+   "monitor": {
+    "agent": null,
+    "model": null,
+    "verdict": "not started: the owner turned the frames down before the report came in",
+    "cut_corners": []
+   }
+  },
+  {
+   "at": "2026-12-27T21:42:00Z",
+   "base": "a04651d",
+   "head": "cd37db2",
+   "reviewer": {
+    "agent": "a6584ace40a14f542",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 6,
+    "not_checked": [
+     "real phones, Safari, Firefox, real gamepad, sound",
+     "3D view beyond one screen",
+     "Master, One Fist and Signature Move screens"
+    ]
+   },
+   "monitor": {
+    "agent": "a81f6f0e7958093b7",
+    "model": "claude-opus-5-5",
+    "verdict": "SOUND",
+    "cut_corners": []
+   }
+  },
+  {
+   "at": "2026-12-27T22:05:00Z",
+   "base": "a04651d",
+   "head": "2196d5b",
+   "reviewer": {
+    "agent": "ae93696140ba5169f",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 6,
+    "not_checked": []
+   },
+   "monitor": {
+    "agent": null,
+    "verdict": "not started: the owner asked for another concept while the report came in",
+    "cut_corners": []
+   }
+  }
+ ],
+ "outcome": "stopped: the owner changed the direction; the new concept is reviewed in 2026-12-27-swimming-wolf.json"
 }
