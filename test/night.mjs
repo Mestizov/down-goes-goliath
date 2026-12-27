@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-import {World} from '../src/sim/world.js'; import {listHtml, choiceHtml} from '../src/ui/cards.js'; import {N} from '../src/data/nightveil.js'; import {HEROES} from '../src/data/heroes.js'; import {ULT} from '../src/data/unleashed.js'; import {NK} from '../src/sim/night.js';
-=======
-import {World} from '../src/sim/world.js'; import {listHtml, choiceHtml} from '../src/ui/cards.js'; import {N, STREET} from '../src/data/nightveil.js'; import {HEROES} from '../src/data/heroes.js'; import {ULT} from '../src/data/unleashed.js';
->>>>>>> origin/claude/project-thread-63k0im
+import {World} from '../src/sim/world.js'; import {listHtml, choiceHtml} from '../src/ui/cards.js'; import {N, STREET} from '../src/data/nightveil.js'; import {HEROES} from '../src/data/heroes.js'; import {ULT} from '../src/data/unleashed.js'; import {NK} from '../src/sim/night.js';
 // What Nightveil's cards promise, one check for each promise that was once broken. node test/night.mjs
 let bad = 0, n = 0; const check = (ok, what) => { n++; if (!ok) { bad++; console.log('  FAIL', what); } };
 function make(ids, {boons = [], ult = [], seed = 3} = {}) {          // 'smoke5b': rank 5, second fork
