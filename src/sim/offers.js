@@ -26,7 +26,7 @@ import {TIES} from './ties.js';
 //   stats                 from the first level-up (heroes.js, `statsFrom`)
 export const ODDS = {ownedOdd: .3, ownedEven: .6, kin: 1.6, more: 1.2, stat: 1, fit: 2, near: 1.5, wake: 5, outside: .5, strayMax: 4, ownedLess: 1 / 3, own: 1.5, ownMore: 2, fitDeck: 3.5, lateFrom: 420, needy: 3.5, tieTalus: .7};          // the last three: Nightveil's. own: a Boon made for one ability · fitDeck: a link that Unleashes one, which is harder to meet among a hundred Boons          // how many keywords a run may hold, and how many abilities make up the opening, is the character's own (heroes.js)
 // Cards that would do nothing are never offered: a keyword nobody puts on foes, a tag none of his attacks have, a rule another card has replaced.
-export const SHOTS_FROM = 540, ARMOR_FROM = 240;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
+export const SHOTS_FROM = 630, ARMOR_FROM = 420;          // when the street starts to send enough foes that shoot, and enough in armor, for a card about them to be worth taking
 export function installOffers(W) {
   const P = W.prototype;
   // Talus: every run is dealt a part of his cards (STREET, `pool`), so two runs in a row are not made of the same ones. The same share of each keyword's abilities, of each kind of Augment and of the
