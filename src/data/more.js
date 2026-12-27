@@ -204,7 +204,7 @@ export const AUGMENTS = [
   own('haymaker', 'windup', 'Wind It Up', 1, '*Each foe you hit with another Melee attack makes Haymaker ready 0.05 seconds sooner*, up to 0.5 seconds for each attack.', {role: 'more'}),
   own('haymaker', 'swingthrough', 'Swing Through', 2, '*When Haymaker kills a foe, the damage that was left over goes on to the next foe in the line*, on top of the damage that foe takes anyway.', {role: 'sets'}),
   own('haymaker', 'counterpunch', 'Counterpunch', 1, '*When a Guard blocks a hit, or one hit takes 10 HP or more, Haymaker goes off at once* as if your Force bar were full. At most once every 2 seconds.', {role: 'by'}),
-  own('beatdown', 'notfinished', 'Not Finished', 1, '*Each foe Beatdown kills adds 1 punch to your next Beatdown*, up to 12. Foes killed by a Shatter don\'t count.', {role: 'more'}),
+  own('beatdown', 'notfinished', 'Not Finished', 1, '*Each foe Beatdown kills adds 1 punch to your next Beatdown*, up to 12. Foes killed by a Shatter or by another keyword\'s effect don\'t count.', {role: 'more'}),
   own('beatdown', 'lookatme', 'Look at Me', 1, '*While Beatdown hits a foe, the foes near it stop and watch.* Those foes don\'t walk or attack until Beatdown is over. Bosses still do.', {role: 'sets'}),
   own('beatdown', 'tagin', 'Tag In', 2, '*Every 6th foe that Shatters starts another Beatdown* on the highest-HP foe next to it. Shatters from Beatdown don\'t count.', {role: 'by'}),
   own('skyvault', 'noelevator', 'No Elevator', 1, '*Every Crash near you makes Skyvault ready 0.3 seconds sooner*, up to 3 seconds for each jump. Crashes from Skyvault don\'t count.', {role: 'more'}),

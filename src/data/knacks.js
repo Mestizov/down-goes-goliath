@@ -102,7 +102,7 @@ const OWN = [
   N('firstinline', 'First in Line', 'Your first Ambush in each Veil deals {v}% more damage.', [40, 60, 90, 150], {key: 'veil'}),
   N('wronglead', 'Wrong Lead', 'You deal {v}% more damage to foes that are going for a Shadow instead of you.', [15, 23, 35, 55], {key: 'shadow', lure: true}),
   N('paidinfull', 'Collected Debts', 'You heal {v} HP when a Marked boss dies.', [12, 18, 28, 45], {key: 'mark'}),
-  N('emptystreet', 'Empty Street', 'While fewer than 10 foes are on screen, your abilities are ready {v}% sooner. This does nothing for abilities that never stop.', [15, 23, 35, 55]),
+  N('emptystreet', 'Empty Street', 'While fewer than 10 foes are on screen, your abilities are ready {v}% sooner. Abilities that have no wait between uses get nothing from this.', [15, 23, 35, 55]),
   N('lookbothways', 'Look Both Ways', 'Your Trap abilities have a {v}% bigger AoE.', [10, 15, 23, 38], {type: 'trap'}),
   N('insidejob', 'Inside Job', 'You deal {v}% more damage to foes that are stunned, slowed or pinned.', [12, 18, 28, 45]),
   N('lastpage', 'Last Page', 'You deal {v}% more damage to Goliath for each boss you killed before Goliath.', [2, 3, 5, 8]),
