@@ -27,7 +27,7 @@ export function installKit(W) {
   // everything derived from what you hold: live numbers, tags, what your kit can make and spend
   P.recount = function () {
     const b = this.body, m = this.mul;
-    m.dmg = 1 + .08 * (b.might || 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = 1 + .053 * (b.tempo || 0); m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
+    m.dmg = 1 + .08 * (b.might || 0); m.area = 1.15 + .06 * (b.reach || 0) /* 1.15: a little more reach all round, for the high camera */; m.tempo = (1 + .053 * (b.tempo || 0)) * this.fast; m.armor = 1.5 * (b.armor || 0); m.speed = 1 + .06 * (b.speed || 0); m.magnet = 1 + .3 * (b.magnet || 0); m.mend = .4 * (b.mend || 0);
     if (this.night) this.trades(m); this.flags = {}; for (const k of KEYS) this.res[k] = 0;
     for (const ab of this.abilities) if (!ab.silent) { if (this.kinds) this.res[ab.def.home]++; if (ab.fork) this.flags[ab.def[ab.fork].id] = true; if (ab.both) this.flags[ab.def[otherSide(ab)].id] = true; }
     if (this.ways) this.payAll(); this.derive(); this.countAttrs();
@@ -71,7 +71,7 @@ export function installKit(W) {
   // something thrown in an arc that lands on a spot. Ricochet makes it bounce to one more
   P.lob = function (x, y, r, fn, t = .28, show = true) {
     const mail = this.fifth(this.cur?.id), hit = (x, y) => { const was = this.mailed; this.mailed = mail; fn(x, y, mail ? 1.5 : 1); this.mailed = was; }; if (mail) r *= 1.5;          // Something Heavier: a thing he lobs is a Projectile as well
-    if (show) this.boom('fall', x, y, r, {t}); this.later(t, () => { hit(x, y); const q = this.aug.ricochet && this.nearestFrom({x, y}, 360, q => dist(q.x - x, q.y - y) > r * .8); if (!q) return this.drop1(x, y); this.fire('ricochet'); const x2 = q.x, y2 = q.y; this.boom('fall', x2, y2, r, {t: .3}); this.later(.3, () => { hit(x2, y2); this.drop1(x2, y2); }); });
+    const again = .3 / this.fast; t /= this.fast; if (show) this.boom('fall', x, y, r, {t}); this.later(t, () => { hit(x, y); const q = this.aug.ricochet && this.nearestFrom({x, y}, 360, q => dist(q.x - x, q.y - y) > r * .8); if (!q) return this.drop1(x, y); this.fire('ricochet'); const x2 = q.x, y2 = q.y; this.boom('fall', x2, y2, r, {t: again}); this.later(again, () => { hit(x2, y2); this.drop1(x2, y2); }); });
   };
   // anything but a boss, and nobody already in the air or in his hands
   P.canGrab = function (f) { return !f.dead && !f.boss && !f.final && !f.held && !f.balled && !f.fixed && !f.wall && !(f.air > 0); };
@@ -177,7 +177,7 @@ export const K = {
     cast(w, ab, s) {
       const at = []; for (let i = 0; i < s.n; i++) { const c = w.thickest(330, s.r, at); if (c) at.push(c); } if (!at.length) return false; w.act('hammer', w.aim(at[0]), .45);
       for (const c of at) { w.boom('live', c.x, c.y, s.r); w.zone({x: c.x, y: c.y, r: s.r, life: s.life * (w.forkIs(ab, 'slowburn') ? 2 : 1), every: .5, k: .02, kind: 'live', end: z => { if (!z.gone && w.forkIs(ab, 'powderkeg')) ab.st.blow(z, 5); },
-        move: ab.rank >= 5 ? (z, dt) => { let g = null, bd = 260 ** 2; for (const f of w.near(z.x, z.y, 260)) { const d = (f.x - z.x) ** 2 + (f.y - z.y) ** 2; if (d < bd) { bd = d; g = f; } } if (g && bd > 100) { const d = Math.sqrt(bd); z.x += (g.x - z.x) / d * 70 * dt; z.y += (g.y - z.y) / d * 70 * dt; } } : null,
+        move: ab.rank >= 5 ? (z, dt) => { let g = null, bd = 260 ** 2; for (const f of w.near(z.x, z.y, 260)) { const d = (f.x - z.x) ** 2 + (f.y - z.y) ** 2; if (d < bd) { bd = d; g = f; } } if (g && bd > 100) { const d = Math.sqrt(bd); const v = 70 * w.fast * dt; z.x += (g.x - z.x) / d * v; z.y += (g.y - z.y) / d * v; } } : null,
         tick(z) { const down = () => w.near(z.x, z.y, z.r).filter(f => !(f.air > 0)); if (ab.ult && (z.n = (z.n || 0) + 1) % 2 === 0) { w.boom('upheave', z.x, z.y, z.r, {hot: true}); w.blow(down, s.dmg * 1.5, {src: ab.id, charges: 1, launch: f => ({dmg: s.dmg * 2, ang: Math.atan2(f.y - z.y, f.x - z.x), throw: 40})}); return; } w.blow(down().filter(f => w.touch(f, 'live', .4)), s.dmg, {src: ab.id, charges: 1}); }}); }
     }},
   roar: {cast(w, ab, s) {

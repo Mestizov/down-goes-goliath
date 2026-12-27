@@ -11,9 +11,9 @@ export const NK2 = {
   whatgoesup: {cast(w, ab, s) {
     if (ab.ult) return false; const p = w.p; if (!w.nearest(400)) return false; w.act('toss', undefined, .4); w.fxn('flick', p.x, p.y, {ang: -1.57, src: ab.id});
     const one = w.forkIs(ab, 'oneaddress'), stay = w.forkIs(ab, 'leftstanding'), use = w.rainN = (w.rainN || 0) + 1, lead = .2;
-    // they find their crowd a moment before they land, so their fall can be seen. A crowd that Knives of another use are falling on is left to them, while there is another one
+    // they find their crowd a moment before they land, so their fall can be seen. A crowd that Knives of another use are falling on is left to them while another is at least half as big. A boss is never left
     const wave = () => {
-      const on = w.rains = (w.rains || []).filter(q => w.t - q.t < .5), not = on.filter(q => q.use !== use), c = one ? w.toughest(420) : not.length && (w.thickest(240, s.r, not) || w.thickest(420, s.r, not)) || w.thickest(240, s.r) || w.thickest(420, s.r); if (!c) return; if (!one) on.push({x: c.x, y: c.y, t: w.t, use});
+      const on = w.rains = (w.rains || []).filter(q => w.t - q.t < .5), not = on.filter(q => q.use !== use), c0 = one ? w.toughest(420) : w.thickest(240, s.r) || w.thickest(420, s.r); if (!c0) return; const c1 = !one && not.length && !w.near(p.x, p.y, 420).some(f => f.boss || f.final) && (w.thickest(240, s.r, not) || w.thickest(420, s.r, not)), c = c1 && c1.n * 2 >= c0.n ? c1 : c0; if (!one) on.push({x: c.x, y: c.y, t: w.t, use});
       const at = Array.from({length: s.n}, (_, i) => { const a = w.rnd() * TAU, d = Math.sqrt(w.rnd()) * (one ? 14 : s.n > 1 ? s.r : 0); return {x: c.x + Math.cos(a) * d, y: c.y + Math.sin(a) * d, t: lead + i * .03}; }), wide = s.wide * w.mul.area * (s.big ? 1.8 : 1);
       w.fxn('rain', c.x, c.y, {src: ab.id, at, r: wide * .5}); for (const q of at) w.later(q.t, () => w.fallKnife(q.x, q.y, wide, s.dmg, ab.id, stay, true));
     };
@@ -131,9 +131,10 @@ export function installPool(W) {
   P.rest = function (ab) { return (ab.s.cd || 1) * (this.aug.favoritetool && ab === this.favorite() ? .75 : 1); };
   // its numbers for this one use
   P.primed = function (ab, s, blade, lent) {
-    let k = 1; const A = this.aug, big = A.onebigknife && s.n > 1 && (ab.id === this.H.first || ab.id === 'batblade' || ab.id === 'flock' || ab.id === 'whatgoesup' && !ab.ult); if (blade && this.alibi) k *= 2; if (lent) k *= 1.6; if (this.knack.patienthand && ab.idleT >= .95) k *= 1 + this.knack.patienthand / 100; if (ab.id === 'deathmark' && this.tally) k *= 1 + this.tally * .04; if (ab.id === 'fade' && this.calmFor) k *= 1 + this.calmFor * .1; if (ab.id === 'cutthroat' && A.onaroll) k *= this.rolling(); if (k === 1 && !big) return s;
+    let k = 1; const A = this.aug, big = this.oneBig(ab, s, ab.ult); if (blade && this.alibi) k *= 2; if (lent) k *= 1.6; if (this.knack.patienthand && ab.idleT >= .95) k *= 1 + this.knack.patienthand / 100; if (ab.id === 'deathmark' && this.tally) k *= 1 + this.tally * .04; if (ab.id === 'fade' && this.calmFor) k *= 1 + this.calmFor * .1; if (ab.id === 'cutthroat' && A.onaroll) k *= this.rolling(); if (k === 1 && !big) return s;
     const o = {...s, big}; if (o.dmg) o.dmg *= k * (big ? s.n : 1); if (o.boost) o.boost *= k; if (big) o.n = 1; return o;
   };
+  P.oneBig = function (ab, s, ult) { return this.aug.onebigknife && s.n > 1 && (ab.id === this.H.first || ab.id === 'batblade' || ab.id === 'flock' || ab.id === 'whatgoesup' && !ult); };
   P.rolling = function () { if (this.t - this.rollT > 5) this.roll = 0; return 1 + .1 * this.roll; };
   P.wentOff = function (ab, k, s, blade) {
     if (this.nowIn) return; const A = this.aug, type = ab.def.type; ab.idleT = 0; if (blade && this.alibi) { this.alibi = null; this.fire('alibi'); } if (ab.id === 'fade') this.calmFor = 0; if (type === 'cover' && A.alibi) this.alibi = ab; 
@@ -143,7 +144,7 @@ export function installPool(W) {
   P.everyThird = function (ab) { if (ab.def.type !== 'trap' || !this.aug.twojobs || ++this.trapN % 3) return false; this.fire('twojobs'); return true; };
   P.favorite = function () { let b = null; for (const a of this.abilities) if (!a.silent && (!b || a.rank >= b.rank)) b = a; return b; };
   P.sooner = function (id, by) { const a = this.abilities.find(a => a.id === id && !a.silent); if (!a || !(a.cd > 0)) return false; a.cd = Math.max(0, a.cd - by); return true; };
-  P.useNow = function (id, how, use) { const a = this.abilities.find(a => a.id === id && !a.silent); if (!a) return false; a.st.now = how; const was = this.cur; this.cur = a; const ok = use(this, a, this.primed(a, a.s)) !== false; this.cur = was; a.st.now = null; if (ok) { a.casts++; a.idleT = 0; a.cd = this.rest(a); if (id === 'fade') this.calmFor = 0; } return ok; };
+  P.useNow = function (id, how, use) { const a = this.abilities.find(a => a.id === id && !a.silent); if (!a) return false; a.st.now = how; const was = this.cur; this.cur = a; const ok = use(this, a, this.primed(a, a.s)) !== false; this.cur = was; a.st.now = null; if (ok) { a.idleT = 0; a.cd = this.rest(a); if (id === 'fade') this.calmFor = 0; this.also(a); } return ok; };
   // a Knife that comes down: it hits everybody where it lands, and with Left Standing it stays there
   P.fallKnife = function (x, y, r, dmg, src, stay, seen) {
     const keen = this.count(), h = {vx: 0, vy: 1, src, dmg: dmg * (keen ? this.keenMul() : 1)}; this.made.knife++; this.fxn('strike', x, y, {ang: 1.57, r: r * .5, fall: true, seen, keen, src});
@@ -230,24 +231,27 @@ export function installPool(W) {
     this.as(ab, () => { const p = this.p;
       if (ab.id === 'upyoursleeve') { const was = st.up; st.up = s.n; st.gap = 0; k.step(this, ab, s, 0); ok = ab.casts > casts; if (!ok) st.up = was; }
       else if (ab.id === 'badfeeling') { const l = this.near(p.x, p.y, s.r).slice(); ok = l.length > 0; for (const f of l) { this.addMark(f, s.dmg, {src: ab.id, holds: true}); this.hit(f, s.dmg, src(ab.id)); } }
-      else if (ab.id === 'lastbreath') { const was = st.set; st.set = true; k.unveil(this, ab, s); ok = ab.casts > casts; if (!ok) st.set = was; }
+      else if (ab.id === 'lastbreath') { const was = st.set; st.set = true; k.unveil(this, ab, s); ok = ab.casts > casts; st.set = was; }
       else if (ab.id === 'hollowcloak') this.onBlock?.(null);
       else if (ab.id === 'wireddoor') { const l = (st.l || []).filter(z => !z.gone && !z.lit); if (at) { st.now = 1; ok = k.cast(this, ab, s) !== false; st.now = null; } else if (l.length) for (const z of l) z.trip(0); else ok = k.cast(this, ab, s) !== false; }          // a Shadow leaves a wire of its own
       else { if (this.steadyOn(ab)) ab.ult = false; st.now = ab.id === 'shadowstep' ? p.face : 1; ok = k.cast(this, ab, s) !== false; st.now = null; ab.ult = ult; } });
     ab.cd = cd; ab.casts = casts; ab.st = mine; if (at) this.giveBack(real); this.nowIn = false; if (ok && ab.id === 'fade') this.calmFor = 0; if (ok && lent) this.fire('doublelife'); return ok;
   };
-  P.also = function (ab) { this.tieUsed(ab); if (this.everyThird(ab)) this.later(.5, () => { if (this.abilities.includes(ab)) this.goNow(ab); }); };
+  P.also = function (ab) { this.tieUsed(ab); this.twice(ab); };
+  P.twice = function (ab) { if (this.everyThird(ab)) this.later(.5, () => { if (this.abilities.includes(ab)) this.goNow(ab); }); };
   P.watchTies = function (dt) {
+    if (this.aug.twojobs) for (const ab of this.abilities) if (ab.def.type === 'trap' && this.steadyOn(ab) && (ab.jobsT = (ab.jobsT || 0) + dt) >= 3) { ab.jobsT = 0; this.twice(ab); }
     if (!this.tied) return; const done = new Set(); for (const id in this.tied) { const ab = this.tieOf(id); if (!ab || done.has(ab)) continue; done.add(ab); let n = ab.casts - (ab.sawN ?? ab.casts); ab.sawN = ab.casts; if (this.steadyOn(ab) && (ab.steadyT = (ab.steadyT || 0) + dt) >= 3) { ab.steadyT = 0; n = 1; } if (n > 0) this.tieUsed(ab); }
   };
   P.tieUsed = function (ab) {
     const p = this.p, id = ab.id;
     if (this.tiedOn('oncemore', id) && (ab.moreN = (ab.moreN || 0) + 1) >= 3 && !(this.t - this.moreT < 1.5)) { ab.moreN = 0; this.moreT = this.t; this.later(.4, () => { if (this.tieOf('oncemore') === ab && this.goNow(ab)) this.fire('oncemore'); }); }
     if (this.tiedOn('oneforyou', id) && !(this.t - this.youT < 1)) { const l = this.near(p.x, p.y, 380).slice().sort((a, b) => d2(a, p) - d2(b, p)).slice(0, 5); if (l.length) { this.youT = this.t; this.fire('oneforyou'); this.mirror(l[0], this.boonDmg('knife') * 2, id); for (const f of l) this.knife({x: p.x, y: p.y, ang: this.aim(f), dmg: this.boonDmg('knife') * 2, src: id, pierce: 3}); } }
-    if (this.tiedOn('overthere', id) && !(this.t - this.overT < 1)) { const q = standing(this).pop(); if (q) this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.overT = this.t; this.fire('overthere'); } }); }
+    if (this.tiedOn('overthere', id) && !(this.t - this.overT < 1)) { const q = standing(this).pop(); if (q) { this.overT = this.t; this.later(.15, () => { if (this.shades.includes(q) && this.goNow(ab, .5, q)) { q.hitT = this.t; q.act = 'cut'; this.fire('overthere'); } else this.overT = -99; }); } }
   };
   P.tieWound = function () { const ab = this.tieOf('hadtoask'); if (ab && !(this.t - this.askT < 3) && this.goNow(ab)) { this.askT = this.t; this.fire('hadtoask'); this.also(ab); } };
-  P.tieVeil = function (k = this.veiled ? 'lookIn' : 'lookOut') { const ab = this.tieOf('whiletheylook'); if (!ab) return; if (this.nowIn) { this.later(0, () => this.tieVeil(k)); return; }          // the Veil began in the middle of what another Boon set off: right after it
+  // Last Breath goes off by itself when a Veil ends: then that is its use, not one more
+  P.tieVeil = function (k = this.veiled ? 'lookIn' : 'lookOut') { const ab = this.tieOf('whiletheylook'); if (!ab || k === 'lookOut' && ab.st.own === this.t) return; if (this.nowIn) { this.later(0, () => this.tieVeil(k)); return; }          // the Veil began in the middle of what another Boon set off: right after it
     if (this.t - this[k] < 2) return; if (this.goNow(ab)) { this[k] = this.t; this.fire('whiletheylook'); this.also(ab); } };
   P.tieSlain = function (f, o) {
     const id = o.src, w = this; if (!id) return;
