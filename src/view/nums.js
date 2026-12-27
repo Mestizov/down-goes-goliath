@@ -31,10 +31,10 @@ const MOVE = {
   O: (t, c) => { const q = 1 - Math.exp(-t * 26); return {k: c ? 1.35 - .35 * q : 1, x: (q - 1) * 26, z: 10 + (t > .12 ? (t - .12) * 46 : 0), wide: 2.1 - 1.1 * q}; },
 };
 export function drawNums(r, nums, hero, small) {
-  const set = SETS[hero] || 'T', move = MOVE[set]; let bare = nums.reduce((q, n) => q + !!n.crit, 0) - 9;          // the newest nine crits have something behind them: more would be one big blot
+  const set = SETS[hero] || 'T', move = MOVE[set]; let bare = nums.reduce((q, n) => q + !!n.crit, 0) - 9;          // the newest nine crits have something behind them: more would be one big blot, so the older ones also shrink
   for (const last of [false, true]) for (const n of nums) {          // crits go on top
-    if (!!n.crit !== last) continue; const t = n.t, L = lifeOf(n), m = move(t, n.crit, n.vx < 0 ? -1 : 1), end = clamp((L - t) / .16), str = say(Math.round(n.v));
-    const sz = Math.min(2, .62 + Math.log10(Math.max(1, n.v)) * .2 + (n.big ? .22 : 0)) * (n.crit ? .60 : set === 'N' ? .54 : .48) * small * m.k;
-    r.text(str, n.x + m.x * small * .6, n.y, n.z + m.z, sz, end, n.crit ? [1, 1, 1] : KEYED[n.kw] || PLAIN[set], n.crit && t < .04 ? .35 : 0, set + (n.crit ? '!' : ''), m.wide, n.crit && --bare < 0);
+    if (!!n.crit !== last) continue; const plain = n.crit && --bare >= 0, t = n.t, L = lifeOf(n), m = move(t, n.crit, n.vx < 0 ? -1 : 1), end = clamp((L - t) / .16), str = say(Math.round(n.v));
+    const sz = Math.min(2, .62 + Math.log10(Math.max(1, n.v)) * .2 + (n.big ? .22 : 0)) * (n.crit ? .60 : set === 'N' ? .54 : .48) * small * m.k * (plain ? .66 : 1);
+    r.text(str, n.x + m.x * small * .6, n.y, n.z + m.z, sz, end, n.crit ? [1, 1, 1] : KEYED[n.kw] || PLAIN[set], n.crit && t < .04 ? .35 : 0, set + (n.crit ? '!' : ''), m.wide, n.crit && !plain);
   }
 }
