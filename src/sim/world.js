@@ -34,11 +34,11 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   weak, slow   the damage and the pace of a rank 1 ability, as a share of what it has at rank 5. The ranks between climb evenly
 //   worth        how many ranks a rank or a stat card gives, to make up for the levels without cards
 //   hps, hits    how much more health the street has and how much harder it hits: [second, times] pairs, straight between them.
-//   rerolls      a plan made before the run needs them to find its abilities. Random cards gain nothing from them
+//   rerolls      a plan made before the run lives on them, so few of them make forcing one a gamble (Talus: 15% of planned runs won with 3, 27% with 8, and adapting won as often either way)
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
 //   light        the same as hps for the small foes (`small` in foes.js). They stay weak while the big ones get tougher, so a wave of small ones is a flood he mows down and a wave of big ones is a wall
 //   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 8, pool: 1,
+export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 3, pool: 1,
   hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 3.1], [600, 5.6], [900, 20]], hits: [[0, 1], [60, 1.25], [180, 1.65], [360, 2.1], [600, 3.1], [900, 4.3]],
   light: [[0, 1], [300, 1.5], [700, 2.8], [900, 9]]};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
