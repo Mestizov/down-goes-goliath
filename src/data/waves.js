@@ -3,7 +3,7 @@
 // A run has the source's 30 waves in 15 minutes, half a minute each, so its rhythm of floods and quiet spells is the same from the first wave to the last.
 // The minimums, the intervals, the bosses and the events are the source's own. Intervals and the gaps between events are in real seconds, so about as many
 // foes fall in a minute as there. Goal: the kills per minute of three recorded Mad Forest runs (test/rhythm.mjs).
-// Ours: `rush`, how many times as fast the foes of a wave walk. Our street is wider than the source's screen, so without it a flood arrives too slowly to be one. RUSH: a rush brings nobody past this share of his own walking speed, so he can always walk away from it.
+// Ours: `rush`, how many times as fast the foes of a wave walk. Our street is wider than the source's screen, so without it a flood arrives too slowly to be one. RUSH: a rush brings nobody past this share of his own walking speed, so he can walk away from a flood.
 // An event that would come after its wave is over is left out.
 // Also ours: the bat swarms of wave 21 come 50% of the time (70% there), the bat swarms of wave 30 60% (100% there), wave 28 has fewer Brutes, which filled the street and stopped its flood, and its ghosts come every 1.8 s (3 there), as the wave is half as long
 //
@@ -50,6 +50,6 @@ export const TABLE = [
   /* 25 */ {foes: ['bloom'], rush: 1.8, min: 100, every: 0.1, boss: ['bloomQueen'], chest: [3, 10], events: [wall(100, 10, 6, 10)]},
   /* 26 */ {foes: ['bloom', 'thorn'], rush: 1.8, min: 150, every: 0.1},
   /* 27 */ {foes: ['slag1', 'slag2', 'slag1', 'wisp', 'brute'], rush: 2.5, min: 300, every: 0.1, boss: ['gilt'], chest: [3, 10], events: [ghosts(100, 1, 0), ghosts(100, 20, 1.8)]},
-  /* 28 */ {foes: ['gloomwing', 'gilt0'], rush: 1.3, min: 300, every: 0.1},
-  /* 29 */ {foes: ['gilt0', 'silver0'], rush: 1.3, min: 300, every: 0.1, boss: ['gilt'], chest: [3, 10], events: [swarm(100, 1, 0), swarm(60, 20, 3)]},
+  /* 28 */ {foes: ['gloomwing', 'gilt0'], min: 300, every: 0.1},
+  /* 29 */ {foes: ['gilt0', 'silver0'], min: 300, every: 0.1, boss: ['gilt'], chest: [3, 10], events: [swarm(100, 1, 0), swarm(60, 20, 3)]},
 ];

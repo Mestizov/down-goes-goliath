@@ -24,6 +24,30 @@
     "model": "claude-opus-5-5",
     "verdict": "SOUND",
     "cut_corners": []
+   },
+   "base": "70f7e92",
+   "head": "7084d22"
+  },
+  {
+   "at": "2026-12-27T13:50:00Z",
+   "base": "7084d22",
+   "head": "ad4ae80",
+   "reviewer": {
+    "agent": "a1727895228fb9e3a",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 5,
+    "not_checked": [
+     "planned builds, Common to Rare gear and Hard on this version",
+     "frame rate, a phone, how it feels",
+     "the gear chain was read, not rerun"
+    ]
+   },
+   "monitor": {
+    "agent": "a665ec913c67394ff",
+    "model": "claude-opus-5-5",
+    "verdict": "SOUND",
+    "cut_corners": []
    }
   }
  ],

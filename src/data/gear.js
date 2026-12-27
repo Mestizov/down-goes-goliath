@@ -24,7 +24,7 @@ export const ROLLS = {hp: [8, 20], take: [3, 4.5], regen: [.2, .4], move: [3, 6]
 export const G = {
   rainslick: {safe: 1}, rivetrow: {r: 150, pow: 6}, stitchwork: {part: 25, over: 6}, caisson: {every: 40},
   lostfare: {odds: 10, times: 3}, razorsshare: {below: 6}, fogbell: {r: 320, stun: 3, boss: 1, every: 60}, filament: {odds: 10, n: 2, r: 200, part: 40, rate: 4},
-  drizzle: {low: 1}, stamp: {every: 15}, mooringloop: {}, somewhere: {odds: 10, part: 15, r: 110, rate: 4}
+  drizzle: {low: 2}, stamp: {every: 15}, mooringloop: {}, somewhere: {odds: 10, part: 15, r: 110, rate: 4}
 };
 // what every Profane piece adds on top of its own numbers, by tier, so that it beats a Rare one: Rare has two more numbers instead of a rule
 const TOP = {3: {hp: 10, dmg: 6}, 4: {hp: 16, dmg: 10}};
