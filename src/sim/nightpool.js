@@ -247,7 +247,8 @@ export function installPool(W) {
   P.twice = function (ab) { if (this.everyThird(ab)) this.later(.5, () => this.whenAble(ab, this.t + 3)); };
   P.whenAble = function (ab, till) { if (this.abilities.includes(ab) && !this.goNow(ab) && this.t < till) this.later(.1, () => this.whenAble(ab, till)); };          // like Once More: it waits for somebody it can hit
   P.stepHere = function () {
-    const ab = this.tieOf('whileimhere'), n = ab?.killN; if (!(n >= 8) || this.t - this.hereT < 1 || this.t < this.hereAt || !this.nearest(420)) return; ab.killN = this.leftOver(n, 8);
+    const ab = this.tieOf('whileimhere'), n = ab?.killN; if (!(n >= 8) || this.t - this.hereT < 1 || this.t < this.hereAt) return; const far = {fade: ab.s.r, hollowcloak: ab.s.r, shadowstep: 420, tradingplaces: 420}[ab.id]; if (far && !this.nearest(far)) return;          // these four go off with nobody there too
+    ab.killN = this.leftOver(n, 8);
     if (this.goNow(ab)) { this.hereT = this.t; this.fire('whileimhere'); this.also(ab); } else { ab.killN = n; this.hereAt = this.t + .1; }          // nobody it can hit just then: it waits for somebody
   };
   P.watchTies = function (dt) {

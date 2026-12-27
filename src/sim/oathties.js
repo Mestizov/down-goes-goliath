@@ -39,7 +39,7 @@ export function installOathTies(W) {
     L.morewhere = t; this.fire('morewhere'); if (!now) this.readyNow(ab);
   };
   P.stepKnow = function () {
-    if (!(this.wolfKills >= D.know) || this.t - this.packT < D.knowGap || !this.aug.theyknowtheway || !this.nearest(300)) return; const a = this.find('loosethepack'); if (!a) return;
+    if (!(this.wolfKills >= D.know) || this.t - this.packT < D.knowGap || !this.aug.theyknowtheway || !this.nearest(D.wolfRange)) return; const a = this.find('loosethepack'); if (!a) return;
     this.wolfKills = this.leftOver(this.wolfKills, D.know); this.packT = this.t; this.fire('theyknowtheway'); this.echo(a, 1);
   };
   P.stepTies = function (dt) { this.stepMore(); this.stepKnow(); for (const ab of this.abilities) if (!ab.silent && !this.stops(ab) && (ab.st.beat = (ab.st.beat || 0) + dt) >= 2 && this.nearest(300)) { ab.st.beat = 0; this.kindNow(ab); this.used(ab); } };
