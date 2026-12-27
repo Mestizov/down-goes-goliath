@@ -40,7 +40,7 @@ export function installCombat(W) {
   };
   P.hit = function (f, dmg, o = {}) {
     if (f.dead || dmg <= 0 || f.shellT > 0) return 0;
-    if (!o.flat) dmg = this.raised(f, dmg, o);
+    if (!o.flat) dmg = this.raised(f, dmg, o); const fromDark = !!this.night && !o.flat && this.ambAt === f;          // an Ambush
     if (f.gate > 0 && f.hp - dmg <= f.gate) { dmg = f.hp - f.gate; f.shellT = 1.4; }          // Goliath cracks one layer at a time
     const real = Math.min(dmg, f.hp); this.raw += real;
     f.hp -= dmg; f.flash = .09;
@@ -49,7 +49,7 @@ export function installCombat(W) {
     const by = this.cur?.by && o.src === this.cur.id ? this.cur.by : o.src; if (by) this.bySrc[by] = (this.bySrc[by] || 0) + real;          // by: Muscle Memory's repeats are its own
     if (f.tremorT > 0 && o.kw !== 'tremor' && !(this.aug.slowboil && o.kw === 'charge')) f.tremor += real * (this.aug.slowboil ? 1 : R.tremorShare) * (this.ways ? this.stored(f, o) : 1);
     if (this.night) this.nightOut(f, real, o); else if (this.ways) this.brawlOut(f, real, o);
-    if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big, crit: !!o.crit || !!this.night && !o.flat && this.ambAt === f});          // crit: a hit the rules make at least twice as hard, or the pay-off he builds up to. Only its number looks different (view/nums.js)
+    if (this.view && real >= .5) this.fx.push({k: 'num', x: f.x, y: f.y - f.z, v: dmg, kw: o.kw || null, big: !!o.big, crit: !!o.crit || fromDark});          // crit: a hit the rules make at least twice as hard, or the pay-off he builds up to. Only its number looks different (view/nums.js)
     if (this.gear) this.gearHit(f, dmg, o); if (f.hp <= 0 && !f.dead) this.kill(f, o);
     return real;
   };
