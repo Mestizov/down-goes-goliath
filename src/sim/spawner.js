@@ -1,6 +1,6 @@
-import {FAST, TABLE, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
+import {FAST, RUSH, TABLE, clock, WAVES, CAP, START_SPAWNS} from '../data/waves.js';
 import {FOES, AS_BOSS} from '../data/foes.js';
-import {RUN, PACE} from './world.js';
+import {RUN, PACE, haste} from './world.js';
 import {len as dist} from './len.js';
 // Runs the Mad Forest table. `F` is the source's own clock.
 export const FINAL_ROW = {foes: ['husk', 'visor'], min: 45, every: 1.0};      // company for the last fight (not from the source)
@@ -32,7 +32,7 @@ export function installSpawner(W) {
     if (this.events.length) { let n = 0; for (const e of this.events) { if (e.at > F) { this.events[n++] = e; continue; } if (this.rnd() * 100 < e.chance) this.runEvent(e); } this.events.length = n; }
     this.lampK -= dt * FAST; if (this.lampK <= 0) { this.lampK = 1; if (this.lamps.length < 10 && this.rnd() < .1) { const s = this.edge(.2); if (!this.lamps.some(l => dist(l.x - s.x, l.y - s.y) < 200)) this.lamps.push({x: s.x, y: s.y, hp: 1, ph: this.rnd() * 6}); } }
   };
-  P.spawnRegular = function (type) { const s = this.edge(this.rnd()); const f = this.spawn(type, s.x, s.y); f.speed *= this.row?.rush || 1; return f; };
+  P.spawnRegular = function (type) { const s = this.edge(this.rnd()); const f = this.spawn(type, s.x, s.y); const v = f.speed * haste(this.t), k = Math.max(1, Math.min(this.row?.rush || 1, RUSH * RUN.speed * this.fast / v)); f.speed *= k; f.rush = k; return f; };
   P.startWave = function (m) {
     this.wave = m; const row = TABLE[m], F = m * 60; this.spawnK = 0; if (this.view) this.fx.push({k: 'wave', m});
     for (const b of row.boss || []) { const s = this.edge(0), T = FOES[b], as = T.boss ? {} : AS_BOSS[b] || {}; const last = b === row.boss[row.boss.length - 1]; const f = this.spawn(b, s.x, s.y, {boss: true, scale: as.scale, hp: as.hp, chest: row.chest && last ? row.chest : null}); if (this.view) this.fx.push({k: 'boss', name: f.T.name}); }

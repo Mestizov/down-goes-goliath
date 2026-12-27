@@ -1,0 +1,31 @@
+{
+ "work": "The waves follow Mad Forest's kills per minute, Normal at about 30% wins without gear, stronger gear",
+ "team": "levels",
+ "session": "session_011fmBmHKaZ3NHban3QBtdV7",
+ "base": "70f7e92",
+ "head": "7084d22",
+ "rounds": [
+  {
+   "at": "2026-12-27T13:29:00Z",
+   "reviewer": {
+    "agent": "afefce9eb04cd2110",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 8,
+    "not_checked": [
+     "the game on screen, frame rate, a phone",
+     "how it feels",
+     "gear code, only compared with its reviewed version",
+     "Hard and Hyper with planned or random picks, Hard with gear"
+    ]
+   },
+   "monitor": {
+    "agent": "affbdee26a59825a6",
+    "model": "claude-opus-5-5",
+    "verdict": "SOUND",
+    "cut_corners": []
+   }
+  }
+ ],
+ "outcome": "open"
+}

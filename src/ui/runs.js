@@ -77,7 +77,7 @@ export function point(e) {
 }
 function minute(h, t) {
   const l = h.dataset.kills.split(','), T = +h.dataset.t, i = Math.min(l.length - 1, Math.floor(t / BAR)), to = Math.min(T, (i + 1) * BAR), s = h.querySelector('.say'); h.querySelectorAll('u').forEach((u, j) => u.classList.toggle('on', i === j));
-  s.hidden = false; s.textContent = `${time(i * BAR)} to ${time(to)}: ${(+l[i]).toLocaleString('en')} a minute`; s.style.left = `clamp(0px, calc(${(i * BAR + to) / 2 / T * 100}% - 85px), calc(100% - 172px))`;
+  s.hidden = false; s.textContent = `${time(i * BAR)} to ${time(to)}: ${i < Math.floor(T / BAR) ? (+l[i]).toLocaleString('en') + ' a minute' : (l[i] * BAR / 60).toLocaleString('en') + ' kills'}`; s.style.left = `clamp(0px, calc(${(i * BAR + to) / 2 / T * 100}% - 105px), calc(100% - 212px))`;
 }
 export function runHtml(i) {
   const r = list[i]; if (!r) return runsHtml(); const H = HEROES[r.hero], b = built(r), forms = b.filter(a => a.at !== null), dmg = r.byAbility || {}, sum = Math.max(1, Object.values(dmg).reduce((x, y) => x + n(y), 0)), rows = b.map(a => [a, n(dmg[a.id])]).sort((x, y) => y[1] - x[1]), most = Math.max(1, ...rows.map(x => x[1])), went = r.wentOff || {};

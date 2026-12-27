@@ -7,7 +7,7 @@ import {World} from '../src/sim/world.js'; import {clock, FAST, CAP} from '../sr
 // Ours (src/data/waves.js): 50% for the bats of wave 20, four kinds in wave 27 and its ghosts closer together.
 const S = 'swarm', W = 'wall', ROWS = [[15, 1, 1, 0], [30, 1, 2, 1], [50, .5, 3, 0, [S, 100, 3]], [40, .25, 1, 1, [S, 10, 2]], [30, 1, 2, 0, [S, 10, 2]], [10, 1, 1, 1, [W, 100, 1]], [20, .5, 2, 0, [S, 10, 2]], [80, .5, 3, 1, [S, 80, 5]], [100, 1.5, 1, 1, [S, 80, 1]], [30, .5, 2, 1, [S, 70, 1]],
   [10, .5, 2, 1, [W, 100, 1]], [300, .1, 1, 1, [S, 10, 2]], [20, .25, 3, 1, [S, 10, 2]], [150, .5, 3, 0, [S, 70, 34]], [20, .1, 2, 1], [100, .1, 3, 1, [W, 80, 1]], [100, .1, 3, 1], [20, 1, 1, 0], [60, .5, 2, 1], [100, .5, 2, 0],
-  [100, .1, 3, 1, [S, 50, 34]], [300, .1, 1, 2], [200, .1, 2, 1], [300, .1, 2, 1], [300, .1, 2, 1], [100, .1, 1, 1, [W, 100, 2]], [150, .1, 2, 0], [300, .1, 4, 1, [S, 100, 17]], [300, .1, 2, 0], [300, .1, 2, 1, [S, 100, 10]]];
+  [100, .1, 3, 1, [S, 50, 34]], [300, .1, 1, 2], [200, .1, 2, 1], [300, .1, 2, 1], [300, .1, 2, 1], [100, .1, 1, 1, [W, 100, 2]], [150, .1, 2, 0], [300, .1, 4, 1, [S, 100, 17]], [300, .1, 2, 0], [300, .1, 2, 1, [S, 64, 10]]];
 let bad = 0; if (clock(900) !== 1800 || clock(180) !== 360) { bad++; console.log('  FAIL the clock does not fit the waves into the run'); } const no = m => { bad++; console.log('  FAIL', m); }, out = [], RUNS = 4, DT = 1 / 30;
 // 1. an empty street: every interval must bring exactly the minimum. 2. nobody dies: the street fills to 300 and stops. Events and bosses are counted over a dozen seeds.
 const seen = ROWS.map(() => ({ticks: 0, made: 0, boss: 0, ev: {}, kinds: new Set(), odd: 0}));

@@ -14,32 +14,34 @@ export const STAT = {
   dmg: v => `Your abilities deal ${v}% more damage`, cdr: v => `Your abilities recharge ${v}% faster`, xp: v => `You get ${v}% more XP`
 };
 export const BASE = {
-  coat: {slot: 'chest', name: 'Oilcloth Coat', mods: {move: 4}}, mail: {slot: 'chest', name: 'Chainlink Mail', mods: {take: 4}}, plate: {slot: 'chest', name: 'Boiler Plate', mods: {hp: 10}},
-  charm: {slot: 'amulet', name: 'Bottlecap Charm', mods: {xp: 5}}, talisman: {slot: 'amulet', name: 'Bolt Talisman', mods: {hp: 8}}, idol: {slot: 'amulet', name: 'Twine Idol', mods: {dmg: 3}},
-  band: {slot: 'ring', name: 'Washer Band', mods: {dmg: 3}}, signet: {slot: 'ring', name: 'Tin Signet', mods: {cdr: 3}}, loop: {slot: 'ring', name: 'Knotted Loop', mods: {regen: .2}}
+  coat: {slot: 'chest', name: 'Oilcloth Coat', mods: {move: 6}}, mail: {slot: 'chest', name: 'Chainlink Mail', mods: {take: 6}}, plate: {slot: 'chest', name: 'Boiler Plate', mods: {hp: 20}},
+  charm: {slot: 'amulet', name: 'Bottlecap Charm', mods: {xp: 10}}, talisman: {slot: 'amulet', name: 'Bolt Talisman', mods: {hp: 16}}, idol: {slot: 'amulet', name: 'Twine Idol', mods: {dmg: 7.5}},
+  band: {slot: 'ring', name: 'Washer Band', mods: {dmg: 7.5}}, signet: {slot: 'ring', name: 'Tin Signet', mods: {cdr: 6}}, loop: {slot: 'ring', name: 'Knotted Loop', mods: {regen: .4}}
 };
 // what a Magic piece adds one of and a Rare one two of, from the lowest to the highest number
-export const ROLLS = {hp: [4, 10], take: [2, 3], regen: [.1, .2], move: [2, 4], dmg: [2, 4], cdr: [2, 3], xp: [3, 5]}, POOL = {chest: ['hp', 'take', 'regen', 'move'], amulet: ['dmg', 'cdr', 'hp', 'regen', 'xp'], ring: ['dmg', 'cdr', 'hp', 'regen', 'xp']};
+export const ROLLS = {hp: [8, 20], take: [3, 4.5], regen: [.2, .4], move: [3, 6], dmg: [5, 10], cdr: [4, 6], xp: [6, 10]}, POOL = {chest: ['hp', 'take', 'regen', 'move'], amulet: ['dmg', 'cdr', 'hp', 'regen', 'xp'], ring: ['dmg', 'cdr', 'hp', 'regen', 'xp']};
 // The numbers of the rules, so the cards and src/sim/gear.js can't disagree
 export const G = {
   rainslick: {safe: 1}, rivetrow: {r: 150, pow: 6}, stitchwork: {part: 25, over: 6}, caisson: {every: 40},
   lostfare: {odds: 10, times: 3}, razorsshare: {below: 6}, fogbell: {r: 320, stun: 3, boss: 1, every: 60}, filament: {odds: 10, n: 2, r: 200, part: 40, rate: 4},
   drizzle: {low: 1}, stamp: {every: 15}, mooringloop: {}, somewhere: {odds: 10, part: 15, r: 110, rate: 4}
 };
-const n = (id, name, rar, base, more, text) => { const mods = {...BASE[base].mods}; for (const [k, v] of Object.entries(more)) mods[k] = +((mods[k] || 0) + v).toFixed(2); return {id, name, rar, base, slot: BASE[base].slot, mods, text}; }, D = 3, C = 4;
+// what every Profane piece adds on top of its own numbers, by tier, so that it beats a Rare one: Rare has two more numbers instead of a rule
+const TOP = {3: {hp: 10, dmg: 6}, 4: {hp: 16, dmg: 10}};
+const n = (id, name, rar, base, more, text) => { const mods = {...BASE[base].mods}; for (const [k, v] of Object.entries(more)) mods[k] = +((mods[k] || 0) + v).toFixed(2); for (const [k, v] of Object.entries(TOP[rar])) mods[k] = +((mods[k] || 0) + v).toFixed(2); return {id, name, rar, base, slot: BASE[base].slot, mods, text}; }, D = 3, C = 4;
 export const NAMED = Object.fromEntries([
-  n('rainslick', 'Rainslick', D, 'coat', {hp: 8}, `After a hit costs you HP, nothing can hit you for ${G.rainslick.safe} second. Without this it is half a second.`),
-  n('rivetrow', 'Rivet Row', D, 'plate', {hp: 10}, `When a hit costs you HP, every foe within ${G.rivetrow.r} takes 63 damage. This grows by ${1.5 * G.rivetrow.pow} for each level you gain.`),
-  n('stitchwork', 'Stitchwork', C, 'mail', {hp: 10}, `When a hit costs you HP, you heal ${G.stitchwork.part}% of what it cost over the next ${G.stitchwork.over} seconds.`),
-  n('caisson', 'The Bosun\'s Caisson', C, 'plate', {hp: 10}, `The next hit on you costs no HP. This is ready when a run starts, and again ${G.caisson.every} seconds after each hit it stops.`),
-  n('lostfare', 'Lost Fare', D, 'charm', {hp: 8}, `Each foe you kill has a ${G.lostfare.odds}% chance to drop ${G.lostfare.times} times its XP.`),
-  n('razorsshare', 'Razor\'s Share', D, 'talisman', {dmg: 3}, `When you damage a foe and it has less than ${G.razorsshare.below}% of its HP left, it dies. Bosses and Goliath don't.`),
-  n('fogbell', 'Fogbell', C, 'idol', {hp: 10}, `When a hit leaves you below half your max HP, every foe within ${G.fogbell.r} is stunned for ${G.fogbell.stun} seconds, bosses for ${G.fogbell.boss}, Goliath not at all. At most once every ${G.fogbell.every} seconds.`),
-  n('filament', 'Archlight Filament', C, 'charm', {cdr: 3}, `Each time you damage a foe, there is a ${G.filament.odds}% chance to arc to the ${G.filament.n} other foes nearest to it within ${G.filament.r}, for ${G.filament.part}% of that damage each. Damage from your gear doesn't arc. At most ${G.filament.rate} times a second.`),
-  n('drizzle', 'Drizzle', D, 'band', {regen: .4}, `While you are below half your max HP, this ring heals ${G.drizzle.low} HP a second instead.`),
-  n('stamp', 'Stationmaster\'s Stamp', D, 'signet', {hp: 10}, `Every ${G.stamp.every} seconds, the ability of yours with the longest wait left is ready at once. If none is waiting then, the next one that has to wait is. Abilities that are still going don't count, and neither does Oathless's Wrong One.`),
-  n('mooringloop', 'Mooring Loop', C, 'loop', {hp: 8, take: 4}, 'Foes pressing against you don\'t slow you down.'),
-  n('somewhere', 'Somewhere to Be', C, 'band', {cdr: 3}, `Each foe you kill has a ${G.somewhere.odds}% chance to burst. The burst deals ${G.somewhere.part}% of that foe's max HP to every foe within ${G.somewhere.r}. Foes killed by a burst don't burst. At most ${G.somewhere.rate} bursts a second.`)
+  n('rainslick', 'Rainslick', D, 'coat', {hp: 16}, `After a hit costs you HP, nothing can hit you for ${G.rainslick.safe} second. Without this it is half a second.`),
+  n('rivetrow', 'Rivet Row', D, 'plate', {hp: 20}, `When a hit costs you HP, every foe within ${G.rivetrow.r} takes 63 damage. This grows by ${1.5 * G.rivetrow.pow} for each level you gain.`),
+  n('stitchwork', 'Stitchwork', C, 'mail', {hp: 20}, `When a hit costs you HP, you heal ${G.stitchwork.part}% of what it cost over the next ${G.stitchwork.over} seconds.`),
+  n('caisson', 'The Bosun\'s Caisson', C, 'plate', {hp: 20}, `The next hit on you costs no HP. This is ready when a run starts, and again ${G.caisson.every} seconds after each hit it stops.`),
+  n('lostfare', 'Lost Fare', D, 'charm', {hp: 16}, `Each foe you kill has a ${G.lostfare.odds}% chance to drop ${G.lostfare.times} times its XP.`),
+  n('razorsshare', 'Razor\'s Share', D, 'talisman', {dmg: 7.5}, `When you damage a foe and it has less than ${G.razorsshare.below}% of its HP left, it dies. Bosses and Goliath don't.`),
+  n('fogbell', 'Fogbell', C, 'idol', {hp: 20}, `When a hit leaves you below half your max HP, every foe within ${G.fogbell.r} is stunned for ${G.fogbell.stun} seconds, bosses for ${G.fogbell.boss}, Goliath not at all. At most once every ${G.fogbell.every} seconds.`),
+  n('filament', 'Archlight Filament', C, 'charm', {cdr: 6}, `Each time you damage a foe, there is a ${G.filament.odds}% chance to arc to the ${G.filament.n} other foes nearest to it within ${G.filament.r}, for ${G.filament.part}% of that damage each. Damage from your gear doesn't arc. At most ${G.filament.rate} times a second.`),
+  n('drizzle', 'Drizzle', D, 'band', {regen: .8}, `While you are below half your max HP, this ring heals ${G.drizzle.low} HP a second instead.`),
+  n('stamp', 'Stationmaster\'s Stamp', D, 'signet', {hp: 20}, `Every ${G.stamp.every} seconds, the ability of yours with the longest wait left is ready at once. If none is waiting then, the next one that has to wait is. Abilities that are still going don't count, and neither does Oathless's Wrong One.`),
+  n('mooringloop', 'Mooring Loop', C, 'loop', {hp: 16, take: 6}, 'Foes pressing against you don\'t slow you down.'),
+  n('somewhere', 'Somewhere to Be', C, 'band', {cdr: 6}, `Each foe you kill has a ${G.somewhere.odds}% chance to burst. The burst deals ${G.somewhere.part}% of that foe's max HP to every foe within ${G.somewhere.r}. Foes killed by a burst don't burst. At most ${G.somewhere.rate} bursts a second.`)
 ].map(x => [x.id, x]));
 export const nameOfGear = it => (NAMED[it.named] || BASE[it.base]).name;
 export const linesOf = it => Object.entries(it.mods).map(([k, v]) => STAT[k](v));
