@@ -1,0 +1,63 @@
+{
+  "work": "Level-up cards, Boons, two sides, gear, chests and the Unleashed screen in each fighter's own style (and, first round, the cards that shrank to circles)",
+  "team": "art",
+  "session": "cse_011fmBmG4E3nc6YBhRpuB5j2",
+  "base": "c84089d",
+  "head": "",
+  "rounds": [
+    {
+      "at": "2026-12-27T18:35:00Z",
+      "base": "c84089d",
+      "head": "d978700",
+      "part": "cards that shrank to circles",
+      "reviewer": {
+        "agent": "a1c6ff02742c80e05",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 4,
+        "not_checked": [
+          "see the reviewer's report"
+        ]
+      },
+      "monitor": {
+        "agent": null,
+        "model": null,
+        "verdict": "UNVERIFIED",
+        "cut_corners": [
+          "no monitor was started for this round"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-27T18:59:00Z",
+      "base": "a8f5ad0",
+      "head": "3cf7828",
+      "part": "card styles",
+      "reviewer": {
+        "agent": "a7d29f95fcc70c36d",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 6,
+        "not_checked": [
+          "real phones, Safari, Firefox",
+          "frame rate",
+          "gamepad",
+          "the With your build box",
+          "saved-run pages",
+          "choices in a natural run"
+        ]
+      },
+      "monitor": {
+        "agent": "a329019669e11711c",
+        "model": "claude-opus-5-5",
+        "verdict": "REDO",
+        "cut_corners": [
+          "left out a squashed Take it button on a phone that its own check had printed",
+          "Oathless both sides not checked on phones",
+          "low contrast of Oathless keywords not mentioned"
+        ]
+      }
+    }
+  ],
+  "outcome": "stopped"
+}
