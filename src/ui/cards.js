@@ -139,7 +139,7 @@ export function choiceHtml(w, c, banishing) {
 }
 export const held = w => w.abilities.map(a => `<div class="slot ${state(w, a)}" aria-label="${esc(nameOf(a))}">${icon(a.id)}${meter(w, a)}</div>`).join('');
 // a slot: five ranks and the star of its link. When all six are lit, the next boss's chest does it
-export const state = (w, a) => { if (a.silent) return 'mute'; const s = w.path(a).state; return 'is-' + (s === 'ready' && (!w.chestLeft() || w.full()) ? 'late' : s); };
+export const state = (w, a) => { if (a.silent) return 'mute'; const s = w.path(a).state; return 'is-' + (s === 'ready' && !w.chestLeft() ? 'late' : s); };
 export const meter = (w, a) => a.ult ? `<span class="meter won">${star("on")}${star("on")}${star("on")}</span>` : `<span class="meter">${pips(a.rank)}${a.silent || w.path(a).state === 'never' ? '' : star(w.path(a).got ? 'on' : '')}</span>`;
 
 // ── for the box that opens when you point at something (tip.js)

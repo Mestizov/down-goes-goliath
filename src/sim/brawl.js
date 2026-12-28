@@ -92,10 +92,10 @@ export const BK = {
   flex: {
     own(w, ab) { w.hurtHooks.push(() => { ab.st.run = 0; }); },
     cast(w, ab, s) {
-      const p = w.p, edge = f => dist(f.x - p.x, f.y - p.y) - f.r; if (!w.nearest(s.r)) return false; const feel = w.forkIs(ab, 'feelit'), more = w.forkIs(ab, 'showoff') ? 1 + .1 * Math.min(10, ab.st.run || 0) : 1; ab.st.run = (ab.st.run || 0) + 1;
+      const p = w.p, edge = f => dist(f.x - p.x, f.y - p.y) - f.r; if (!w.nearest(s.r, f => !f.held)) return false; const feel = w.forkIs(ab, 'feelit'), more = w.forkIs(ab, 'showoff') ? 1 + .1 * Math.min(10, ab.st.run || 0) : 1; ab.st.run = (ab.st.run || 0) + 1;
       const pose = () => {
-        const l = w.near(p.x, p.y, s.r).filter(f => !f.held).sort((a, b) => edge(a) - edge(b)).slice(0, s.n), close = new Set(l.filter(f => edge(f) < p.r + 12 && !(f.air > 0))); if (ab.ult) for (const f of w.foes.filter(f => !f.dead && !f.held && f.charge > 0 && !l.includes(f) && w.inView(f)).slice(0, 40)) l.push(f); if (!l.length) return;
-        w.act('clap', w.aim(l[0]), .5); w.boom('flex', p.x, p.y, s.r, {near: close.size > 0}); for (const f of l) w.fxArc(p, f, 'charge');
+        const l = w.near(p.x, p.y, s.r).filter(f => !f.held).sort((a, b) => edge(a) - edge(b)).slice(0, s.n); if (ab.ult) for (const f of w.foes) if (!f.dead && !f.held && f.charge > 0 && !l.includes(f) && w.inView(f)) l.push(f); if (!l.length) return;
+        const close = new Set(l.filter(f => edge(f) < p.r + 2 && !(f.air > 0))); w.act('clap', w.aim(l[0]), .5); w.boom('flex', p.x, p.y, s.r, {near: close.size > 0}); for (const f of l.slice(0, 24)) w.fxArc(p, f, 'charge');          // more streaks than that only blind
         const n = w.blow(l, f => s.dmg * more * (close.has(f) ? feel ? 4 : 2 : 1), {src: ab.id, charges: 2, on: feel ? f => { if (!f.dead && close.has(f)) w.push(f, w.aim(f), 330); } : null}); if (ab.ult) w.addForce(Math.min(15, n));
       }; pose(); if (ab.rank >= 5) w.later(.4, pose);
     }},
