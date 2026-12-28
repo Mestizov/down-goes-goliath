@@ -82,7 +82,8 @@
 
 /* phones: news stands clear of the row of powers, the mood word and Goliath's name */
 @media (max-width:640px){#hud .toasts .news{top:calc(200px + var(--st))}}@media (max-height:480px) and (min-width:560px){#hud .toasts .news{top:94px}}
-/* what a room asks for: a line you look for, so bigger than the wave number was */
-#hud .clock .goal{font-size:17px;white-space:nowrap;text-shadow:var(--edge)}@media (max-width:640px),(max-height:480px){#hud .clock .goal{font-size:14px}}
-@media (max-width:640px){#hud .toast{padding-inline:26px}}
-@media (max-width:640px){[data-hero=talus] #hud .clock .goal{font-size:11.5px}}
+/* what a room asks for: a line you look for, so bigger than the wave number was. On phones the room and the count are two lines, clear of the keywords and the pause button */
+#hud .clock .goal{font-size:17px;white-space:nowrap;text-shadow:var(--edge)}
+@media (max-width:640px),(max-height:480px){#hud .clock .goal{font-size:13px;line-height:1.15}}
+@media (max-width:640px){#hud .clock .goal{white-space:pre}#hud .toast{padding-inline:26px}[data-hero=talus] #hud .clock .goal{font-size:11.5px}}
+@media (max-width:640px){[data-hero=talus] #hud .toast{font-size:20px}[data-hero=talus] #hud .toast small{font-size:.55em}}

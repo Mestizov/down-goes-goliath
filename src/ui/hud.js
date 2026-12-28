@@ -11,7 +11,7 @@ import {FULL} from '../data/forest.js';
 const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export function goalText(w, short) {
   const q = w.here, left = q.need - q.got; if (short && q.open) return 'The door is open'; if (short && q.done) return `Hold out until ${time(FULL.ends)}`;
-  if (short) return `Room ${q.i + 1}. ${{clear: 'Foes down', keys: 'Keys', locks: 'Locks broken', hold: 'Rings held'}[q.goal]}: ${q.got} of ${q.need}`;
+  if (short) return `Room ${q.i + 1}.\n${{clear: 'Foes down', keys: 'Keys', locks: 'Locks broken', hold: 'Rings held'}[q.goal]}: ${q.got} of ${q.need}`;
   return {clear: `Put down ${n1(q.need, 'foe')}.`, keys: `Pick up ${n1(q.need, 'key')}: walk over them.`, locks: `Break ${n1(q.need, 'lock')}. Your attacks hit them like foes.`, hold: `Stand in ${n1(q.need, 'ring')} for ${q.secs} seconds each. Leaving a ring stops its count but doesn't reset it.`}[q.goal];
 }
 // The numbers around the fight. Only touches the page when something it shows has changed.
