@@ -128,7 +128,7 @@ const OATHLESS = {
   },
   // three scrolls: a brush draws the line, and the paper unrolls from it
   scroll: {
-    when: row3(75), sky: 220, clear: 340, hits: [[90, 0, 'cut', .7, .6], [300, 0, 'smoke', .4, 1.5], [450, 0, 'smoke', .35, 1.6]], beats: E => E.all.map(b => b.at), make() {},
+    when: row3(75), sky: 220, clear: 410, hits: [[90, 0, 'cut', .7, .6], [300, 0, 'smoke', .4, 1.5], [450, 0, 'smoke', .35, 1.6]], beats: E => E.all.map(b => b.at), make() {},
     front(c, b, t) { const T = t + 230, k = out(T / 200); if (T < 0 || t > 520) return; const x = b.x - b.w / 2 - 34 * b.s, top = b.y - b.h / 2 - 8, L = (b.w + 70 * b.s) * k; c.globalAlpha = 1 - clamp((t - 200) / 200); for (let i = 0; i < 6; i++) tuft(c, x, top + (i - 2.5) * 4 * b.s, (rnd(i) - .5) * .02, L * (.85 + .2 * rnd(i + 3)), (7 + 6 * rnd(i + 6)) * b.s, (rnd(i + 2) - .5) * .02, i % 3 ? '#0c0308' : '#a31a2b'); c.globalAlpha = 1; const u = clamp((t + 40) / 330); if (t > -40 && t < 400) { const y = top + b.h * (1 - (1 - u) ** 2), g = 1 - clamp((t - 290) / 110), r = 13 * b.s * (1 - u * .4), h = b.w / 2 + 16 * b.s; c.globalAlpha = g; shape(c, [[b.x - h, y - r], [b.x + h, y - r], [b.x + h, y + r], [b.x - h, y + r]], '#d9c8a4', 5 * b.s); shape(c, [[b.x - h, y + r * .2], [b.x + h, y + r * .2], [b.x + h, y + r], [b.x - h, y + r]], '#a88f62', 0); for (const m of [-1, 1]) shape(c, [[b.x + m * h, y - r * .7], [b.x + m * (h + 15 * b.s), y - r * .7], [b.x + m * (h + 15 * b.s), y + r * .7], [b.x + m * h, y + r * .7]], '#8f1626', 4 * b.s); c.globalAlpha = 1; } },
     card: () => [[{clipPath: 'inset(-14% -14% 100% -14%)'}, {clipPath: 'inset(-14% -14% 0 -14%)', offset: .99}, {clipPath: 'inset(-14%)'}], 330, -40, 'cubic-bezier(.5,1,.89,1)']
   }
