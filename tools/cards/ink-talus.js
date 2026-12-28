@@ -1,5 +1,6 @@
 // Talus's cards: he hit the street and it rears up behind them like a wave, fire in its cracks, and his fist comes up through it
-import {tuft, rnd, mix} from './ink-wolf.js';
+import {mix} from './ink-wolf.js';
+import {tuft, rnd} from '../../src/ui/brush.js';
 import {plume} from './ink-spirit.js';
 const O = '#ff8a1c';
 const path = (c, l) => { c.beginPath(); l.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
@@ -30,11 +31,14 @@ const OUT = [[-.66, -.12], [-.46, .06], [-.25, .3], [-.07, .66], [.09, .93], [.2
 const along = (l, k) => { const f = Math.max(0, Math.min(.9999, k)) * (l.length - 1), i = Math.floor(f), u = f - i, p = j => l[Math.max(0, Math.min(l.length - 1, i + j))], g = z => { const [a, b, c, d] = [p(-1)[z], p(0)[z], p(1)[z], p(2)[z]]; return b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a))); }; return [g(0), g(1)]; };
 const ROAD = ['#150d0a', '#2b1d17', '#463128', '#6b4c3a', '#a07850', '#e2bf8c', '#fff0cf'], DUST = ['#5a3c2c', '#8d6444', '#c49a68', '#f0d5a4'];
 // x: the middle, y: the top of the cards, wide: how far it may spread, high: the room above, up: how far it has risen
-export function street(c, x, y, wide, high, t, up = 1) {
+// part: 'road' is the wave and the blast behind the fist, 'bits' what breaks off its crest, 'plates' the slabs round his arm
+export function street(c, x, y, wide, high, t, part) {
+  const up = 1;
   const T = Math.floor(t * 12) / 12, B = Math.floor(t * 12) % 3, few = wide < 560, w = few ? wide * 1.25 : Math.min(wide, high * 5.4), S = Math.min(high / 250, 1.25), X0 = x - (few ? wide * .02 : 0);
   // a point of the wave: k up along it, q from its back to its hollow
   const at = (k, q) => { const a = along(OUT, k), b = along(IN, k), roll = Math.sin(T * .8 - k * 5) * .022 * (1 - k * .3), lean = Math.sin(T * .42) * .022 * k * k; return [X0 + (mix(a[0], b[0], q) + lean - (1 - up) * .12 * k) * w, y + 22 - (mix(a[1], b[1], q) + roll + Math.sin(T * .42 + 1) * .02 * k) * high * .9 * (.12 + .88 * up)]; };
   const dir = (k, q) => { const a = at(k - .02, q), b = at(k + .02, q); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+  const road = () => {
   // dust thrown up behind it
   for (const [k, l, wd, ph] of [[.3, 330, 46, 1], [.48, 380, 54, 3], [.64, 330, 40, 5], [.16, 280, 40, 7]]) { const [a, b] = at(k, .05); plume(c, a, b, dir(k, 0) - 1.5 - k * .7, l * S * up, wd * S, .7, ph, T * .7, DUST, .34 * up, 5); }
   // the fire under the road shows wherever the road has cracked
@@ -51,14 +55,16 @@ export function street(c, x, y, wide, high, t, up = 1) {
     if (m === 3 && (((i - base) % 2) + 2) % 2) fill(c, [[0, .26], [1, .26], [1, .74], [0, .74]].map(([a, b]) => [mix(mix(P[0][0], P[1][0], a), mix(P[3][0], P[2][0], a), b), mix(mix(P[0][1], P[1][1], a), mix(P[3][1], P[2][1], a), b)]), broke > .2 ? '#ffe7b0' : '#ffb02e'); c.restore();
     tuft(c, P[0][0], P[0][1], Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]), L, 1.8 * S, 0, qm > .72 ? '#ff9a2a' : ROAD[Math.min(6, Math.floor(tone) + 2)]);
   }
+  };
   // what breaks off the crest hangs in front of it, and turns
-  for (let i = 0; i < (few ? 12 : 26); i++) { const f = (T * (.035 + rnd(i) * .03) + rnd(i + 7)) % 1, k = .62 + rnd(i + 3) * .38, [a, b] = at(k, .1 + rnd(i + 5) * .6), X = a + f * w * (.03 + .24 * rnd(i + 11)), Y = b - Math.sin(f * Math.PI * .85) * high * .2 * rnd(i + 13) + f * f * high * .5, z = (7 + 24 * rnd(i + 17) ** 2) * S * Math.sin(Math.PI * Math.min(1, f * 1.1 + .05)) * up; if (z < 1) continue; const l = Array.from({length: 5}, (_, e) => { const o = e * 1.257 + T * (.4 + rnd(i)) + i, R = z * (.75 + .5 * rnd(i * 5 + e)); return [X + Math.cos(o) * R, Y + Math.sin(o) * R * .8]; }); fill(c, l, ROAD[1 + i % 3]); fill(c, [l[0], l[1], [X, Y]], i % 3 ? '#ff9a2a' : ROAD[5]); fill(c, [l[1], l[2], [X, Y]], ROAD[4]); tuft(c, X, Y, 2.6 + rnd(i), z * 3.4, z * .3, .2, 'rgba(255,154,42,.55)'); }
-  // his fist comes up through the road. Every few seconds it drops and drives up again, and the road jumps
-  const cyc = (t % 5.5) / 5.5, hit = cyc < .1 ? soft(cyc / .1) : cyc < .16 ? 1 - ((cyc - .1) / .06) ** .4 * 1.12 : -.12 * (1 - Math.min(1, (cyc - .16) / .12)), z = high / 372, fx = X0 + (few ? .03 : -.1) * w, fy = y + 6 - high * .54 * up + (1 - up) * high * .5 + hit * 34 * z + Math.sin(T * 1.3) * 3 * z, shock = Math.max(0, 1 - Math.abs(cyc - .19) / .09);
+  if (part === 'bits') for (let i = 0; i < 26; i++) { const f = (T * (.035 + rnd(i) * .03) + rnd(i + 7)) % 1, k = .62 + rnd(i + 3) * .38, [a, b] = at(k, .1 + rnd(i + 5) * .6), X = a + f * w * (.03 + .24 * rnd(i + 11)), Y = b - Math.sin(f * Math.PI * .85) * high * .2 * rnd(i + 13) + f * f * high * .5, z = (7 + 24 * rnd(i + 17) ** 2) * S * Math.sin(Math.PI * Math.min(1, f * 1.1 + .05)) * up; if (z < 1) continue; const l = Array.from({length: 5}, (_, e) => { const o = e * 1.257 + T * (.4 + rnd(i)) + i, R = z * (.75 + .5 * rnd(i * 5 + e)); return [X + Math.cos(o) * R, Y + Math.sin(o) * R * .8]; }); fill(c, l, ROAD[1 + i % 3]); fill(c, [l[0], l[1], [X, Y]], i % 3 ? '#ff9a2a' : ROAD[5]); fill(c, [l[1], l[2], [X, Y]], ROAD[4]); tuft(c, X, Y, 2.6 + rnd(i), z * 3.4, z * .3, .2, 'rgba(255,154,42,.55)'); }
+  // where his fist comes up through the road
+  const z = high / 372, fx = X0 - .1 * w, shock = 0;
+  if (part === 'road') { road();
   for (let i = 0; i < 46; i++) { const a = -Math.PI * (.04 + .92 * i / 45), r = rnd(i * 3 + 1); tuft(c, fx + Math.cos(a) * 60 * z, y + 14 + Math.sin(a) * 20 * z, a, (150 + 190 * r) * z * up * (1 + shock * .5), (6 + 9 * rnd(i + 4)) * z, (rnd(i + B * 40) - .5) * .02, [ROAD[0], '#d9480f', ROAD[0], '#ffb02e', ROAD[1]][i % 5]); }
   for (const m of [-1, 1]) plume(c, fx + m * 90 * z, y + 8, -Math.PI / 2 + m * .75, 260 * z * up, 44 * z, .8, 3 + m, T, DUST, .5 * up, 5);
-  c.save(); c.beginPath(); c.rect(0, -9999, 9999, 9999 + y + 14); c.clip(); c.translate(fx, fy); c.rotate(-.07 + Math.sin(T * .8) * .02); c.scale(z * 1.16, z); fist(c, T, B, .25 + .15 * Math.sin(T * 1.3) + shock * .6); c.restore();
+  }
   // plates of road stand up round his arm, fire on their edges
-  for (const [k, l, wd, n] of [[-.98, 120, 74, 1], [.98, 126, 70, 2], [-.72, 116, 66, 3], [.74, 104, 72, 4], [-.44, 84, 64, 5], [.46, 90, 60, 6], [-.12, 58, 70, 7], [.18, 62, 58, 8]]) { const a = -Math.PI / 2 + k * 1.02 + shock * k * .16 + Math.sin(T * .9 + n) * .015, X = fx + k * 128 * z, Y = y + 12 + (1 - Math.abs(k)) * 6 * z, L = l * z * up * (1 + shock * .12), h = wd * z / 2, A = [Math.cos(a), Math.sin(a)], pt = (u, v) => [X + A[0] * L * u - A[1] * h * v, Y + A[1] * L * u + A[0] * h * v], top = [pt(0, -1), pt(.8 + rnd(n) * .14, -1.05), pt(1, -.2), pt(.88, .3 + rnd(n + 2) * .3), pt(.94, 1), pt(0, 1)]; fill(c, top.map(([a, b]) => [a - k * 12 * z, b + 7 * z]), '#ff8a1c'); fill(c, top.map(([a, b]) => [a - k * 5 * z, b + 3 * z]), INK); fill(c, top, ROAD[n < 3 ? 1 : 2]); fill(c, [pt(0, -1), pt(.8, -1), pt(.95, -.4), pt(.5, -.3), pt(0, -.5)], ROAD[3]); for (let e = 0; e < 7; e++) { const [p, q] = pt(rnd(n * 9 + e) * .6, mix(-.8, .7, e / 6)); tuft(c, p, q, a, L * .35, 2.2 * z + .5, .04, ROAD[e % 3 ? 4 : 0]); } if (n % 3 === 0) fill(c, [pt(.15, .05), pt(.7, .02), pt(.7, .32), pt(.15, .35)], '#ffb02e'); }
+  if (part === 'plates') for (const [k, l, wd, n] of [[-.98, 120, 74, 1], [.98, 126, 70, 2], [-.72, 116, 66, 3], [.74, 104, 72, 4], [-.44, 84, 64, 5], [.46, 90, 60, 6], [-.12, 58, 70, 7], [.18, 62, 58, 8]]) { const a = -Math.PI / 2 + k * 1.02 + shock * k * .16 + Math.sin(T * .9 + n) * .015, X = fx + k * 128 * z, Y = y + 12 + (1 - Math.abs(k)) * 6 * z, L = l * z * up * (1 + shock * .12), h = wd * z / 2, A = [Math.cos(a), Math.sin(a)], pt = (u, v) => [X + A[0] * L * u - A[1] * h * v, Y + A[1] * L * u + A[0] * h * v], top = [pt(0, -1), pt(.8 + rnd(n) * .14, -1.05), pt(1, -.2), pt(.88, .3 + rnd(n + 2) * .3), pt(.94, 1), pt(0, 1)]; fill(c, top.map(([a, b]) => [a - k * 12 * z, b + 7 * z]), '#ff8a1c'); fill(c, top.map(([a, b]) => [a - k * 5 * z, b + 3 * z]), INK); fill(c, top, ROAD[n < 3 ? 1 : 2]); fill(c, [pt(0, -1), pt(.8, -1), pt(.95, -.4), pt(.5, -.3), pt(0, -.5)], ROAD[3]); for (let e = 0; e < 7; e++) { const [p, q] = pt(rnd(n * 9 + e) * .6, mix(-.8, .7, e / 6)); tuft(c, p, q, a, L * .35, 2.2 * z + .5, .04, ROAD[e % 3 ? 4 : 0]); } if (n % 3 === 0) fill(c, [pt(.15, .05), pt(.7, .02), pt(.7, .32), pt(.15, .35)], '#ffb02e'); }
 }
 const soft = v => v * v * (3 - 2 * v);

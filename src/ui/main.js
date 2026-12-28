@@ -7,7 +7,8 @@ import {Scene3D} from '../view/scene3d.js';
 import {Hud} from './hud.js';
 import {NUM_FONTS} from '../view/nums.js';
 import {choiceHtml, listHtml, buildHtml} from './cards.js';
-import {enter} from './entrance.js';
+import {enter, deal} from './entrance.js';
+import {ready} from './cardart.js';
 import {watch} from './spirit.js';
 import {ULT, WAKES} from '../data/unleashed.js';
 import {time, star, KW, esc} from './words.js';
@@ -112,7 +113,7 @@ const locked = () => performance.now() - openAt < (shown?.got?.[0]?.type === 'ul
 // held keys and a resting thumb stay as they are, so he walks on when the card is taken
 let hold = 260; const met = new WeakSet();          // choices whose cards have come in already: going back to one doesn't play it again
 
-function choice() { const fresh = !met.has(w.choice); met.add(w.choice); if (shown !== w.choice) { shown = w.choice; banishing = false; sel = 0; openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); watch(screen, w.hero, fresh); hold = !fresh ? 260 : enter(screen, w.hero, (n, v, k) => audio.play(n, v, k)); }
+function choice() { const fresh = !met.has(w.choice); met.add(w.choice); if (shown !== w.choice) { shown = w.choice; banishing = false; sel = 0; openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); const way = fresh && deal(screen, w.hero); watch(screen, w.hero, way ? way.sky : 0); hold = !way ? 260 : enter(screen, way, set, (n, v, k) => audio.play(n, v, k)); }
 function mark() { screen.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('sel', i === sel)); }
 function move(d) { document.activeElement?.blur?.(); const n = w.choice.options.length; sel = (sel + d + n) % n; audio.play('move'); mark(); }
 function pick(i) { if (locked() || !w.choice || !w.choice.options[i]) return; if (banishing) { if (w.banish(i)) after(); return; } if (w.choose(i) !== false) { audio.play('pick'); after(); } }
@@ -137,7 +138,7 @@ let bot = null; const botS = {}; if (Q.has('auto')) import('../../test/bot.mjs')
 let cheat = false;
 let asked = 0;          // counts up with every press that leaves the title, so a fight whose drawings come late does not start over something else
 async function start() {
-  if (!scene) return; const my = ++asked; audio.wake(); phone.full(); guard(); try { for (let n = 0; n < 4; n++) { const s = scene; await s.wear?.(set.hero); if (s === scene) break; } } catch (e) { console.error(e); if (my === asked) { screen.querySelector('.fail')?.remove(); screen.querySelector('[data-go=start]')?.closest('.row').insertAdjacentHTML('afterend', '<p class="note fail" role="alert">Those drawings did not load. Try again.</p>'); } return; } if (my !== asked) return;
+  if (!scene) return; ready(set.hero); const my = ++asked; audio.wake(); phone.full(); guard(); try { for (let n = 0; n < 4; n++) { const s = scene; await s.wear?.(set.hero); if (s === scene) break; } } catch (e) { console.error(e); if (my === asked) { screen.querySelector('.fail')?.remove(); screen.querySelector('[data-go=start]')?.closest('.row').insertAdjacentHTML('afterend', '<p class="note fail" role="alert">Those drawings did not load. Try again.</p>'); } return; } if (my !== asked) return;
   w = new World({lean: true, hard: set.hard, hyper: hyperOn(), seed: Q.has('seed') ? +Q.get('seed') : (Math.random() * 1e9) | 0, view: true, vw: scene.VW, vh: scene.VH, hero: set.hero, worn: stash.wearing(), loot: {has: stash.named()}}); startLog(w, () => performance.now()); felt = kept = null; game.dataset.hero = w.hero; scene.reset(); hud.reset(); hud.el.hidden = false; clear(); state = 'play'; shown = null; ended = 0; acc = 0; $('#stick').hidden = true; screen.blur?.();
   w.onLoot = it => { if (!cheat) stash.add(it); }; w.onWear = it => { if (!cheat) stash.put(it.slot, it.id); };
   // for trying things out (a u at the end: Unleashed): ?build=crater5au,thunderclap3b&augs=brittle,cascade&at=600&gear=rainslick,fogbell&god

@@ -1,0 +1,3 @@
+// one tapered stroke, and a random number that is always the same for the same n
+export const rnd = n => { n = Math.sin(n * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
+export function tuft(c, x, y, a, l, w, bend, col) { const dx = Math.cos(a), dy = Math.sin(a), nx = -dy, ny = dx, mx = x + dx * l * .5, my = y + dy * l * .5, bx = x - dx * w * .6, by = y - dy * w * .6, tx = x + dx * l + nx * bend * l, ty = y + dy * l + ny * bend * l; c.fillStyle = col; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(mx + nx * w, my + ny * w, tx, ty); c.quadraticCurveTo(mx - nx * w * .9, my - ny * w * .9, bx, by); c.fill(); }
