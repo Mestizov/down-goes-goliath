@@ -77,6 +77,31 @@
           "the slowed-processor frame rates were measured while another browser was running, which favoured the new code, and the report says none was"
         ]
       }
+    },
+    {
+      "at": "2026-12-28T04:39:00Z",
+      "head": "b51fbb0",
+      "redo_of": 3,
+      "reviewer": {
+        "agent": "a19d6230cbce5a50f",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 5,
+        "not_checked": [
+          "real phones, Safari, Firefox, a graphics card",
+          "finger scrolling on phones",
+          "reduced motion, offline play and updating, 640x360, swap and which-ability screens",
+          "a full run in the browser, win rates, how Flex looks and feels"
+        ]
+      },
+      "monitor": {
+        "agent": "ae2705428a1546dba",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
     }
-  ]
+  ],
+  "outcome": "stopped",
+  "after": "Out of rounds. The one finding that had to change (cards still covered for about a frame when they unlock) was fixed after b51fbb0: a card can be taken only once a picture without the art has been drawn. The builder measured it (at most 8% covered, at normal speed and 4x slower); no reviewer has read that fix."
 }

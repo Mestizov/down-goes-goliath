@@ -57,7 +57,7 @@ const TALUS = {
   // one uppercut from the corner of the street: the cards ride up on it and drop into place
   skyhook: {
     when: (i, n) => [340, 410, 480][third(i, n)], sky: 520, clear: 190, until: 660, hits: [[180, 7, 'slam', .6, .85], [340, 3, 'slam', .22, 1.1], [410, 3, 'slam', .22, 1.2], [480, 4, 'slam', .3, 1.3]], make: rubble, beats: E => E.all.map(b => b.at),
-    over(c, t, E) { const {W, H, up, S} = E, k = t / 650; if (k >= 1) return; const x = W * (.17 + .71 * k), y = up + H * (1.35 - 2.1 * k + .37 * k * k); c.globalAlpha = clamp((1 - k) * 3) * .9; for (let j = 0; j < 17; j++) { c.strokeStyle = ['#c4560c', '#130912', '#c79a5e'][j % 3]; c.lineWidth = (3 + rnd(j) * 14) * S; c.beginPath(); c.moveTo(x + (j - 8) * 13 * S, y); c.quadraticCurveTo(x - W * .25, up + H * .93, W * .17 + (j - 8) * 24 * S, up + H + 70); c.stroke(); } c.globalAlpha = 1; hand(c, x, y, 1.34 * S, .49); },
+    over(c, t, E) { const {W, H, up, S} = E, k = t / 650; if (k >= 1) return; const x = W * (.17 + .71 * k), y = up + H * (1.35 - 2.1 * k + .37 * k * k); c.globalAlpha = clamp((1 - k) * 3) * .9; for (let j = 0; j < 17; j++) { c.strokeStyle = ['#c4560c', '#130912', '#c79a5e'][j % 3]; c.lineWidth = (3 + rnd(j) * 14) * S; c.beginPath(); c.moveTo(x + (j - 8) * 13 * S, y); c.quadraticCurveTo(x - W * .25, up + H * .93, W * .17 + (j - 8) * 24 * S, up + H + 70); c.stroke(); } c.globalAlpha = clamp((1 - k) * 5); hand(c, x, y, 1.34 * S, .49); c.globalAlpha = 1; },
     front(c, b, t) { flying(c, b, t); }, card: (b, E) => { const side = Math.sign(b.x - E.X) || Math.sign(b.i - 1); return [[{transform: `translate(${E.X - b.x}px,70vh) rotate(${side * 35}deg) scale(.36)`, opacity: 0}, {opacity: 1, transform: `translate(${(E.X - b.x) * .76}px,-14vh) rotate(${side * 14}deg) scale(.78)`, offset: .4}, {transform: `translateY(9px) rotate(${side * 2}deg)`, offset: .82}, {transform: 'none', opacity: 1}], 490, -290]; }
   },
   // one huge punch in the middle: the street breaks outward and the cards are thrown to their places
@@ -139,6 +139,10 @@ const cardsOf = screen => { const dim = screen.querySelector('.dim'); return dim
 // picks how this screen comes in. Nothing for people who asked for less motion
 export function deal(screen, hero) { if (still() || !cardsOf(screen).length) return null; const all = HOW[hero], names = Object.keys(all).filter(n => n !== last[hero]), name = all[forced] ? forced : names[Math.floor(Math.random() * names.length)]; last[hero] = name; return all[name]; }
 export const ways = Object.fromEntries(Object.entries(HOW).map(([h, l]) => [h, Object.keys(l)]));
+// The time alone is not enough: on a slow computer the last picture drawn can be an older one, with a fist still over a card. So this stays true until a picture from after that time has been drawn
+let over = null;
+export const covered = () => !!over?.isConnected;
+
 // Plays it on a screen that has just been drawn. set: the player's own settings for shaking and flashes. Gives back how long, in ms, no card can be taken: until nothing covers them any more
 export function enter(screen, how, set, play) {
   const dim = screen.querySelector('.dim'), row = dim.querySelector('.cards,.got'), list = cardsOf(screen), W = dim.clientWidth, H = dim.clientHeight, s = Math.min(1, W / 900 + .25), T0 = performance.now(), wide = W > 640;
@@ -146,11 +150,12 @@ export function enter(screen, how, set, play) {
   E.all = list.map(spot); E.boxes = E.all.filter(b => b.y - b.h / 2 < H + 80); E.spread = E.boxes.length > 1 && Math.abs(E.boxes[0].x - E.boxes[1].x) > 40; E.Y = E.spread ? E.boxes.reduce((a, b) => a + b.y, 0) / E.boxes.length : E.up + H * .56;
   for (const b of E.all) { how.make?.(b, E); const [k, duration, off, easing = 'linear'] = how.card(b, E); b.el.style.animationDelay = ''; b.el.animate(k, {duration, delay: Math.max(0, b.at + off), fill: 'backwards', easing}); }
   // it is over before anybody can see how sharp it is: at most 1.4 million points
-  const px = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (W * H))), v = document.createElement('canvas'), c = v.getContext('2d'); v.className = 'enter'; v.ariaHidden = 'true'; v.width = W * px; v.height = H * px; v.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;z-index:7;pointer-events:none`; screen.append(v);
-  if (how.first) play(...how.first); const land = Math.max(...how.beats(E)), hits = how.hits.filter(h => h[0] <= land + 60); let n = 0;
+  const px = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (W * H))), v = document.createElement('canvas'), c = v.getContext('2d'); v.className = 'enter'; v.ariaHidden = 'true'; v.width = W * px; v.height = H * px; v.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;z-index:7;pointer-events:none`; screen.append(v); over = v;
+  if (how.first) play(...how.first); const land = Math.max(...how.beats(E)), hits = how.hits.filter(h => h[0] <= land + 60), free = Math.max(land + how.clear, how.until || 0); let n = 0;
   const frame = now => {
     if (!v.isConnected) return; const t = now - T0; E.up = dim.scrollTop; c.setTransform(px, 0, 0, px, 0, 0); c.clearRect(0, 0, W, H); c.translate(0, -E.up); how.over?.(c, t, E); if (how.front) for (const b of E.boxes) how.front(c, b, t - b.at, E);
     for (; n < hits.length && t >= hits[n][0] - 10; n++) { const [, g, ...sound] = hits[n], m = g * s * (set.shake ?? 1); play(...sound); if (m) row.animate([[0, 0], [-.4, 1], [.5, -.5], [-.2, .25], [0, 0]].map(p => ({translate: `${p[0] * m}px ${p[1] * m}px`})), {duration: 190}); }
+    if (t >= free && over === v) over = null;
     if (t < land + 920) requestAnimationFrame(frame); else v.remove();
-  }; requestAnimationFrame(frame); return Math.max(land + how.clear, how.until || 0);
+  }; requestAnimationFrame(frame); return free;
 }
