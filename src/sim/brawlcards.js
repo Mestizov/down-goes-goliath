@@ -14,7 +14,7 @@ export function installBrawlCards(W) {
   P.fired1 = function (id) { if (!(this.lit?.[id] > this.t)) { (this.lit ||= {})[id] = this.t + 1; this.fire(id); } };          // for a card that is at work all the time: counted once a second
   P.holdK = function () { return 1 + (this.knack.holdthem || 0) / 100; };
   P.initBrawl = function () {
-    this.owed = 0; this.owedRate = 0; this.skullT = 0; this.drumming = false; this.boxed = false; this.heapCracks = 0; this.grudgeOn = null; this.baits = null; this.came = 0; this.pumped = 0; this.fedT = 0;
+    this.owed = 0; this.owedRate = 0; this.skullT = 0; this.drumming = false; this.heapCracks = 0; this.grudgeOn = null; this.baits = null; this.came = 0; this.pumped = 0; this.fedT = 0;
     this.shatterHooks.push((f, src) => {
       if (this.aug.chiponshoulder && this.ration('chip', 1)) { this.fire('chiponshoulder'); this.addForce(4); this.heal(1); }
       const b = this.aug.tagin && src !== 'beatdown' && this.mine('beatdown'); if (b && add(b.st, 'tags', 1) % 6 === 0) { const q = this.toughestOf(this.near(f.x, f.y, 130).filter(q => q !== f && !q.held)); if (q) { this.fire('tagin'); this.goOff(b, () => { const n = b.s.blows, hit = K.beatdown.punch(this, b); for (let i = 0; i < n; i++) this.later(.1 + i * .16, () => { if (!q.dead) hit(q); }); }); } }
@@ -42,7 +42,7 @@ export function installBrawlCards(W) {
   P.onTie = function (card, id, was) { this.pushN = -1; this.onTie1?.(card, id, was); };
   P.brawlIn = function (f, dmg, o) {
     const A = this.aug, N = this.knack, t = this.t, mine = o.src && !o.kw; let k = o.src ? this.pushOf(o.src) : o.kw === 'force' ? this.pushOf('flywheel') : 1;
-    if (f.book) k *= 1.3; if (f.trashT > t) k *= 1 + f.trash / 100; if (this.boxed) k *= 1.25; if (this.owed > 0 && this.has('useit')) k *= 1 + Math.min(50, this.owed) / 100;
+    if (f.book) k *= 1.3; if (f.trashT > t) k *= 1 + f.trash / 100; if (this.owed > 0 && this.has('useit')) k *= 1 + Math.min(50, this.owed) / 100;
     if (f.pile) { if (A.badneighbors && this.heapCracks) { k *= 1 + Math.min(40, this.heapCracks) / 100; this.fired1('badneighbors'); } if (this.has('noogie') && !f.held && this.mine('headlock')?.st.arms?.length) k *= 1.2; }
     if (f.air > 0) k *= (A.hangtime ? 1.3 : 1) * (1 + (N.highceiling || 0) / 100);
     if (A.seconddegree && f.burnt && !(f.charge > 0)) { k *= 1.25; this.fired1('seconddegree'); } if (A.longmemories && f === this.grudgeOn) k *= 1.4;
@@ -106,7 +106,7 @@ export function installBrawlCards(W) {
   P.stepBrawl = function (dt) {
     this.stepAgain(); this.stepEndless(dt);
     const A = this.aug, p = this.p; if ((this.brawlK = (this.brawlK || 0) - dt) <= 0) {
-      this.brawlK = .1; this.boxed = this.has('closedcircuit') && this.zones.some(z => z.kind === 'fusebox' && dist(z.x - p.x, z.y - p.y) < 200); const b = this.zones.filter(z => z.bait > 0); this.baits = b.length ? b : null;
+      this.brawlK = .1; const b = this.zones.filter(z => z.bait > 0); this.baits = b.length ? b : null;
       let n = 0; if (A.badneighbors && this.heap) for (const f of this.heap.m) n += f.crack; this.heapCracks = n; if (this.drumming && !this.mine('drumroll')) this.drumming = false;
       if (A.huddled && this.heap) for (const f of this.near(this.heap.x, this.heap.y, 60).slice()) if (f.charge > 0 && !f.pile && !f.boss && !(f.air > 0) && this.pileAdd([f], {src: f.burnSrc})) this.fire('huddled');
     }

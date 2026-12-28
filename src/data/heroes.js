@@ -14,7 +14,7 @@ import {OATH_DEAL, TALUS_DEAL, HARD_DEAL, NIGHT_DEAL, KNACKS, NIGHT_KNACKS, OATH
 //   screens    the levels that bring a card screen (none given: all of them). Every other level is a quiet one: no screen
 //              (world.js, STREET, says what makes up for it)
 //   deal       the rarities and the kinds of card a level-up deals (knacks.js)      knacks   the ones this character can get
-//   street     the same for this fighter: how weak low ranks are, how tough foes get, how many forms (Talus's is in world.js)
+//   street     the same for this fighter: how weak low ranks are, how tough foes get (Talus's is in world.js)
 //   hard       what makes the street harder on Hard (HARD)      innate   all the keywords are there from the start
 //   attrs      the powers his abilities grow from (attrs.js)      firstLess   how much less often the ability he starts with comes up for a rank, on Normal, so it is not the heart of every build
 //   focus      his cards keep to a few keywords: one he has picked before comes up more often, one that spreads him over too many is not offered, and a Boon that fits only his first ability is not pushed

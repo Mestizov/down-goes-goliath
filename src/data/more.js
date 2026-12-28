@@ -37,12 +37,12 @@ export const ABILITIES = [
     r2: ['25% longer', {len: 1.25}], r4: ['Twice the damage, 25% longer', {dmg: 2, len: 1.25}], r5: ['*A second cable*', {n: '+1'}],
     a: {id: 'crackthewhip', name: 'Crack the Whip', text: '*Each time you turn by 45 degrees or more, the outer 30% of the cable deals triple damage* for 0.6 seconds.'},
     b: {id: 'tangledup', name: 'Tangled Up', text: '*Foes the cable touches are dragged along* for 1 second. Bosses are not.', scale: {grip: 1}}}),
-  A('fusebox', 'Fuse Box', 'charge', 'cleave shock', 'a box that throws lightning', {heat: 1}, {put: true,
-    text: 'Punches a fuse box out of the ground that stays for {life} seconds. Every second, *lightning jumps from it to a foe nearby and on to {n} more*, burning foes first. Each hit applies 2 Charge.',
-    base: {cd: 7, dmg: 11, life: 6, n: 3, boxes: 1},
-    r2: ['+2 jumps', {n: '+2'}], r4: ['Twice the damage, 2 seconds longer', {dmg: 2, life: '+2'}], r5: ['+1 fuse box', {boxes: '+1'}],
-    a: {id: 'badconnection', name: 'Bad Connection', text: '*Walk into the fuse box to punch it again.* Each punch makes its lightning strike 5 times at once. At most once every 2 seconds.'},
-    b: {id: 'closedcircuit', name: 'Closed Circuit', text: '*You deal 25% more damage while you stand near a fuse box.*'}}),
+  A('flex', 'Flex', 'charge', 'cleave shock', 'the closest foes', {heat: 1}, {
+    text: 'Strikes a muscle pose. *The heat that comes off you hits the {n} closest foes near you*, and foes close enough to hit you take double damage. Each hit applies 2 Charge.',
+    base: {cd: 2.2, dmg: 14, r: 270, n: 6},
+    r2: ['Hits 3 more foes', {n: '+3'}], r4: ['Twice the damage', {dmg: 2}], r5: ['*You flex twice in a row*', {}],
+    a: {id: 'showoff', name: 'Show-Off', text: '*Each time you use Flex, it deals 10% more damage than the last time*, up to 100% more. When a hit costs you HP, this starts over.'},
+    b: {id: 'feelit', name: 'Go On, Feel It', text: 'Foes close enough to hit you take *4 times the damage instead of double, and are pushed away*.'}}),
   A('jumpercables', 'Jumper Cables', 'charge', 'cleave shock', 'the highest-HP foes', {heat: .7, grip: .5}, {first: false,
     text: '*Clamps the {n} highest-HP foes near you together for {life} seconds.* Each clamped foe also takes {share}% of the damage the other clamped foes take. Every half second, each clamped foe takes damage and gets 1 Charge.',
     base: {cd: 6, dmg: 16, n: 2, life: 4, share: 40},
@@ -148,7 +148,7 @@ export const ULT = {
   manholecover: {link: 'settling', name: 'Open Sewer', text: '*The covers never stop.* You can have 3 bouncing at once, and every foe they hit gets a Tremor.', set: {dmg: 1.5}},
   headbutt: {link: 'hardhead', name: 'Lights Out for Everybody', text: '*The foe you headbutt falls into the foes behind it.* Up to 8 of those foes take the same damage, are stunned and get the same Cracks.', set: {dmg: 1.3}},
   loosecable: {link: 'powersurge', name: 'Down Power Lines', text: '*4 cables, half again as long*, and every foe they touch gets a Tremor.', set: {n: '+2', len: 1.5}},
-  fusebox: {link: 'boilingover', name: 'Whole Block Goes Dark', text: 'The lightning also *jumps to every burning foe on screen*. Each strike gives you 1 Force for every foe hit, up to 15.', set: {dmg: 1.2}},
+  flex: {link: 'boilingover', name: 'Gun Show', text: 'The heat also *hits every burning foe on screen*. Each flex gives you 1 Force for every foe it hits, up to 15.', set: {dmg: 1.2}},
   jumpercables: {link: 'huddled', name: 'Battery Pack', text: '*Clamps 10 foes*, and every one of them is Piled. Each takes 30% of what the others take.', set: {n: '+6', share: '-30', dmg: 1.8}},
   compactcar: {link: 'throwafit', name: 'Bus', text: '*You throw a bus.* The bus is three times as long as the car, and knocks aside every foe between you and the place where it lands.', set: {dmg: 2.5}},
   volley: {link: 'makeroom', name: 'Game, Set, Match', text: '*Every foe that lands near you is smacked away too*, up to 6 a second.', set: {dmg: 1.7}},
@@ -242,7 +242,7 @@ export const AUGMENTS = [
 ];
 export const FIGHT = {signaturemove: 'onefist', onefist: 'signaturemove', crowdsurfing: 'rollingstone', rollingstone: 'crowdsurfing'};
 //   needs   he must have one of these abilities
-const N = (id, name, text, v, o) => ({id, name, text, v, ...o}), STREET = ['compactcar', 'hydrant', 'dumpster', 'fusebox'];
+const N = (id, name, text, v, o) => ({id, name, text, v, ...o}), STREET = ['compactcar', 'hydrant', 'dumpster'];
 export const KNACKS = [
   N('knownfor', 'Known for It', 'Your highest-ranked ability besides Pile Driver deals {v}% more damage.', [15, 23, 35, 55], {many: 2}),
   N('practiced', 'Muscle and Habit', 'From now on, each rank you give an ability also makes it ready {v}% faster.', [4, 6, 9, 15], {climbs: true}),
@@ -251,7 +251,7 @@ export const KNACKS = [
   N('bigtarget', 'Big Target', 'You deal {v}% more damage to Armored foes.', [15, 23, 35, 55]),
   N('smallfry', 'Small Fry', 'You deal {v}% more damage to foes that aren\'t Armored and aren\'t bosses.', [8, 12, 18, 30]),
   N('streetfood', 'Street Food', 'Food from street lamps also makes you deal {v}% more damage for 20 seconds.', [25, 38, 55, 90]),
-  N('heavythings', 'Lift With Your Back', 'Things you put on the street (cars, hydrants, dumpsters, fuse boxes) deal {v}% more damage. For Compact Car, this is the damage when it slides, not when it lands.', [20, 30, 45, 75], {needs: STREET}),
+  N('heavythings', 'Lift With Your Back', 'Things you put on the street (cars, hydrants, dumpsters) deal {v}% more damage. For Compact Car, this is the damage when it slides, not when it lands.', [20, 30, 45, 75], {needs: STREET}),
   N('stayput', 'Built to Last', 'Things you put on the street stay {v}% longer.', [20, 30, 45, 75], {needs: [...STREET, 'epicenter', 'liveground']}),
   N('holdthem', 'Good Grip', 'Foes you stun, root or hold stay that way {v}% longer. Bosses don\'t.', [20, 30, 45, 75]),
   N('heldstill', 'Hold It for Me', 'You deal {v}% more damage to foes that are stunned, rooted or held.', [12, 18, 28, 45]),
