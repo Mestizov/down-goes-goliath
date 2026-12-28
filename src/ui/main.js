@@ -8,7 +8,7 @@ import {Hud, goalText} from './hud.js';
 import {FULL, ROOMS, ROOM} from '../data/forest.js';
 import {NUM_FONTS} from '../view/nums.js';
 import {choiceHtml, listHtml, buildHtml} from './cards.js';
-import {enter, deal} from './entrance.js';
+import {enter, deal, covered} from './entrance.js';
 import {ready} from './cardart.js';
 import {watch} from './spirit.js';
 import {ULT, WAKES} from '../data/unleashed.js';
@@ -114,7 +114,7 @@ function finish() {
 }
 
 // ── cards
-const locked = () => performance.now() - openAt < (shown?.got?.[0]?.type === 'ult' ? 1300 : hold);                         // so a key held for walking does not take a card
+const locked = () => performance.now() - openAt < (shown?.got?.[0]?.type === 'ult' ? 1300 : hold) || covered();                         // so a key held for walking does not take a card
 // held keys and a resting thumb stay as they are, so he walks on when the card is taken
 let hold = 260; const met = new WeakSet();          // choices whose cards have come in already: going back to one doesn't play it again
 

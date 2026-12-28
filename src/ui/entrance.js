@@ -19,8 +19,8 @@ const EMBER = ['#0d0806', '#ff8a1c', '#c4470c'], RED = ['#0c0308', '#b3202e', '#
 // his fist, knuckles up: x, y is its middle, z its size
 const hand = (c, x, y, z, turn = 0, flip = 1) => { const p = pic('talus-fist'); if (!p) return; c.save(); c.translate(x, y); c.rotate(turn); c.scale(z * flip, z); c.drawImage(p, -153.3, -166.7, 306.7, 866.7); c.drawImage(p, 0, 1270, 460, 20, -153.3, 695, 306.7, 1200) /* the rest of a long arm */; c.restore(); };
 const rubble = b => { b.bits = Array.from({length: 11}, () => ({a: R(-Math.PI, 0), v: R(.35, 1.15), r: R(5, 15), s: R(-9, 9), g: R(.0011, .0019), c: ['#0d0806', '#d8c3a0', '#ff8a1c'][Math.floor(R(0, 3))], k: Array.from({length: 6}, () => R(.65, 1.1))})); };
-const flying = (c, b, t) => { const S = b.s; if (t > 0 && t < 900) for (const p of b.bits) { const x = b.x + Math.cos(p.a) * (b.w * .4 + p.v * t * .62 * S), y = b.y + Math.sin(p.a) * (b.h * .4 + p.v * t * .75 * S) + p.g * t * t * S * .9, k = 1 - clamp((t - 620) / 280); shape(c, p.k.map((q, i) => { const a = i * 1.047 + p.s * t / 1000; return [x + Math.cos(a) * p.r * q * S * k, y + Math.sin(a) * p.r * q * S * k]; }), p.c, 4 * S); } };
-const dust = (c, b, t) => { if (t <= 0 || t > 640) return; const S = b.s, l = []; for (let i = 0; i < 9; i++) { const k = clamp((t - i * 9) / 620), side = i % 2 ? 1 : -1; l.push([b.x + side * b.w * (.42 + k ** .5 * (.16 + i * .025)), b.y + b.h * .5 - i * 7 * S - k * 26 * S, (12 + i * 3.5) * S * Math.sin(Math.PI * k ** .6), i]); } cloud(c, l, '#1c120c', '#8d7450', '#c4ab7e'); };
+const flying = (c, b, t) => { const S = b.s; if (t > 0 && t < 460) for (const p of b.bits) { const x = b.x + Math.cos(p.a) * (b.w * .4 + p.v * t * .62 * S), y = b.y + Math.sin(p.a) * (b.h * .4 + p.v * t * .75 * S) + p.g * t * t * S * .9, k = 1 - clamp((t - 240) / 220); shape(c, p.k.map((q, i) => { const a = i * 1.047 + p.s * t / 1000; return [x + Math.cos(a) * p.r * q * S * k, y + Math.sin(a) * p.r * q * S * k]; }), p.c, 4 * S); } };
+const dust = (c, b, t) => { if (t <= 0 || t > 340) return; const S = b.s, l = []; for (let i = 0; i < 9; i++) { const k = clamp((t - i * 7) / 325), side = i % 2 ? 1 : -1; l.push([b.x + side * b.w * (.42 + k ** .5 * (.16 + i * .025)), b.y + b.h * .5 - i * 7 * S - k * 26 * S, (12 + i * 3.5) * S * Math.sin(Math.PI * k ** .6), i]); } cloud(c, l, '#1c120c', '#8d7450', '#c4ab7e'); };
 // the hole a card knocks in the ground: drawn once, then the browser opens it and lets it fade
 function crater(row, b, at) {
   const c = document.createElement('canvas'), S = b.s, M = 130 * S, w = b.w + M * 2, h = b.h + M * 2; c.className = 'crater'; c.ariaHidden = 'true'; c.width = w; c.height = h; c.style.cssText = `left:${b.el.offsetLeft - M}px;top:${b.el.offsetTop - M}px;opacity:0`; const g = c.getContext('2d'); g.translate(w / 2, h / 2);
@@ -50,20 +50,20 @@ const TALUS = {
   },
   // the ground cracks from one side to the other, and a fist lifts each card out of it
   fault: {
-    when: (i, n) => [250, 425, 600][third(i, n)], sky: 620, clear: 200, hits: [[60, 0, 'slam', .25, .7], [250, 8, 'slam', .55, .9], [425, 8, 'slam', .55, 1], [600, 8, 'slam', .55, 1.1]], make: rubble, beats: E => E.all.map(b => b.at),
+    when: (i, n) => [250, 425, 600][third(i, n)], sky: 620, clear: 200, until: 560, hits: [[60, 0, 'slam', .25, .7], [250, 8, 'slam', .55, .9], [425, 8, 'slam', .55, 1], [600, 8, 'slam', .55, 1.1]], make: rubble, beats: E => E.all.map(b => b.at),
     over(c, t, E) { const {W, H, up, boxes, S, spread} = E, Y = spread ? E.Y : up + H * .6; if (t < 900) { c.globalAlpha = clamp((900 - t) / 260) * .9; rift(c, -10, Y, W + 20, Y, (t - 45) / 520, 9 * S); c.globalAlpha = 1; } for (const b of boxes) { const q = t - b.at; if (q < -125 || q > 200) continue; const k = q < 0 ? clamp((125 + q) / 125) ** 2 : 1 - clamp((q - 32) / 165) ** 2, low = up + H + 225 * S; hand(c, b.x, low - (low - b.y + 24 * S) * k, Math.min(1.05 * S, b.w / 250), -.07); blast(c, b.x, b.y - 130 * S, 230 * S, q, E); } },
     front(c, b, t, E) { shock(c, b.x, b.y + b.h * .3, b.w * .8, t / 340, E); flying(c, b, t); }, card: () => [[{transform: 'translateY(105%) rotate(-5deg)', opacity: 0}, {opacity: 1, transform: 'translateY(-26px) rotate(2deg)', offset: .52}, {transform: 'translateY(7px) rotate(-1deg)', offset: .74}, {transform: 'none', opacity: 1}], 335, -135]
   },
   // one uppercut from the corner of the street: the cards ride up on it and drop into place
   skyhook: {
-    when: (i, n) => [340, 410, 480][third(i, n)], sky: 520, clear: 190, hits: [[180, 7, 'slam', .6, .85], [340, 3, 'slam', .22, 1.1], [410, 3, 'slam', .22, 1.2], [480, 4, 'slam', .3, 1.3]], make: rubble, beats: E => E.all.map(b => b.at),
-    over(c, t, E) { const {W, H, up, S} = E, k = t / 650; if (k >= 1) return; const x = W * (.17 + .71 * k), y = up + H * (1.35 - 2.1 * k + .37 * k * k); c.globalAlpha = clamp((1 - k) * 3) * .9; for (let j = 0; j < 17; j++) { c.strokeStyle = ['#c4560c', '#130912', '#c79a5e'][j % 3]; c.lineWidth = (3 + rnd(j) * 14) * S; c.beginPath(); c.moveTo(x + (j - 8) * 13 * S, y); c.quadraticCurveTo(x - W * .25, up + H * .93, W * .17 + (j - 8) * 24 * S, up + H + 70); c.stroke(); } c.globalAlpha = 1; hand(c, x, y, 1.34 * S, .49); },
+    when: (i, n) => [340, 410, 480][third(i, n)], sky: 520, clear: 190, until: 660, hits: [[180, 7, 'slam', .6, .85], [340, 3, 'slam', .22, 1.1], [410, 3, 'slam', .22, 1.2], [480, 4, 'slam', .3, 1.3]], make: rubble, beats: E => E.all.map(b => b.at),
+    over(c, t, E) { const {W, H, up, S} = E, k = t / 650; if (k >= 1) return; const x = W * (.17 + .71 * k), y = up + H * (1.35 - 2.1 * k + .37 * k * k); c.globalAlpha = clamp((1 - k) * 3) * .9; for (let j = 0; j < 17; j++) { c.strokeStyle = ['#c4560c', '#130912', '#c79a5e'][j % 3]; c.lineWidth = (3 + rnd(j) * 14) * S; c.beginPath(); c.moveTo(x + (j - 8) * 13 * S, y); c.quadraticCurveTo(x - W * .25, up + H * .93, W * .17 + (j - 8) * 24 * S, up + H + 70); c.stroke(); } c.globalAlpha = clamp((1 - k) * 5); hand(c, x, y, 1.34 * S, .49); c.globalAlpha = 1; },
     front(c, b, t) { flying(c, b, t); }, card: (b, E) => { const side = Math.sign(b.x - E.X) || Math.sign(b.i - 1); return [[{transform: `translate(${E.X - b.x}px,70vh) rotate(${side * 35}deg) scale(.36)`, opacity: 0}, {opacity: 1, transform: `translate(${(E.X - b.x) * .76}px,-14vh) rotate(${side * 14}deg) scale(.78)`, offset: .4}, {transform: `translateY(9px) rotate(${side * 2}deg)`, offset: .82}, {transform: 'none', opacity: 1}], 490, -290]; }
   },
   // one huge punch in the middle: the street breaks outward and the cards are thrown to their places
   aftershock: {
-    when: (i, n) => i === Math.floor(n / 2) ? 255 : 480, sky: 500, clear: 210, hits: [[255, 9, 'slam', .75, .8], [480, 4, 'slam', .25, 1.1]], make: rubble, beats: E => E.all.map(b => b.at),
-    over(c, t, E) { const {W, H, up, S, X, Y} = E, q = t - 255; if (q >= 0 && q < 380) { c.globalAlpha = 1 - q / 380; for (let j = 0; j < 9; j++) { const a = j * 2.4; rift(c, X, Y, X + W * .6 * Math.cos(a), Y + H * .9 * Math.sin(a), q / 160, 5 * S); } c.globalAlpha = 1; } for (let j = 0; j < 3; j++) shock(c, X, Y, W * .7, (q - j * 95) / 520, E); if (q < 210) { const f = q < 0 ? clamp((q + 225) / 225) ** 2 : 1 - clamp((q - 50) / 160) ** 2, low = up + H + 290 * S; hand(c, X, low - (low - Y) * f, S * 1.75); } blast(c, X, Y - 200 * S, 380 * S, q, E); },
+    when: (i, n) => i === Math.floor(n / 2) ? 255 : 480, sky: 500, clear: 210, until: 700, hits: [[255, 9, 'slam', .75, .8], [480, 4, 'slam', .25, 1.1]], make: rubble, beats: E => E.all.map(b => b.at),
+    over(c, t, E) { const {W, H, up, S, X, Y} = E, q = t - 255; if (q >= 0 && q < 380) { c.globalAlpha = 1 - q / 380; for (let j = 0; j < 9; j++) { const a = j * 2.4; rift(c, X, Y, X + W * .6 * Math.cos(a), Y + H * .9 * Math.sin(a), q / 160, 5 * S); } c.globalAlpha = 1; } for (let j = 0; j < 3; j++) shock(c, X, Y, W * .7, (q - j * 70) / 380, E); if (q < 210) { const f = q < 0 ? clamp((q + 225) / 225) ** 2 : 1 - clamp((q - 50) / 160) ** 2, low = up + H + 290 * S; hand(c, X, low - (low - Y) * f, S * 1.75); } blast(c, X, Y - 200 * S, 380 * S, q, E); },
     front(c, b, t) { flying(c, b, t); }, card: (b, E) => { const x = E.X - b.x, y = E.Y - b.y, sx = Math.sign(b.x - E.X) * (Math.abs(x) > 40); return [[{transform: `translate(${x}px,${y}px) scale(.15)`, opacity: 0}, {opacity: 1, transform: `translate(${x * .52}px,${y * .52}px) scale(.52,1.1)`, offset: .35}, {transform: `translateX(${sx * 16}px) scale(1.04,.97)`, offset: .74}, {transform: 'none', opacity: 1}], 335, -135]; }
   }
 };
@@ -84,7 +84,7 @@ const NIGHTVEIL = {
   },
   // one long cut through the dark, and the night opens along it
   onecut: {
-    when: (i, n) => 330 + i * Math.min(70, 200 / n), sky: 160, clear: 200, hits: [[180, 0, 'cut', 1, .8], [330, 3, 'smoke', .45, 1]], beats: E => E.all.map(b => b.at), make() {},
+    when: (i, n) => 330 + i * Math.min(70, 200 / n), sky: 160, clear: 200, until: 650, hits: [[180, 0, 'cut', 1, .8], [330, 3, 'smoke', .45, 1]], beats: E => E.all.map(b => b.at), make() {},
     over(c, t, E) { const {W, H, up, S, X, Y} = E, k = out(t / 190), g = 1 - soft((t - 330) / 380); if (g > 0) { c.globalAlpha = g * .92; const h = H * .3 * k * (1 + .5 * (1 - g)); c.fillStyle = '#07040f'; c.beginPath(); c.moveTo(X - W * .7, Y + H * .1); c.quadraticCurveTo(X - W * .1, Y - h * 2, X + W * .7, Y - H * .1); c.quadraticCurveTo(X + W * .1, Y + h * 2, X - W * .7, Y + H * .1); c.fill(); c.globalAlpha = 1; } const a = -Math.atan2(H * .1, W * .7); slash(c, X, Y, a, W * .62, 26 * S, (t - 170) / 330); for (let i = 0; i < 64; i++) { const u = i / 63 - .5, q = (t - 210 - (u + .5) * 130) / 480; if (q <= 0 || q >= 1) continue; const m = i % 2 ? 1 : -1, r = rnd(i + 3); tuft(c, X + u * W * 1.1, Y - u * H * .15 + m * 5 * S, a + m * (.12 + r * .5) + Math.sin(q * 3 + i) * .1, (90 + 210 * r) * S * out(q * 2), (5 + 19 * rnd(i + 9)) * S * (1 - q), m * .22, ['#07040f', '#2a1660', '#07040f', '#4b2ba6', '#120a28'][i % 5]); } },
     card: b => [[{clipPath: 'inset(52% -14% 48% -14%)', transform: `translate(-26px,${b.i % 2 ? 10 : -10}px)`}, {clipPath: 'inset(40% -14% 38% -14%)', transform: 'translate(-12px,0)', offset: .3}, {clipPath: 'inset(-14% -14% -14% -14%)', transform: 'none'}], 300, -40]
   },
@@ -97,8 +97,8 @@ const NIGHTVEIL = {
   },
   // a thrown knife pins each card up; it swings and hangs still
   knives: {
-    when: row3(110), sky: 200, clear: 200, hits: [[295, 2, 'cut', .8, 1.2], [385, 2, 'cut', .7, 1.28], [480, 2, 'cut', .6, 1.36]], beats: E => E.all.map(b => b.at), make(b) { b.turn = R(-.5, .5); },
-    front(c, b, t, E) { if (t < -170 || t > 720) return; const S = Math.max(.6, b.s) * 1.15, x = b.x, y = b.y - b.h / 2 + 8, a = -.62 + b.turn * .5, k = t < 0 ? 1 + t / 170 : 1, X = x - Math.cos(a) * E.W * .75 * (1 - k), Y = y - Math.sin(a) * E.W * .75 * (1 - k), q = t < 0 ? 0 : Math.sin(t / 22) * .1 * (1 - clamp(t / 260)); c.globalAlpha = 1 - clamp((t - 480) / 240); if (t < 60) { c.globalAlpha = .8; tuft(c, X, Y, a + Math.PI, 330 * S * k * (1 - clamp(t / 60)), 9 * S, 0, '#6a42dd'); c.globalAlpha = 1; }
+    when: row3(110), sky: 200, clear: 250, until: 720, hits: [[295, 2, 'cut', .8, 1.2], [385, 2, 'cut', .7, 1.28], [480, 2, 'cut', .6, 1.36]], beats: E => E.all.map(b => b.at), make(b) { b.turn = R(-.5, .5); },
+    front(c, b, t, E) { if (t < -170 || t > 720) return; const S = Math.max(.6, b.s) * 1.15, x = b.x, y = b.y - b.h / 2 + 8, a = -.62 + b.turn * .5, k = t < 0 ? 1 + t / 170 : 1, X = x - Math.cos(a) * E.W * .75 * (1 - k), Y = y - Math.sin(a) * E.W * .75 * (1 - k), q = t < 0 ? 0 : Math.sin(t / 22) * .1 * (1 - clamp(t / 260)); c.globalAlpha = 1 - clamp((t - 270) / 240); if (t < 60) { c.globalAlpha = .8; tuft(c, X, Y, a + Math.PI, 330 * S * k * (1 - clamp(t / 60)), 9 * S, 0, '#6a42dd'); c.globalAlpha = 1; }
       c.save(); c.translate(X, Y); c.rotate(a + q); c.scale(S, S); shape(c, [[8, 0], [-34, -9], [-86, -8], [-86, 7], [-40, 7]], '#a99bd0', 4); shape(c, [[8, 0], [-34, -9], [-86, -8], [-86, -2]], '#e2daf7', 0); shape(c, [[-86, -13], [-95, -13], [-95, 13], [-86, 13]], '#4b2ba6', 4); shape(c, [[-95, -6], [-138, -7], [-144, 0], [-138, 7], [-95, 6]], '#1b1038', 4); c.restore(); c.globalAlpha = 1; if (t >= 0 && t < 130) for (let i = 0; i < 7; i++) tuft(c, x, y, a + Math.PI + (i - 3) * .34, 60 * S * (1 - t / 130), 5 * S, 0, i % 2 ? '#8f79d8' : '#07040f'); },
     card: b => { const m = b.turn < 0 ? -1 : 1, r = v => `translateY(${v === 15 ? 12 : 0}px) rotate(${v * m}deg)`; return [[{opacity: 0, transform: r(15), transformOrigin: '50% 0'}, {opacity: 1, transform: r(13), transformOrigin: '50% 0', offset: .06}, {transform: r(-6), transformOrigin: '50% 0', offset: .4}, {transform: r(2.4), transformOrigin: '50% 0', offset: .7}, {opacity: 1, transform: r(0), transformOrigin: '50% 0'}], 420, -10]; }
   }
@@ -116,7 +116,7 @@ const OATHLESS = {
   // it runs across in front of you, and the cards come with it
   run: {
     // its head passes a card's middle when the card comes
-    when: (i, n, wide) => wide ? 200 + (i + .5) / n * 270 : 230 + i * 70, sky: 620, clear: 60, until: 690, first: ['growl', .9], hits: [[200, 4, 'smoke', .5, .8], [340, 4, 'smoke', .4, .9], [440, 3, 'snapjaw', .5, 1]], beats: E => E.all.map(b => b.at), make(b) { b.turn = R(0, 6); },
+    when: (i, n, wide) => wide ? 200 + (i + .5) / n * 270 : 230 + i * 70, sky: 620, clear: 60, until: 820, first: ['growl', .9], hits: [[200, 4, 'smoke', .5, .8], [340, 4, 'smoke', .4, .9], [440, 3, 'snapjaw', .5, 1]], beats: E => E.all.map(b => b.at), make(b) { b.turn = R(0, 6); },
     over(c, t, E) { const {W, H, up, Y} = E, z = Math.max(W * .8, 620) / SWIM.w, x = W * ((t - 200) / 270), w = SWIM.w * z, i = stroke(Math.floor(t / 34)); if (x - w > W * 1.1) return; for (let e = 0; e < 26; e++) { const v = rnd(e + 5) * 2 - 1, l = W * (.25 + .5 * rnd(e)); tuft(c, x - w * (.25 + .5 * rnd(e + 2)), Y + v * SWIM.h * z * .34, Math.PI + v * .05, l, (4 + 10 * rnd(e + 8)) * E.S, .01, RED[e % 3]); } if (!i) return; c.save(); c.translate(x, Y + Math.sin(t / 90) * 14 * E.S); c.scale(-z, z); c.drawImage(i, -40, -SWIM.h * .5, SWIM.w, SWIM.h); c.restore(); },
     front: scratch, card: () => [[{opacity: 0, transform: 'translateX(-46vw) skewX(16deg) scale(.9)'}, {opacity: 1, transform: 'translateX(-20vw) skewX(12deg) scale(.95)', offset: .3}, {transform: 'translateX(20px) skewX(-4deg)', offset: .72}, {opacity: 1, transform: 'none'}], 340, -190]
   },
@@ -128,7 +128,7 @@ const OATHLESS = {
   },
   // three scrolls: a brush draws the line, and the paper unrolls from it
   scroll: {
-    when: row3(75), sky: 220, clear: 250, hits: [[90, 0, 'cut', .7, .6], [300, 0, 'smoke', .4, 1.5], [450, 0, 'smoke', .35, 1.6]], beats: E => E.all.map(b => b.at), make() {},
+    when: row3(75), sky: 220, clear: 410, hits: [[90, 0, 'cut', .7, .6], [300, 0, 'smoke', .4, 1.5], [450, 0, 'smoke', .35, 1.6]], beats: E => E.all.map(b => b.at), make() {},
     front(c, b, t) { const T = t + 230, k = out(T / 200); if (T < 0 || t > 520) return; const x = b.x - b.w / 2 - 34 * b.s, top = b.y - b.h / 2 - 8, L = (b.w + 70 * b.s) * k; c.globalAlpha = 1 - clamp((t - 200) / 200); for (let i = 0; i < 6; i++) tuft(c, x, top + (i - 2.5) * 4 * b.s, (rnd(i) - .5) * .02, L * (.85 + .2 * rnd(i + 3)), (7 + 6 * rnd(i + 6)) * b.s, (rnd(i + 2) - .5) * .02, i % 3 ? '#0c0308' : '#a31a2b'); c.globalAlpha = 1; const u = clamp((t + 40) / 330); if (t > -40 && t < 400) { const y = top + b.h * (1 - (1 - u) ** 2), g = 1 - clamp((t - 290) / 110), r = 13 * b.s * (1 - u * .4), h = b.w / 2 + 16 * b.s; c.globalAlpha = g; shape(c, [[b.x - h, y - r], [b.x + h, y - r], [b.x + h, y + r], [b.x - h, y + r]], '#d9c8a4', 5 * b.s); shape(c, [[b.x - h, y + r * .2], [b.x + h, y + r * .2], [b.x + h, y + r], [b.x - h, y + r]], '#a88f62', 0); for (const m of [-1, 1]) shape(c, [[b.x + m * h, y - r * .7], [b.x + m * (h + 15 * b.s), y - r * .7], [b.x + m * (h + 15 * b.s), y + r * .7], [b.x + m * h, y + r * .7]], '#8f1626', 4 * b.s); c.globalAlpha = 1; } },
     card: () => [[{clipPath: 'inset(-14% -14% 100% -14%)'}, {clipPath: 'inset(-14% -14% 0 -14%)', offset: .99}, {clipPath: 'inset(-14%)'}], 330, -40, 'cubic-bezier(.5,1,.89,1)']
   }
@@ -139,6 +139,10 @@ const cardsOf = screen => { const dim = screen.querySelector('.dim'); return dim
 // picks how this screen comes in. Nothing for people who asked for less motion
 export function deal(screen, hero) { if (still() || !cardsOf(screen).length) return null; const all = HOW[hero], names = Object.keys(all).filter(n => n !== last[hero]), name = all[forced] ? forced : names[Math.floor(Math.random() * names.length)]; last[hero] = name; return all[name]; }
 export const ways = Object.fromEntries(Object.entries(HOW).map(([h, l]) => [h, Object.keys(l)]));
+// The time alone is not enough: on a slow computer the last picture drawn can be an older one, with a fist still over a card. So this stays true until a picture from after that time has been drawn
+let over = null;
+export const covered = () => !!over?.isConnected;
+
 // Plays it on a screen that has just been drawn. set: the player's own settings for shaking and flashes. Gives back how long, in ms, no card can be taken: until nothing covers them any more
 export function enter(screen, how, set, play) {
   const dim = screen.querySelector('.dim'), row = dim.querySelector('.cards,.got'), list = cardsOf(screen), W = dim.clientWidth, H = dim.clientHeight, s = Math.min(1, W / 900 + .25), T0 = performance.now(), wide = W > 640;
@@ -146,11 +150,12 @@ export function enter(screen, how, set, play) {
   E.all = list.map(spot); E.boxes = E.all.filter(b => b.y - b.h / 2 < H + 80); E.spread = E.boxes.length > 1 && Math.abs(E.boxes[0].x - E.boxes[1].x) > 40; E.Y = E.spread ? E.boxes.reduce((a, b) => a + b.y, 0) / E.boxes.length : E.up + H * .56;
   for (const b of E.all) { how.make?.(b, E); const [k, duration, off, easing = 'linear'] = how.card(b, E); b.el.style.animationDelay = ''; b.el.animate(k, {duration, delay: Math.max(0, b.at + off), fill: 'backwards', easing}); }
   // it is over before anybody can see how sharp it is: at most 1.4 million points
-  const px = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (W * H))), v = document.createElement('canvas'), c = v.getContext('2d'); v.className = 'enter'; v.ariaHidden = 'true'; v.width = W * px; v.height = H * px; v.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;z-index:7`; screen.append(v);
-  if (how.first) play(...how.first); const land = Math.max(...how.beats(E)), hits = how.hits.filter(h => h[0] <= land + 60); let n = 0;
+  const px = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(1.4e6 / (W * H))), v = document.createElement('canvas'), c = v.getContext('2d'); v.className = 'enter'; v.ariaHidden = 'true'; v.width = W * px; v.height = H * px; v.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;z-index:7;pointer-events:none`; screen.append(v); over = v;
+  if (how.first) play(...how.first); const land = Math.max(...how.beats(E)), hits = how.hits.filter(h => h[0] <= land + 60), free = Math.max(land + how.clear, how.until || 0); let n = 0;
   const frame = now => {
     if (!v.isConnected) return; const t = now - T0; E.up = dim.scrollTop; c.setTransform(px, 0, 0, px, 0, 0); c.clearRect(0, 0, W, H); c.translate(0, -E.up); how.over?.(c, t, E); if (how.front) for (const b of E.boxes) how.front(c, b, t - b.at, E);
     for (; n < hits.length && t >= hits[n][0] - 10; n++) { const [, g, ...sound] = hits[n], m = g * s * (set.shake ?? 1); play(...sound); if (m) row.animate([[0, 0], [-.4, 1], [.5, -.5], [-.2, .25], [0, 0]].map(p => ({translate: `${p[0] * m}px ${p[1] * m}px`})), {duration: 190}); }
+    if (t >= free && over === v) over = null;
     if (t < land + 920) requestAnimationFrame(frame); else v.remove();
-  }; requestAnimationFrame(frame); return Math.max(land + how.clear, how.until || 0);
+  }; requestAnimationFrame(frame); return free;
 }
