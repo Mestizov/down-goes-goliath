@@ -10,6 +10,8 @@ The game shows pictures, not this model. The model only exists here: a detailed 
 - `talus.py` body and clothes · `arms.py` arms and fists, built muscle by muscle in every pose · `poses.py` the poses · `rig.py` bones · `cloth.py` the coat · `post.py` ink lines and clean-up
 - The body, shirt, trousers, shoes, teeth and eyes start from MakeHuman's data (CC0, https://github.com/makehumancommunity), as packed in ara3d-data. Proportions, face, hair, coat, tie, glasses, boots' shafts and poses are ours. Blender (GPL) is only a tool; nothing of it is in the game.
 
+One attack of Talus in place of another, without drawing the rest again: `handshoot.py 0 1 flex`, then `swap.py ../../assets/talus-hand fusebox flex`.
+
 Nightveil and Oathless are made the same way, by other files: `slim.py` (a lean body, arms, hands and simulated cloth), `nightveil.py` and `oathless.py` (who they are), `nightposes.py` and `oathposes.py` (standing, running and the plain blow), `studio.py` (the pictures), `slimmoves.py` (every attack: what strikes, how he gathers himself, how it lands) and `slimshoot.py` (draws them; what a blade leaves behind it is worked out from the way the hand really goes):
 
     for c in idle run slash; do v/bin/python shoot2.py nightveil $c; done; for c in idle run cut; do v/bin/python shoot2.py oathless $c; done

@@ -29,7 +29,7 @@ const body = (q, a, pose, s, o = {}) => giantBody(q.fx, q.x + (o.x || 0), q.y + 
 const L = (st, rim, on, gap, show, from = 5) => ({st, rim, on, gap, show, from});
 
 // what is really there in the street: more than one drawing asks for these, but only for the one ability each belongs to
-export const PART = {car: 'sedan', bin: 'skip', lid: 'binlid', plug: 'plug', jet: 'waterjet', box: 'cutout', cover: 'ribcover', cable: 'cable', tip: 'livewire', clamp: 'clamp', cord: 'jumper'};
+export const PART = {car: 'sedan', bin: 'skip', lid: 'binlid', plug: 'plug', jet: 'waterjet', cover: 'ribcover', cable: 'cable', tip: 'livewire', clamp: 'clamp', cord: 'jumper'};
 
 export const LOOK = {
   // ── Talus
@@ -69,7 +69,7 @@ export const LOOK = {
   manholecover: L([9.5, 5], [2.5, 11], null, 9),          // the covers themselves (lasting.js)
   headbutt: L([11.75, 1], [6.5, 9], /jab/, .3, q => fly(q, 'ramhead', 1.45 * q.k, -70 * q.k, 34 * q.k, .1, {up: 62 * q.k, lean: .3, move: t => ({gone: apart(t, .34, .2), roll: -.35 * (1 - out(t / .12)) * (q.c < 0 ? -1 : 1)})})),
   loosecable: L([0.5, 4], [5.5, 9], null, 9),          // the cable itself (lasting.js)
-  fusebox: L([0.75, 5], [10.5, 9], null, 9),          // the box itself (lasting.js)
+  flex: L([6.75, 2], [6.75, 13], /flex/, 1.4, q => giant(q.fx, {pose: 'echo', of: 'flex', shade: true, life: .7, at: t => ({m: lay(q.x, 0, q.y - (q.ult ? 34 : 14), {yaw: PI / 2 - q.a, lean: .3, s: (q.ult ? 1.75 : 1.28) * (.8 + .2 * out(t / .12))}), gone: (q.ult ? .55 : .7) + .45 * clamp((t - .4) / .3)})})),          // a bigger him out of heat, faint on purpose: it comes often
   jumpercables: L([10.5, 6], [9.5, 7], /hooked/, .5, q => rise(q, 'battery', 1 * q.k, {y: -46 * q.k, hold: .5, lean: .42, h: 90, move: t => ({roll: t > .14 && t < .4 ? .06 * sin(t * 90) : 0})})),
   compactcar: L([14.5, 1], [13.75, 7], null, 9),          // the car itself (lasting.js, and anime.js while it flies)
   volley: L([13.5, 6], [3.5, 7], /hook/, .1, q => put(q, 'racket', .46, t => { const b = q.a + 1.9 - 2.5 * out(t / .13); return {x: -q.c * 26 * q.k, y: -q.s * 26 * q.k, up: 34, roll: atan2(-cos(b), -sin(b)), lean: 1.1, s: 1.15 * q.k, gone: apart(t, .24, .2)}; })),

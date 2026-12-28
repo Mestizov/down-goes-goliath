@@ -38,8 +38,8 @@ const ramp = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 //   rerolls      a plan made before the run lives on them, so few of them make forcing one a gamble (Talus, the same 400 runs: 17% of planned ones won with 3 and 24% with 8, while adapting won about 26% either way)
 //   pool         the share of his cards that a run is dealt (offers.js, dealPool). 60% and all of them won equally often, so every card is there
 //   light        the same as hps for the small foes (`small` in foes.js). They stay weak while the big ones get tougher, so a wave of small ones is a flood he mows down and a wave of big ones is a wall
-//   form         how much harder an Unleashed ability hits the street       forms  how many he may Unleash. Goliath has none of this
-export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, forms: 3, rerolls: 3, pool: 1,
+//   form         how much harder an Unleashed ability hits the street. Goliath has none of this
+export const STREET = {weak: .4, slow: .5, worth: 2, form: 1.5, rerolls: 3, pool: 1,
   hps: [[30, 1], [90, 2.5], [270, 2.5], [420, 3.1], [600, 5.6], [900, 20]], hits: [[0, 1], [60, 1.4], [180, 1.8], [360, 2.3], [600, 3.4], [900, 4.7]],
   light: [[0, 1], [300, 1.5], [700, 2.8], [900, 9]]};
 // Hard is the same game with a harder street: the same cards, rules and levels as on Normal. How much harder is each fighter's own (heroes.js, HARD). This is Goliath's share, the same for all of them
@@ -47,7 +47,7 @@ export const GIANT = {hp: 1.6, hit: 1.5};
 // Hyper, on top of Normal or Hard (after Vampire Survivors' mode of that name): he and the foes walk this many times as fast, his abilities come round this much sooner and what they throw flies this much faster, just as far. The waves, the clock and Goliath stay as they are
 export const HYPER = 1.65;
 export const haste = t => 1 + .9 * ramp(t, 200, 660), tough = t => 1 + 1.5 * ramp(t, 300, 840);
-const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'fusebox', 'jumpercables']);          // lightning that is drawn as its own ability's
+const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'flex', 'jumpercables']);          // lightning and heat that are drawn as their own ability's
 
 // The camera went back by this much on 27 December 2026, and foes come from just outside the picture, so they come from further away. They hurry over the strip that was added, or every wave would come later and thinner
 const WIDER = 1.2, HURRY = 2.4;

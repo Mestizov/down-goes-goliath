@@ -183,8 +183,7 @@ export function installOffers(W) {
   // No new keyword can come once he has three, or once this ability has taken the last slot. An ability that cannot rank up any more never gets there either.
   P.path = function (a, keys = this.keys) { const full = this.held(keys) >= this.H.keywords || this.abilities.length + (this.abilities.some(b => b.id === a.id) ? 0 : 1) >= SLOTS, p = path(a.id, a.rank, keys, this.aug, a.ult && (a.with || ULT[a.id].link), id => !this.barred(id), full); if (a.def && !a.ult && a.rank < RANKS && !this.sound(a)) p.state = 'never'; return p; };
   P.fits = function (link) { return (WAKES[link] || []).map(id => this.abilities.find(a => { if (a.id !== id || a.silent || a.ult) return false; const p = this.path(a); return !p.got && p.state !== 'never'; })).filter(Boolean); };
-  P.full = function () { return this.abilities.filter(a => a.ult).length >= (this.street?.forms ?? SLOTS); };          // he has Unleashed all he may
-  P.ripe = function () { return this.full() ? [] : this.abilities.filter(a => !a.silent && !a.ult && this.path(a).state === 'ready'); };
+  P.ripe = function () { return this.abilities.filter(a => !a.silent && !a.ult && this.path(a).state === 'ready'); };
   // Goliath carries nothing: once he is here, only a chest already on the street can still do it
   P.chestLeft = function () { return !this.over && (!this.finale || this.items.some(i => i.kind === 'chest') || this.pending.some(q => q.kind === 'chest')); };
   P.ready = function () { return this.chestLeft() ? this.ripe() : []; };

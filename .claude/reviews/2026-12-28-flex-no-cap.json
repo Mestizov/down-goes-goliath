@@ -1,0 +1,23 @@
+{
+  "work": "No cap on Unleashed abilities for any fighter; Talus's Fuse Box replaced by Flex; Unleashed bonus of Nightveil and Oathless lowered to fit",
+  "team": "combat",
+  "session": "cse_011fmBmHKaZ3NHban3QBtdV7",
+  "base": "04c7d5e",
+  "head": "12107b3",
+  "rounds": [
+    {
+      "at": "2026-12-28T01:50:00Z",
+      "head": "03045b4",
+      "reviewer": {"agent": "aee7a272ed4934fda", "model": "claude-opus-5-6", "verdict": "FIX", "findings": 7, "not_checked": ["frame rate", "Flex in motion and its sound", "win rates", "real phones", "the full Flex test diff"]},
+      "monitor": {"agent": "a78c34b304f72c765", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+    },
+    {
+      "at": "2026-12-28T02:07:00Z",
+      "head": "12107b3",
+      "reviewer": {"agent": "ad12b59791f8394cd", "model": "claude-opus-5-6", "verdict": "PASS", "findings": 4, "not_checked": ["win rates", "frame rate, weak computers and phones", "Hyper, gear with Flex, a full browser game to Goliath", "how Flex looks, feels or sounds"]},
+      "monitor": {"agent": "a7f29b47e3fdda787", "model": "claude-opus-5-5", "verdict": "SOUND", "cut_corners": []}
+    }
+  ],
+  "outcome": "passed",
+  "after_the_review": "The builder's 1,200 runs on 12107b3, Normal without gear, adapting / forced plan, 200 each: Talus 36 / 23%, Nightveil 28 / 10%, Oathless 37 / 22%. No reviewer checked them."
+}

@@ -13,7 +13,7 @@ export const PICKS = {
   bobandweave: 'boxing-glove', stopsign: 'stop-sign',
   manholecover: {d: 'M256 20a236 236 0 1 0 .1 0ZM256 62a194 194 0 1 1-.1 0ZM256 88a168 168 0 1 0 .1 0Z' + [[-96, -48], [-32, -48], [32, -48], [96, -48], [-96, 12], [-32, 12], [32, 12], [96, 12], [-32, -108], [32, -108], [-32, 72], [32, 72]].map(([x, y]) => `M${236 + x} ${238 + y}h40v36h-40Z`).join('')},
   headbutt: 'goat', loosecable: 'plug',
-  fusebox: {d: 'M80 24h352v464H80ZM116 60v392h280V60ZM140 84h232v344H140ZM282 112 178 276h64l-22 124 118-176h-68l34-112Z'},
+  flex: 'muscle-up',
   jumpercables: 'car-battery', compactcar: 'city-car', volley: 'volleyball-ball', longtoss: 'catapult',
   hydrant: {d: 'M232 14h48v26h-48ZM168 122q4-74 88-74t88 74ZM144 136h224v36H144ZM166 186h180v44h44v-20h42v112h-42v-20h-44v126H166V302h-44v20H80V210h42v20h44ZM256 210a56 56 0 1 0 .1 0ZM256 236a30 30 0 1 1-.1 0ZM132 442h248v52H132Z'},
   punchingbag: 'punching-bag', expresstrain: 'subway-train', drumroll: 'drum', headlock: 'luchador',

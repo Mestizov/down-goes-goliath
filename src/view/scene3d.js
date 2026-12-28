@@ -70,7 +70,7 @@ export class Scene3D {
   partOf(n) { return n && (this.parts[n] ||= THINGS.includes(n) ? this.g.part({m: makeThing(n)}, [0, 0, 0], () => true) : null); }
   // a giant of the fighter while he is drawn: the blow he is in the middle of, in one colour, turned over if it goes to the left
   tall(s, q) {
-    const D = this.drawn, C = D.m.clips, i = D.m.poses[this.src], m = q.m, k = Math.hypot(m[4], m[5], m[6]), a = 1 - q.gone, c = GHOST[this.who]; s.pic ||= i === undefined ? ['punch', 3] : ['move', i * 3 + 2]; if (a < .04 || !C) return;
+    const D = this.drawn, C = D.m.clips, i = D.m.poses[s.of || this.src], m = q.m, k = Math.hypot(m[4], m[5], m[6]), a = 1 - q.gone, c = GHOST[this.who]; s.pic ||= i === undefined ? ['punch', 3] : ['move', i * 3 + 2]; if (a < .04 || !C) return;
     const f = D.at(...s.pic, m[8] < 0), b = f.box; this.g.card({...f, box: [b[0] * k, b[1] * k + m[13], b[2] * k, b[3] * k + m[13]]}, m[12], m[14], {shade: [...c.map(v => v * a * .62), .62 * a]});
   }
   // the giants of anime.js, where they are now

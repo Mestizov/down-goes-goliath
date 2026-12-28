@@ -64,7 +64,7 @@ export const N = {
 
 // Nightveil on Normal, so that good picks show from the first minutes and the last ones still matter. The names are explained at STREET in sim/world.js
 // 2026-12-27: about 30% wins for good play without gear and very few for any card at all, with the deaths spread from minute 2 to the end
-export const STREET = {weak: .75, slow: .75, worth: 2, form: 2.2, forms: 3, hps: [[30, 1], [90, 2], [270, 2.2], [420, 3.7], [600, 5.7], [900, 10.5]], light: [[0, 1], [300, 1.6], [900, 2.6]], hits: [[0, 1.2], [60, 1.35], [180, 2], [360, 3.6], [600, 6.2], [900, 7.8]]};
+export const STREET = {weak: .75, slow: .75, worth: 2, form: 1.8, hps: [[30, 1], [90, 2], [270, 2.2], [420, 3.7], [600, 5.7], [900, 10.5]], light: [[0, 1], [300, 1.6], [900, 2.6]], hits: [[0, 1.2], [60, 1.35], [180, 2], [360, 3.6], [600, 6.2], [900, 7.8]]};
 
 const A = (id, name, home, type, shape, o) => ({id, name, home, type, shape, who: 'nightveil', makes: [], uses: [], needs: [], first: false, vs: null, ...o});
 export const ABILITIES = [
@@ -430,7 +430,7 @@ export const ULT = {
   sameplacetwice: {link: 'reopened', scale: {mark: .5}, name: 'Down to the Bone', text: 'Same Place Twice is ready 40% sooner. The bonus adds up 15 times, and *a new foe no longer starts it over*. You only lose it after 2 seconds without hitting anything.', set: {most: '+5', r: 1.15, cd: .6}},
   tradingplaces: {link: 'whichone', scale: {veil: .5}, name: 'Musical Chairs', text: '*You swap with every Shadow you have, one after another*, and you and that Shadow both Slash each time.', set: {dmg: 1.4, r: 1.2}},
   alltogether: {link: 'sameenemy', scale: {mark: .5}, name: 'The Whole Neighborhood', text: '*Brings 3 more Shadows each time*, and each attack also hits every foe right beside the target.', set: {dmg: 1.3}},
-  redstring: {link: 'followthestring', scale: {knife: .5}, name: 'The Whole Wall', text: '*Connects every Marked foe near you to the next one*, for as long as they are Marked. The strings deal damage 4 times a second.', set: {dmg: 3.2, w: 1.4}},
+  redstring: {link: 'followthestring', scale: {knife: .5}, name: 'The Whole Wall', text: '*Connects every Marked foe near you to the next one*, for as long as they are Marked. The strings deal damage 4 times a second.', set: {dmg: 3.7, w: 1.4}},
   pinned: {link: 'holdstill', scale: {slash: .5}, name: 'The Whole Gang', text: '*Pins the 8 highest-HP foes near you*, one after another.', set: {n: '+6', dmg: 1.2}},
   badfeeling: {link: 'paranoia', scale: {veil: .5}, name: 'Nobody Is Safe', text: '*Reaches the whole screen.* Foes near you are Marked at once, the others after 3 seconds.', set: {dmg: 1.5}},
   wireddoor: {link: 'hairtrigger', scale: {knife: .5}, name: 'Booby-Trapped Block', text: '*Leaves a wire every second while you walk*, and you can have up to 12.', set: {n: '+7', cd: .5, dmg: 1.2}},

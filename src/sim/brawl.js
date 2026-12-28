@@ -89,15 +89,16 @@ export const BK = {
     st.c.forEach((c, i) => { const fast = st.whip > w.t, ex = p.x + Math.cos(c.a) * s.len, ey = p.y + Math.sin(c.a) * s.len, l = w.grid.line(p.x, p.y, c.a, s.len, 26 * w.mul.area, []).filter(f => !f.held && !(f.air > 0) && w.touch(f, 'cable', s.gap)); if ((st.f + i) % 2 === 0) w.fxArc(p, {x: ex, y: ey}, 'charge'); if (!l.length) return;
       w.blow(l, f => s.dmg * (tip && fast && dist(f.x - p.x, f.y - p.y) > s.len * .7 ? 3 : 1), {src: ab.id, charges: 1, tremors: ab.ult, ang: c.a, on: tie ? f => { if (!f.dead && !f.boss) w.drag(f, p.x + Math.cos(c.a) * 60, p.y + Math.sin(c.a) * 60, 1, 30); } : null}); });
   }},
-  fusebox: {cast(w, ab, s) {
-    const f = w.nearest(330); if (!f) return false; const p = w.p, a0 = w.aim(f); w.act('hammer', a0, .4);
-    for (let i = 0; i < s.boxes; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.6, z = w.put({x: p.x + Math.cos(a) * 85, y: p.y + Math.sin(a) * 85, r: 26, life: s.life, every: 1, k: .15, kind: 'fusebox', dmg: s.dmg, seenAt: -9,
-      zap(z, first) { let at = z, n = 0; const hit = new Set(), arc = q => { w.fxArc(at, q, 'charge'); w.blow([q], z.dmg, {src: ab.id, charges: 2, part: n > 0 || !first}); hit.add(q.id); n++; at = q; };
-        while (n <= s.n) { const free = q => !hit.has(q.id) && !q.held, q = w.nearestFrom(at, n ? 210 : 280, q => free(q) && q.charge > 0) || w.nearestFrom(at, n ? 210 : 280, free); if (!q) break; arc(q); }
-        if (ab.ult && first) { for (const q of w.foes.filter(q => !q.dead && !q.held && q.charge > 0 && !hit.has(q.id) && w.inView(q)).slice(0, 40)) { at = z; arc(q); } w.addForce(Math.min(15, n)); } },
-      tick(z) { w.boom('ignite', z.x, z.y, 40); z.zap(z, true); },
-      move(z) { if (w.has('badconnection') && w.t > z.seenAt + 2 && w.walkedInto(z, 30)) { z.seenAt = w.t; w.act('right', Math.atan2(z.y - p.y, z.x - p.x), .3, true); for (let j = 0; j < 5; j++) w.later(j * .07, () => z.zap(z)); } }}); w.boom('live', z.x, z.y, 40); }
-  }},
+  flex: {
+    own(w, ab) { w.hurtHooks.push(() => { ab.st.run = 0; }); },
+    cast(w, ab, s) {
+      const p = w.p, edge = f => dist(f.x - p.x, f.y - p.y) - f.r; if (!w.nearest(s.r, f => !f.held)) return false; const feel = w.forkIs(ab, 'feelit'), more = w.forkIs(ab, 'showoff') ? 1 + .1 * Math.min(10, ab.st.run || 0) : 1; ab.st.run = (ab.st.run || 0) + 1;
+      const pose = () => {
+        const l = w.near(p.x, p.y, s.r).filter(f => !f.held).sort((a, b) => edge(a) - edge(b)).slice(0, s.n); if (ab.ult) for (const f of w.foes) if (!f.dead && !f.held && f.charge > 0 && !l.includes(f) && w.inView(f)) l.push(f); if (!l.length) return;
+        const close = new Set(l.filter(f => edge(f) < p.r + 2 && !(f.air > 0))); w.act('clap', w.aim(l[0]), .5); w.boom('flex', p.x, p.y, s.r, {near: close.size > 0}); for (const f of l.slice(0, 24)) w.fxArc(p, f, 'charge');          // more streaks than that only blind
+        const n = w.blow(l, f => s.dmg * more * (close.has(f) ? feel ? 4 : 2 : 1), {src: ab.id, charges: 2, on: feel ? f => { if (!f.dead && close.has(f)) w.push(f, w.aim(f), 330); } : null}); if (ab.ult) w.addForce(Math.min(15, n));
+      }; pose(); if (ab.rank >= 5) w.later(.4, pose);
+    }},
   jumpercables: {cast(w, ab, s) {
     const l = [], seen = new Set(); while (l.length < s.n) { const f = w.toughest(330, seen); if (!f) break; seen.add(f.id); if (!f.clamp && !f.held) l.push(f); if (seen.size > s.n + 12) break; } if (l.length < 2) return false; w.act('clap', w.aim(l[0]), .4); const short = w.forkIs(ab, 'shortcircuit'), lead = w.forkIs(ab, 'pulltheleads');
     const z = w.zone({x: l[0].x, y: l[0].y, r: 20, life: s.life, every: .5, k: .05, kind: 'cables', list: l, share: s.share / 100, tick(z) {

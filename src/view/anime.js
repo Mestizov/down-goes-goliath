@@ -85,7 +85,13 @@ const wired = (fx, e) => { if (e.k !== 'arc') return false; const lv = e.ult ? 6
 const struck = (fx, e, pal) => { const lv = e.ult ? 6 : e.rk || 1, c = Math.cos(e.ang), s = Math.sin(e.ang); fx.s('air', K.spark, e.x, e.y, 28, e.r * 1.05, e.r * 1.05, {life: .22, pal, p0: 6, rot: R() * 6, key: true}); rim(fx, e.src, lv, e.x, e.y, e.r * (1.1 + .13 * lv), pal, {life: .36}); stroke(fx, e.src, lv, e.x - c * e.r, e.y - s * e.r, 26, e.ang, e.r * (2 + .2 * lv), e.w * .8, pal); cubes(fx, e.x, e.y, 2 + lv, e.r * .5, .8); fx.shake(.1, c * 6, s * 6); fx.sound.push(['punch', 1.2]); return true; };
 const TALUS = {
   // the lightning of the three that wire the street up: each has its own
-  loosecable: wired, fusebox: wired, jumpercables: wired,
+  loosecable: wired, jumpercables: wired,
+  // heat off his muscles: it leaves his raised arms, not his feet, and every rank throws more of it
+  flex(fx, e) {
+    const lv = e.ult ? 6 : e.rk || 1; if (e.k === 'arc') { const y = e.y - 62, y2 = e.y2 - 26, a = Math.atan2(y2 - y, e.x2 - e.x), l = Math.hypot(e.x2 - e.x, y2 - y) + 16; stroke(fx, 'flex', lv, e.x + Math.cos(a) * l / 2, y + Math.sin(a) * l / 2, 8, a, l, 28 + 4 * lv, PAL.charge, {life: .26}); return true; }
+    if (e.k !== 'flex') return false; const R0 = 74 + 9 * lv, side = lv >= 3 ? e.fk : null; rim(fx, 'flex', lv, e.x, e.y, R0 * (side === 'b' ? 1.3 : 1), PAL.charge, {life: .42}); if (side === 'a') fx.after(.09, () => rim(fx, 'flex', lv, e.x, e.y, R0 * .66, PAL.force, {life: .4, seed: 3})); if (lv >= 4) fx.after(.07, () => rim(fx, 'flex', lv, e.x, e.y, R0 * 1.35, PAL.ink, {life: .26, minor: true}));
+    fx.s('ground', K.light, e.x, e.y, 0, R0 * 1.2, R0 * 1.2, {life: .4, pal: PAL.charge, alpha: .5}); for (const q of [-1, 1]) fx.sparks(e.x + q * 34, e.y - 4, 74, 3 + lv, 260, [1, .7, .3]); fx.shake(.08 + .02 * lv + (e.near ? .05 : 0)); fx.sound.push(['fire', 1], ['thud', .6]); return true;
+  },
   // what hits is the foe he threw, not his fist
   longtoss(fx, e) { return e.k === 'punch' && struck(fx, e, PAL.launch); },
   // a kick, and a cover knocked back out
