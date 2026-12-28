@@ -2,7 +2,7 @@ import {SHAPE as K, PAL} from './gl.js';
 import {ROOM} from '../data/forest.js';
 import {LENS} from './stage.js';
 // The rooms of the full run (src/sim/rooms.js), in both views: walls of broken street, the door, and what there is to do. `r` is whichever view is drawing (stage.js)
-const WHITE = [1, 1, 1], GAP = 74, RING = 165;
+const WHITE = [1, 1, 1], GAP = 98, RING = 165;
 const seen = (r, x, y) => r.vis({x, y});
 export function roomFloor(r, w, t) {
   const q = w.here, d = q.door;
@@ -11,7 +11,7 @@ export function roomFloor(r, w, t) {
   if (q.open) { const k = .55 + .2 * Math.sin(t * 5); for (let i = 0; i < 2; i++) r.fx(K.light, d.x + d.dx * i * 90, d.y + d.dy * i * 90, 0, 190, 190, 0, 0, 0, 0, 0, PAL.tremor, k, 0); }
 }
 export function roomThings(r, w, t) {
-  const q = w.here, d = q.door, c = q.came, wall = (x, y, k) => { if (seen(r, x, y)) r.rise('pillar', x, y, 104 + 22 * Math.abs(Math.sin(k * 12.9 + q.i)), 1); };
+  const q = w.here, d = q.door, c = q.came, wall = (x, y, k) => { if (seen(r, x, y)) r.rise('pillar', x, y, 128 + 24 * Math.abs(Math.sin(k * 12.9 + q.i)), 1); };
   const gap = (x, y) => d && q.open && Math.abs((d.dx ? y - d.y : x - d.x)) < ROOM.door && Math.abs(d.dx ? x - d.x : y - d.y) < 80, m = ROOM.wall / 2;
   for (let x = q.x0 - m, i = 0; x <= q.x1 + m; x += GAP, i++) { if (!gap(x, q.y0 - m)) wall(x, q.y0 - m, i); if (!gap(x, q.y1 + m)) wall(x, q.y1 + m, i + 90); }
   for (let y = q.y0 - m + GAP, i = 0; y < q.y1 + m - 20; y += GAP, i++) { if (!gap(q.x0 - m, y)) wall(q.x0 - m, y, i + 40); if (!gap(q.x1 + m, y)) wall(q.x1 + m, y, i + 140); }

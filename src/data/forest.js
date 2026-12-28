@@ -1,6 +1,6 @@
 import {swarm, ghosts, wall} from './waves.js';
-// The full run: MAD FOREST's own 30 minutes, minute for minute, broken up into rooms of about a minute. Beside the 15 minute run (waves.js), which stays as it is.
-// These rows are the source's, unchanged: which foes, how many at least, the seconds between spawns, bosses, events and chests. Read off https://vampire.survivors.wiki/w/Mad_Forest
+// The full run: the source's own 30 minutes, minute for minute, broken up into rooms of about a minute. Beside the 15 minute run (waves.js), which stays as it is.
+// These rows are the source's, unchanged: which foes, how many at least, the seconds between spawns, bosses, events and chests. Where they come from: docs/mob-spawn-data.md
 // Nothing of ours is on top: no `rush`, no `flood`, no `bite`, and foes don't walk faster later on. Foes and player keep the source's speeds to each other (PACE in world.js).
 export const FOREST = [
   /*  0 */ {foes: ['skitter3'], min: 15, every: 1.0},

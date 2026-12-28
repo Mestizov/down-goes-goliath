@@ -43,17 +43,19 @@ export function installRooms(W) {
   };
   // Through the door. The foes of the old room stay behind it. Bosses come after him, what lies on the ground comes with him
   P.nextRoom = function () {
-    const p = this.p, i = this.here.i + 1, d = this.here.door; for (const f of this.foes) if (!f.boss && !f.held && !f.dead) { f.dead = true; this.unpile(f); } this.bullets.length = 0; for (const g of this.gems) g.pull = g.pull || 400; let n = 0; for (const it of this.items) { it.x = d.x + d.dx * (ROOM.wall + 150) + d.dy * (n * 50 + 60); it.y = d.y + d.dy * (ROOM.wall + 150) + d.dx * (n * 50 + 60); n++; }
+    const p = this.p, i = this.here.i + 1, d = this.here.door; for (const f of this.foes) if (!f.boss && !f.held && !f.dead) { f.dead = true; this.unpile(f); } this.bullets.length = 0; for (const g of this.gems) g.pull = g.pull || 400; this.items.forEach((it, n) => { const deep = ROOM.wall + 150 + Math.floor(n / 8) * 60, side = (n % 8 - 3.5) * 60; it.x = d.x + d.dx * deep + d.dy * side; it.y = d.y + d.dy * deep + d.dx * side; });
     this.enterRoom(i); const c = this.here.came; if (c.dx) p.x = Math.max(p.x, c.x + p.r); else p.y = c.dy > 0 ? Math.max(p.y, c.y + p.r) : Math.min(p.y, c.y - p.r);
     this.heal(ROOM.heal); if (i % ROOM.chest === 0) this.pending.push({kind: 'chest', odds: [0, 0]}); this.saveSoon = true;
   };
-  // A run is saved as he comes through a door and has no card screen open: what he holds and how far he is, not who is on the street
+  // A run is saved as he comes through a door and has no card screen open: what he holds how far he is, the XP and drops on their way with him, and the bosses that came after him. Not the other foes
   P.saved = function () {
     const w = {}; for (const k of Object.keys(this)) { if (SKIP.has(k) || k === 'saveSoon' || typeof this[k] === 'function') continue; if (this[k] instanceof Set) w[k] = {set: [...this[k]]}; else if (plain(this[k])) w[k] = this[k]; }
-    const {report, ...log} = this.runlog || {}; return JSON.parse(JSON.stringify({v: 1, log, hero: this.hero, seed: this.seed, hard: this.hard, hyper: this.hyper, worn: this.worn, room: this.here.i, w, p: {hp: this.p.hp, maxHp: this.p.maxHp, guards: this.p.guards}, abilities: this.abilities.map(a => Object.fromEntries(OF.filter(k => a[k] !== undefined).map(k => [k, a[k]])))}));
+    const {report, ...log} = this.runlog || {}; return JSON.parse(JSON.stringify({v: 1, log, hero: this.hero, seed: this.seed, hard: this.hard, hyper: this.hyper, worn: this.worn, room: this.here.i, w, xp: this.gems.reduce((n, g) => n + (g.gone ? 0 : g.v), 0), items: this.items.filter(it => plain(it)), bosses: this.foes.filter(f => f.boss && !f.dead && !f.T.still).map(f => ({type: f.type, hp: f.hp, maxHp: f.maxHp, scale: f.scale, chest: f.chest, augment: f.augment})), events: this.events.filter(e => plain(e)), p: {hp: this.p.hp, maxHp: this.p.maxHp, guards: this.p.guards}, abilities: this.abilities.map(a => Object.fromEntries(OF.filter(k => a[k] !== undefined).map(k => [k, a[k]])))}));
   };
   P.restore = function (s) {
     this.abilities = []; this.foes.length = 0; this.pending.length = 0; for (const a of s.abilities) Object.assign(this.gain(a.id), a); for (const [k, v] of Object.entries(s.w)) this[k] = v?.set ? new Set(v.set) : v;
-    this.pending.length = 0; this.choice = null; this.first = false; Object.assign(this.p, s.p); this.wave = Math.floor(this.t / 60); this.events = []; this.initRooms({i: s.room}); this.recount(); Object.assign(this.p, s.p); return this;
+    this.pending.length = 0; this.choice = null; this.first = false; Object.assign(this.p, s.p); this.wave = Math.floor(this.t / 60); this.events = s.events || []; this.initRooms({i: s.room}); this.recount(); Object.assign(this.p, s.p);
+    const p = this.p, q = this.here; if (s.xp > 0) this.gems.push({x: p.x, y: p.y, v: s.xp, pull: 400, gone: false, born: this.t}); for (const it of s.items || []) this.items.push({...it});
+    for (const [i, b] of (s.bosses || []).entries()) { const f = this.spawn(b.type, p.x + (q.cx > p.x ? 700 : -700), p.y + i * 120, {boss: true, scale: b.scale}); Object.assign(f, b); } return this;
   };
 }
