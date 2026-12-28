@@ -1,0 +1,76 @@
+{
+  "work": "And One for You goes off every time its ability does",
+  "team": "other",
+  "session": "cse_011fmBmDhtNyztgqKjwH4iHw",
+  "base": "cd00961",
+  "head": "aeea125",
+  "rounds": [
+    {
+      "at": "2026-12-27T18:47:57Z",
+      "reviewer": {
+        "agent": "a5cc1c3048f978f35",
+        "model": "claude-opus-5-6",
+        "verdict": "FIX",
+        "findings": 5,
+        "not_checked": [
+          "a real browser or phone",
+          "Hard and Hyper",
+          "win rates"
+        ]
+      },
+      "monitor": {
+        "agent": "a9156c25f1e1f4c9d",
+        "model": "claude-opus-5-5",
+        "verdict": "SOUND",
+        "cut_corners": []
+      }
+    },
+    {
+      "at": "2026-12-27T18:59:47Z",
+      "reviewer": {
+        "agent": "a8ed5159828a80710",
+        "model": "claude-opus-5-6",
+        "verdict": "PASS",
+        "findings": 3,
+        "not_checked": [
+          "a real browser or phone",
+          "the owner's own run"
+        ]
+      },
+      "monitor": {
+        "agent": "a4f4566374765e50c",
+        "model": "claude-opus-5-5",
+        "verdict": "REDO",
+        "cut_corners": [
+          "Unleashed Trapdoor threw nothing in 9 of 9 uses and the cause was guessed"
+        ]
+      }
+    },
+    {
+      "at": "2026-12-27T19:09:00Z",
+      "reviewer": {
+        "agent": "a1efe0b4fbff9fcdc",
+        "model": "claude-opus-5-6",
+        "verdict": "PASS",
+        "findings": 2,
+        "not_checked": [
+          "the full suite",
+          "Last Breath"
+        ]
+      },
+      "monitor": {
+        "agent": "a657317874e29c632",
+        "model": "claude-opus-5-5",
+        "verdict": "REDO",
+        "cut_corners": [
+          "the survey of other abilities left out uses that threw nothing"
+        ]
+      }
+    }
+  ],
+  "outcome": "passed, last monitor asked for a wider survey",
+  "open": [
+    "No reviewer redid the wider survey. The builder ran it: 8,286 uses over all abilities, 203 threw nothing, none of those with a living foe within 375",
+    "Unleashed Trapdoor throws no Knives when it drops everybody near, as before"
+  ]
+}

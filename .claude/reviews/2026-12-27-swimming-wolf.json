@@ -1,0 +1,85 @@
+{
+ "work": "Living drawings over the card screens: Oathless's swimming wolf spirit, Nightveil's cut moon, Talus's fist through the road; card entrances",
+ "team": "art",
+ "session": "cse_011fmBmG4E3nc6YBhRpuB5j2",
+ "base": "a04651d",
+ "head": "27afac3",
+ "rounds": [
+  {
+   "at": "2026-12-27T23:10:00Z",
+   "base": "a04651d",
+   "head": "888b027",
+   "reviewer": {
+    "agent": "a02d70aa77002611c",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 6,
+    "not_checked": [
+     "real phones, Safari, Firefox, real gamepad, sound",
+     "3D view beyond the Unleashed chest",
+     "Hard, Hyper, a whole run by hand",
+     "turning the screen during an entrance"
+    ]
+   },
+   "monitor": {
+    "agent": "abad657115046ee60",
+    "model": "claude-opus-5-5",
+    "verdict": "SOUND",
+    "cut_corners": []
+   }
+  },
+  {
+   "at": "2026-12-27T23:48:00Z",
+   "base": "888b027",
+   "head": "d744e54",
+   "reviewer": {
+    "agent": "afebbb048d0fd1aa5",
+    "model": "claude-opus-5-6",
+    "verdict": "FIX",
+    "findings": 3,
+    "not_checked": [
+     "real phones, Safari, Firefox, gamepad, sound",
+     "3D view beyond the Unleashed chest",
+     "banishing a card",
+     "turning the screen during an entrance"
+    ]
+   },
+   "monitor": {
+    "agent": "aa4e5e7b65845c9d4",
+    "model": "claude-opus-5-5",
+    "verdict": "REDO",
+    "cut_corners": [
+     "frame rate measured while other browsers ran; speed was measured again in round 3"
+    ]
+   }
+  },
+  {
+   "at": "2026-12-28T00:36:00Z",
+   "base": "d744e54",
+   "head": "27afac3",
+   "reviewer": {
+    "agent": "a8b7fea1472b1ff9d",
+    "model": "claude-opus-5-6",
+    "verdict": "PASS",
+    "findings": 3,
+    "open": [
+     "turning the screen with cards open leaves the card screen too wide",
+     "a card can be taken 0.2 s before the last fist has cleared it",
+     "with one or two cards some punches hit no card"
+    ],
+    "not_checked": [
+     "real phones, Safari, Firefox, gamepad, sound",
+     "banishing a card",
+     "four-card screens"
+    ]
+   },
+   "monitor": {
+    "agent": "afa81ed2c5130e121",
+    "model": "claude-opus-5-5",
+    "verdict": "SOUND",
+    "cut_corners": []
+   }
+  }
+ ],
+ "outcome": "passed"
+}

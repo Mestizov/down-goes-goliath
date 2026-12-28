@@ -7,6 +7,8 @@ import {Scene3D} from '../view/scene3d.js';
 import {Hud} from './hud.js';
 import {NUM_FONTS} from '../view/nums.js';
 import {choiceHtml, listHtml, buildHtml} from './cards.js';
+import {enter} from './entrance.js';
+import {watch} from './spirit.js';
 import {ULT, WAKES} from '../data/unleashed.js';
 import {time, star, KW, esc} from './words.js';
 import * as audio from './audio.js';
@@ -106,9 +108,11 @@ function finish() {
 }
 
 // ── cards
-const locked = () => performance.now() - openAt < (shown?.got?.[0]?.type === 'ult' ? 1300 : 260);                         // so a key held for walking does not take a card
+const locked = () => performance.now() - openAt < (shown?.got?.[0]?.type === 'ult' ? 1300 : hold);                         // so a key held for walking does not take a card
 // held keys and a resting thumb stay as they are, so he walks on when the card is taken
-function choice() { if (shown !== w.choice) { shown = w.choice; banishing = false; sel = 0; openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); }
+let hold = 260; const met = new WeakSet();          // choices whose cards have come in already: going back to one doesn't play it again
+
+function choice() { const fresh = !met.has(w.choice); met.add(w.choice); if (shown !== w.choice) { shown = w.choice; banishing = false; sel = 0; openAt = performance.now(); const ult = shown.kind === 'chest' && shown.got.find(g => g.type === 'ult'); audio.play(ult ? 'unleash' : shown.kind === 'chest' ? 'chest' : 'level'); say(ult ? `${ult.ab.def.name} is Unleashed: ${ult.ab.def.ult.name}` : 'Choose a card'); if (ult && !cheat && !bot && !seen[ult.id]) { seen[ult.id] = 1; save('talus.forms', seen); } } show(choiceHtml(w, w.choice, banishing), 'choice'); mark(); watch(screen, w.hero, fresh); hold = !fresh ? 260 : enter(screen, w.hero, (n, v, k) => audio.play(n, v, k)); }
 function mark() { screen.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('sel', i === sel)); }
 function move(d) { document.activeElement?.blur?.(); const n = w.choice.options.length; sel = (sel + d + n) % n; audio.play('move'); mark(); }
 function pick(i) { if (locked() || !w.choice || !w.choice.options[i]) return; if (banishing) { if (w.banish(i)) after(); return; } if (w.choose(i) !== false) { audio.play('pick'); after(); } }
