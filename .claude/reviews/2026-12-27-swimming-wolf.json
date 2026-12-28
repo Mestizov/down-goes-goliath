@@ -49,7 +49,7 @@
     "model": "claude-opus-5-5",
     "verdict": "REDO",
     "cut_corners": [
-     "frame rate measured while other browsers ran; measured again, alone, in round 3"
+     "frame rate measured while other browsers ran; speed was measured again in round 3"
     ]
    }
   },
