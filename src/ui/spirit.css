@@ -43,9 +43,9 @@
 /* narrow strips keep their number and their words */
 @container (max-width:240px){#game .dim .card>.tag{flex-wrap:wrap}#game .dim .card>.tag>*{min-width:0}#game .dim .card>.pair i{font-size:11px;padding:0;letter-spacing:-.02em}#game[data-hero=oathless] .dim .card>h3{font-size:min(20px,8.6cqi)}}
 /* a chest with four or five things in it: small, so the button stays in sight */
-#game .dim:not(.big) .got:has(>:nth-child(4)){--sky:clamp(80px,20vh,220px);max-width:min(1100px,100%);gap:26px}#game .dim:not(.big) .got:has(>:nth-child(4))>div{width:128px}
-@media (max-width:640px){#game .dim:not(.big) .got:has(>:nth-child(3)){--sky:112px;gap:22px 20px}#game .dim:not(.big) .got:has(>:nth-child(3))>div{width:96px;font-size:12px}#game .dim:not(.big) .got:has(>:nth-child(3))>div small{font-size:11.5px;line-height:1.2}#game .dim:not(.big) .got:has(>:nth-child(3)) .icon{width:100%;height:76px}}
-@media (max-height:480px) and (min-width:641px){#game .dim:not(.big) .got:has(>:nth-child(4)){--sky:70px;gap:18px}#game .dim:not(.big) .got:has(>:nth-child(4))>div{width:112px;font-size:13px}#game .dim:not(.big) .got:has(>:nth-child(4)) .icon{height:64px}}
+#game .dim:not(.big) .got:has(>div:nth-of-type(4)){--sky:clamp(80px,20vh,220px);max-width:min(1100px,100%);gap:26px}#game .dim:not(.big) .got:has(>div:nth-of-type(4))>div{width:128px}
+@media (max-width:640px){#game .dim:not(.big) .got:has(>div:nth-of-type(3)){--sky:112px;gap:22px 20px}#game .dim:not(.big) .got:has(>div:nth-of-type(3))>div{width:96px;font-size:12px}#game .dim:not(.big) .got:has(>div:nth-of-type(3))>div small{font-size:11.5px;line-height:1.2}#game .dim:not(.big) .got:has(>div:nth-of-type(3)) .icon{width:100%;height:76px}}
+@media (max-height:480px) and (min-width:641px){#game .dim:not(.big) .got:has(>div:nth-of-type(4)){--sky:70px;gap:18px}#game .dim:not(.big) .got:has(>div:nth-of-type(4))>div{width:112px;font-size:13px}#game .dim:not(.big) .got:has(>div:nth-of-type(4)) .icon{height:64px}}
 /* the small words under the title stay readable over the drawing */
 #game:is([data-hero=talus],[data-hero=oathless]) .dim:is(:has(.cards),:has(.got)):not(.big) .head p{width:fit-content;background:#0d0806d9;box-shadow:0 0 8px 6px #0d0806d9;border-radius:3px}
 #game[data-hero=talus] .dim:is(:has(.cards),:has(.got)):not(.big) .head p{margin-top:12px}
@@ -53,13 +53,26 @@
 @media (min-width:641px) and (min-height:481px){@container (max-width:215px){#game .dim .card>:is(.pic,.pair){grid-row:2;width:44px;height:44px;margin-left:9px}#game .dim .card>.tags{grid-column:2;grid-row:2;align-self:center;margin-left:-14px;padding-top:9px}#game .dim .card>h3{grid-column:1/-1;grid-row:3;margin-left:0!important;padding:6px 9px 0;font-size:min(20px,9.4cqi)!important}#game[data-hero=talus] .dim .card>h3{font-size:8.6cqi!important}#game .dim .card>.tag{font-size:11.5px;line-height:1.25}}}
 @media (min-width:641px) and (max-width:900px) and (min-height:481px){#game .dim:has(.cards) .head{max-width:32vw}#game .dim:has(.cards) .head h2{max-width:32vw;font-size:20px}#game[data-hero=talus] .dim:is(:has(.cards),:has(.got)) .head h2{font-size:16px;padding:7px 14px 8px}}
 #game .dim .cards .card{padding-bottom:8px}
-@media (max-width:640px){#game[data-hero=oathless] .dim:not(.big) .got:has(>:nth-child(3))>div{font-size:11.2px;letter-spacing:-.02em;padding-inline:5px}#game[data-hero=oathless] .dim:not(.big) .got:has(>:nth-child(3))>div small{letter-spacing:0}}
+@media (max-width:640px){#game[data-hero=oathless] .dim:not(.big) .got:has(>div:nth-of-type(3))>div{font-size:11.2px;letter-spacing:-.02em;padding-inline:5px}#game[data-hero=oathless] .dim:not(.big) .got:has(>div:nth-of-type(3))>div small{letter-spacing:0}}
 /* room for the whole wolf, paws and all */
 @media (min-height:481px){#game[data-hero=oathless] .dim .cards{--sky:clamp(180px,35vh,380px)}}@media (min-height:481px) and (max-width:640px){#game[data-hero=oathless] .dim .cards{--sky:170px}}
 /* a small phone on its side: one column that scrolls, and the first card in sight */
-@media (max-width:640px){#game .dim .cards{flex-wrap:nowrap}}@media (max-width:640px) and (max-height:480px){#game .dim .cards,#game[data-hero=oathless] .dim .cards{--sky:84px}#game .dim:not(.big) .got,#game .dim:not(.big) .got:has(>:nth-child(3)){--sky:64px}#game .dim:has(.cards,.got) .head,#game .dim:has(.cards) .head h2{max-width:60vw}#game .dim:has(.cards) .head h2{font-size:17px}#game .dim:has(.cards) .head p{font-size:11.5px}}
+@media (max-width:640px){#game .dim .cards{flex-wrap:nowrap}}@media (max-width:640px) and (max-height:480px){#game .dim .cards,#game[data-hero=oathless] .dim .cards{--sky:84px}#game .dim:not(.big) .got,#game .dim:not(.big) .got:has(>div:nth-of-type(3)){--sky:64px}#game .dim:has(.cards,.got) .head,#game .dim:has(.cards) .head h2{max-width:60vw}#game .dim:has(.cards) .head h2{font-size:17px}#game .dim:has(.cards) .head p{font-size:11.5px}}
 @media (prefers-reduced-motion:reduce){#game .dim .pips .new{animation:none}}
 /* a long name may not widen its column: spirit.js makes it smaller instead */
 @media (max-width:640px){#game .dim .card{grid-template-columns:64px minmax(0,1fr)}#game.touch .dim .card{grid-template-columns:54px minmax(0,1fr)}}@media (max-height:480px) and (min-width:641px){#game .dim .card{grid-template-columns:48px minmax(0,1fr)}}
 @media (max-height:480px) and (min-width:641px) and (max-width:900px){#game .dim .card>.tag{flex-wrap:wrap;font-size:11.5px;line-height:1.3}#game .dim .card>.tag>*{white-space:nowrap}}
 @media (min-width:641px) and (max-width:900px){#game .dim .card>.tag>:last-child:nth-child(n+3){margin-left:auto;margin-right:6px}}
+/* the drawing over the cards and the edges round them: finished pictures, moved by the browser */
+.sky{position:absolute;z-index:0;overflow:hidden;pointer-events:none}.sky .art,.sky .swim,.sky .moon,.sky .slash,.sky .bat{position:absolute;display:block;background:0 0/100% 100% no-repeat}.sky .swim{left:0;top:0}
+.sky .pit{position:absolute;overflow:hidden}.sky .pit .art{transform-origin:50% 90%}
+.sky .half{position:absolute;inset:-6% -6% 50%;overflow:hidden;transform-origin:50% 100%}.sky .half.b{inset:50% -6% -6%;transform-origin:50% 0}.sky .half .art{left:5.36%;width:89.28%;height:178.56%;top:10.72%;transform-origin:50% 50%}.sky .half.b .art{top:-89.28%}
+.sky .slash{background:#cdbcff;clip-path:polygon(0 50%,50% 0,100% 50%,50% 80%);opacity:0}
+.sky .bat{width:calc(120px*var(--s)*2);height:calc(80px*var(--s)*2);overflow:hidden}.sky .bat ink-{position:absolute;left:0;top:0;height:100%;width:400%;background:url(../../assets/cards/nightveil-bat.webp) 0 0/100% 100%;animation:flap .6s steps(4) var(--v) infinite}@keyframes flap{to{transform:translateX(-100%)}}
+#game .dim .got>div{position:relative}#game .dim .edge{position:absolute;z-index:3;pointer-events:none;max-width:none}
+@media (prefers-reduced-motion:reduce){.sky .bat ink-{animation:none}}
+#game[data-hero=talus] .dim .cards .card:is(.sel,:hover){box-shadow:0 0 0 6px #d9701a,0 0 24px 10px #ff8a1c8c}#game[data-hero=nightveil] .dim .cards .card:is(.sel,:hover){box-shadow:0 0 0 6px #7a4df0,0 0 24px 10px #8a5cff8c}#game[data-hero=oathless] .dim .cards .card:is(.sel,:hover){box-shadow:0 0 0 6px #d3283d,0 0 24px 10px #ff2f4580}
+canvas.enter{pointer-events:none}.crater{position:absolute;z-index:0;pointer-events:none}
+/* the fight stands still behind the cards and can hardly be seen through them. Not showing it at all saves half the work of the screen */
+#game:has(.sky) #c3,#game:has(.sky) #c2{visibility:hidden}
+#game .dim:has(.sky){overflow-x:hidden}

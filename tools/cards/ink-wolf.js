@@ -1,7 +1,6 @@
 // painterly wolf: hundreds of tapered strokes that follow the way fur grows
-export const rnd=s=>{s=Math.sin(s*127.1+311.7)*43758.5453;return s-Math.floor(s)};
+import {rnd, tuft} from '../../src/ui/brush.js';
 export const mix=(a,b,k)=>a+(b-a)*k,cl=v=>Math.max(0,Math.min(1,v));
-export function tuft(c,x,y,a,l,w,bend,col){const dx=Math.cos(a),dy=Math.sin(a),nx=-dy,ny=dx,tx=x+dx*l+nx*bend*l,ty=y+dy*l+ny*bend*l,mx=x+dx*l*.5,my=y+dy*l*.5;c.fillStyle=col;c.beginPath();c.moveTo(x-dx*w*.6,y-dy*w*.6);c.quadraticCurveTo(mx+nx*w,my+ny*w,tx,ty);c.quadraticCurveTo(mx-nx*w*.9,my-ny*w*.9,x-dx*w*.6,y-dy*w*.6);c.fill()}
 const PAL=['#14020a','#4a0713','#7d0d1c','#ad1423','#d9222b','#f4443a','#ffb39c'];
 const G=(x,y,cx,cy,sx,sy)=>Math.exp(-((x-cx)**2/sx/sx+(y-cy)**2/sy/sy));
 // how light it is at a point of the right half of the face
