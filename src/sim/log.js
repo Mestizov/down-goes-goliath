@@ -9,9 +9,9 @@ export const BIG = 10;          // a cascade with this many payoffs or kills is 
 const LEFT = {shatter: ['addCrack', 'crackSrc', 'crack'], overload: ['addCharge', 'burnSrc', 'charge'], crash: ['launch', 'crashSrc', 'launch'], quake: ['addTremor', 'tremorSrc', 'tremor'], burst: [null, null, 'force']};
 const name = o => o.type + ':' + o.id + (o.tier && o.type !== 'augment' ? '^' + o.tier : ''), bits = n => { let c = 0; for (; n; n &= n - 1) c++; return c; };
 
-export function startLog(w, clock = () => 0) {
-  const from = new WeakMap(), left = new WeakMap(), ids = [], log = w.runlog = {picks: [], seconds: [], sets: {}, sizes: {}, big: [], byCards: {}, killsBy: {attack: 0, payoff: 0, pile: 0, burn: 0, pickup: 0}, payoffs: 0};
-  let now = null, open = [], second = 0, shown = 0, was = {raw: 0, kills: 0, payoffs: 0};
+export function startLog(w, clock = () => 0, had = null) {          // had: the log so far, of a run that is picked up again at a door
+  const from = new WeakMap(), left = new WeakMap(), ids = [], log = w.runlog = {picks: [], seconds: [], sets: {}, sizes: {}, big: [], byCards: {}, killsBy: {attack: 0, payoff: 0, pile: 0, burn: 0, pickup: 0}, payoffs: 0, ...had};
+  let now = null, open = [], second = Math.floor(w.t), shown = 0, was = {raw: w.raw, kills: w.kills, payoffs: log.payoffs};
   const bit = id => { let i = ids.indexOf(id); if (i < 0) i = ids.push(id) - 1; return i < 30 ? 1 << i : 0; };
   const during = (node, fn) => { const old = now; now = node; try { return fn(); } finally { now = old; } };
   const wrap = (key, make) => { const old = w[key]; w[key] = make((...a) => old.apply(w, a)); };
@@ -42,7 +42,7 @@ export function startLog(w, clock = () => 0) {
   wrap('banish', old => i => { const c = w.choice, o = c?.options[i], done = old(i); if (done) note(c, 'banish ' + name(o)); return done; });
 
   log.report = live => { if (!live) close(true);          // live: the run goes on, so nothing is closed
-    const {report, ...rest} = log; return {hero: w.hero, seed: w.seed, hard: w.hard, ...(w.hyper ? {hyper: true} : {}), end: w.over?.won ? 'won' : w.over?.quit ? 'quit' : w.over ? 'lost to ' + w.over.by : 'still going', t: Math.round(w.t), level: w.level, kills: w.kills, damage: Math.round(w.raw),
+    const {report, ...rest} = log; return {hero: w.hero, seed: w.seed, hard: w.hard, ...(w.hyper ? {hyper: true} : {}), ...(w.full ? {full: true, rooms: w.took || []} : {}), end: w.over?.part ? 'part' : w.over?.won ? 'won' : w.over?.quit ? 'quit' : w.over ? 'lost to ' + w.over.by : 'still going', t: Math.round(w.t), level: w.level, kills: w.kills, damage: Math.round(w.raw),
     abilities: w.abilities.map(a => a.id + a.rank + (a.fork || '') + (a.ult ? '*' + Math.round(a.ultAt) : '')), augments: w.augs, ...(Object.keys(w.tied).length ? {tied: w.tied} : {}), stats: w.body, ...(w.H.attrs ? {powers: Object.fromEntries(Object.entries(w.have).map(([k, v]) => [k, Math.round(v)]))} : {}), knacks: w.tiers, ...(w.gear ? {worn: Object.fromEntries(Object.entries(w.worn).filter(([, it]) => it))} : {}), ...(w.found.length ? {found: w.found} : {}), byAbility: Object.fromEntries(Object.entries(w.bySrc).map(([k, v]) => [k, Math.round(v)])), byKind: Object.fromEntries(Object.entries(w.dealt).map(([k, v]) => [k, Math.round(v)])), wentOff: w.fired, ...rest}; };
   return log;
 }

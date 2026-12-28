@@ -21,9 +21,9 @@ export const FAST = 2, clock = t => t * FAST, RUSH = .95;
 // A flood comes from one side first and closes around him over ROUND seconds, so there is a way out of it.
 export const RISE = 8, AHEAD = 6, ROUND = 15;
 
-const swarm = (chance, repeat, delay) => ({kind: 'swarm', foe: 'swarmling', n: 50, chance, repeat, delay});
-const ghosts = (chance, repeat, delay) => ({kind: 'swarm', foe: 'swarmwisp', n: 20, chance, repeat, delay});
-const wall = (chance, lasts, repeat = 1, delay = 0) => ({kind: 'wall', foe: 'thorn', n: 100, chance, repeat, delay, lasts});
+export const swarm = (chance, repeat, delay) => ({kind: 'swarm', foe: 'swarmling', n: 50, chance, repeat, delay});
+export const ghosts = (chance, repeat, delay) => ({kind: 'swarm', foe: 'swarmwisp', n: 20, chance, repeat, delay});
+export const wall = (chance, lasts, repeat = 1, delay = 0) => ({kind: 'wall', foe: 'thorn', n: 100, chance, repeat, delay, lasts});
 
 export const TABLE = [
   /*  0 */ {foes: ['skitter3'], rush: 1.6, min: 15, every: 1.0},

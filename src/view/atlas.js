@@ -32,6 +32,7 @@ export function makeAtlas(fists, ghost, gear) {
   cell('spark', 40, 12, () => { poly([[-18, 0], [4, -3], [18, 0], [4, 3]], '#fff', 2.6); });
   cell('dot', 24, 24, () => disc(9, '#fff', 0));
   cell('glint', 48, 48, () => { poly([[0, -22], [3, -3], [22, 0], [3, 3], [0, 22], [-3, 3], [-22, 0], [-3, -3]], '#fff'); });
+  cell('key', 60, 40, () => { const L = (w, col) => { g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.arc(-14, 0, 9, 0, 7); g.moveTo(-4, 0); g.lineTo(23, 0); g.moveTo(14, 0); g.lineTo(14, 9); g.moveTo(22, 0); g.lineTo(22, 8); g.stroke(); }; L(12, INK); L(6, '#ffd257'); });
   cell('arrow', 44, 44, () => { poly([[18, 0], [-10, -15], [-4, 0], [-10, 15]], '#fff', 6); });
   const fade = (src, sx, w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; const z = q.getContext('2d'); z.drawImage(src, sx, 0, w, h, 0, 0, w, h); z.globalCompositeOperation = 'destination-in'; const l = z.createLinearGradient(0, 0, w, 0); l.addColorStop(0, '#0000'); l.addColorStop(.1, '#0000'); l.addColorStop(.38, '#000'); z.fillStyle = l; z.fillRect(0, 0, w, h); return q; };
   for (let i = 0; i < 3; i++) cell('fist' + i, 160, 150, () => g.drawImage(fade(fists, i * 160, 160, 150), -80, -75));

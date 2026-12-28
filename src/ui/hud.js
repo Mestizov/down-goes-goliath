@@ -6,6 +6,14 @@ import {R} from '../data/keywords.js';
 import {SLOTS} from '../data/abilities.js';
 import {WAVES} from '../data/waves.js';
 import {RUN} from '../sim/world.js';
+import {FULL} from '../data/forest.js';
+// The full run (src/sim/rooms.js): what the room asks for, in full or as one short line with the count
+const n1 = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+export function goalText(w, short) {
+  const q = w.here, left = q.need - q.got; if (short && q.open) return 'The door is open'; if (short && q.done) return `Hold out until ${time(FULL.ends)}`;
+  if (short) return `Room ${q.i + 1}. ${{clear: 'Foes put down', keys: 'Keys', locks: 'Locks broken', hold: 'Rings held'}[q.goal]}: ${q.got} of ${q.need}`;
+  return {clear: `Put down ${n1(q.need, 'foe')}.`, keys: `Pick up ${n1(q.need, 'key')}: walk over them.`, locks: `Break ${n1(q.need, 'lock')}. Your attacks hit them like foes.`, hold: `Stand in ${n1(q.need, 'ring')} for ${q.secs} seconds each. Leaving a ring stops its count but doesn't reset it.`}[q.goal];
+}
 // The numbers around the fight. Only touches the page when something it shows has changed.
 export class Hud {
   constructor(el, onPause) {
@@ -49,7 +57,7 @@ export class Hud {
   mooded(w) { const s = w.lead.sec, v = w.t < 40 || w.finale ? -1 : s < 8 ? 3 : s < (w.ways ? 24 : 18) ? 2 : s < (w.ways ? 60 : 45) ? 1 : 0, m = this.mood; if (v !== m.next) { m.next = v; m.t = w.t; } if (v !== m.v && (v < 0 || m.v < 0 || w.t - m.t > 2)) m.v = v; return m.v; }
   update(w) {
     const q = this.q, p = w.p, pct = v => Math.round(v * 200) / 200;
-    this.on('xp', pct(Math.min(1, w.xp / w.xpNeed)), v => { q.xp.style.transform = `scaleX(${v})`; q.lv.style.setProperty('--xp', v); }); this.on('t', time(w.t), v => q.clock.textContent = v); this.on('wave', w.finale ? 'Goliath' : `Wave ${Math.max(1, w.wave + 1)} of ${WAVES}`, v => q.wave.textContent = v); this.on('lv', w.level + '|' + w.kills, () => q.lv.innerHTML = `<span class="rank"><em>Level</em> <b>${w.level}</b></span> <small>${w.kills.toLocaleString('en')} down</small>`);
+    this.on('xp', pct(Math.min(1, w.xp / w.xpNeed)), v => { q.xp.style.transform = `scaleX(${v})`; q.lv.style.setProperty('--xp', v); }); this.on('t', time(w.t), v => q.clock.textContent = v); this.on('wave', w.full && w.here && !w.finale ? goalText(w, true) : w.finale ? 'Goliath' : `Wave ${Math.max(1, w.wave + 1)} of ${WAVES}`, v => { q.wave.textContent = v; q.wave.classList.toggle('goal', !!w.full); }); this.on('lv', w.level + '|' + w.kills, () => q.lv.innerHTML = `<span class="rank"><em>Level</em> <b>${w.level}</b></span> <small>${w.kills.toLocaleString('en')} down</small>`);
     this.on('hp', pct(Math.max(0, p.hp / p.maxHp)), v => { q.hpi.style.transform = q.hpu.style.transform = `scaleX(${v})`; q.hp.classList.toggle('low', v < .3); q.hp.style.setProperty('--gone', 1 - v); if (v < (this.hpWas ?? 0) - .02) { const e = q.hp.parentNode; e.classList.remove('struck'); void e.offsetWidth; e.classList.add('struck'); } this.hpWas = v; }); this.on('hpt', Math.ceil(p.hp) + ' / ' + p.maxHp, v => q.hpt.textContent = v);
     // Force: his fist, cold concrete that heats up from the wrist to the knuckles. It hits when he Bursts
     const fo = Math.floor(Math.min(100, w.force)); this.on('heat', Math.floor(fo / 2), v => q.heat.style.clipPath = `inset(${92 - v * 1.72}% 0 0)`); this.on('fo', fo, v => q.force.textContent = v); this.on('full', w.force >= 100, v => q.arms.classList.toggle('full', v)); this.on('bursts', w.paid.force || 0, n => { if (n && !matchMedia('(prefers-reduced-motion:reduce)').matches) q.fist.animate([{transform: 'none'}, {transform: 'translateY(9px) scale(.94)', offset: .15}, {transform: 'translateY(-16px) scale(1.18)', offset: .4}, {transform: 'none'}], {duration: 380, easing: 'ease-out'}); }); this.on('fl', Math.floor(w.force / 25), () => q.arms.setAttribute('aria-label', `Force ${Math.round(w.force)} of 100`));

@@ -33,6 +33,8 @@ export const FOES = {
   houndLord: f('hound_b', 'Werewolf (boss 1)', 200, 20, 130, .1, 2, 34, {name: 'Master Hound', runs: true, scale: S * 1.5, perLevel: true, boss: true}),
   bruteLord: f('brute_b', 'Big Mummy (boss)', 250, 20, 80, 0, 25, 48, {name: 'Warlord', armor: true, scale: S * 1.5, perLevel: true, boss: true}),
   bloomQueen: f('bloom_b', 'Giant Blue Venus', 150, 30, 160, 0, 50, 44, {name: 'The Blue Bloom', shoots: true, scale: S * 1.5, perLevel: true, boss: true}),
+  // what keeps a door shut in the full run (rooms.js). It stands still, hurts nobody and can be hit like a boss
+  lock: f('pillar', '', 1, 0, 0, 0, 0, 34, {name: 'Lock', boss: true, still: true}),
   // the end of the run: this one is ours, not the source's
   goliath: f('goliath_a', '', 1800, 30, 105, 0, 0, 92, {name: 'GOLIATH', scale: 31, perLevel: true, boss: true, final: true, arts: ['goliath_a']}),
 };

@@ -34,7 +34,7 @@ export async function open(onNews) {
 }
 
 // ── the two screens
-const ended = r => r.end === 'won' ? 'Beat Goliath' : r.end === 'left' ? 'Never finished' : r.end === 'quit' ? 'Ended early' : esc(String(r.end || '').replace(/^lost to/, 'Lost to'));
+const ended = r => r.end === 'part' ? 'Reached 10:00' : r.end === 'won' ? 'Beat Goliath' : r.end === 'left' ? 'Never finished' : r.end === 'quit' ? 'Ended early' : esc(String(r.end || '').replace(/^lost to/, 'Lost to'));
 const day = s => { const d = new Date(s.length < 20 ? s + (s.length < 17 ? ':00Z' : 'Z') : s); return isNaN(d) ? '' : d.toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}); }, n = v => Number.isFinite(+v) ? +v : 0, arr = a => Array.isArray(a) ? a : [];
 // 'openjaws5a*431': its id, its rank, the side taken at rank 3, and when it was Unleashed
 // abilities that are no longer in the game, so that an old run still says what was in it
@@ -43,7 +43,7 @@ const built = r => arr(r.abilities).map(s => /^([a-z]+?)(\d)([ab]?)(?:\*(\d+))?$
 const label = a => a.at !== null ? formOf(a.id) : a.d.name;
 export function runsHtml() {
   const l = list; if (!l.length) return '<p style="margin-top:12px">No runs yet. Every run you finish shows up here, with your build and each card you picked.</p>';
-  return `<p style="margin-top:6px">Your last ${l.length === 1 ? 'run' : l.length + ' runs'}. Choose one to go over it.</p><div class="runs">${l.map((r, i) => `<button class="run ${r.end === 'won' ? 'won' : ''}" data-run="${i}"><span class="top"><b>${ended(r)}</b><span>${time(n(r.t))}</span></span><small>${HEROES[r.hero].name}, ${r.hard ? 'Hard' : 'Normal'}${r.hyper ? ' with Hyper' : ''} · level ${n(r.level)} · ${day(r.when)}</small><span class="had">${built(r).map(pic).join('')}</span></button>`).join('')}</div>`;
+  return `<p style="margin-top:6px">Your last ${l.length === 1 ? 'run' : l.length + ' runs'}. Choose one to go over it.</p><div class="runs">${l.map((r, i) => `<button class="run ${r.end === 'won' ? 'won' : ''}" data-run="${i}"><span class="top"><b>${ended(r)}</b><span>${time(n(r.t))}</span></span><small>${HEROES[r.hero].name}, ${r.hard ? 'Hard' : 'Normal'}${r.hyper ? ' with Hyper' : ''}${r.full ? ', rooms' : ''} · level ${n(r.level)} · ${day(r.when)}</small><span class="had">${built(r).map(pic).join('')}</span></button>`).join('')}</div>`;
 }
 // 'rank:walkpast^2' in words
 function card(s, r) {

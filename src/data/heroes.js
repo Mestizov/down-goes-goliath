@@ -38,7 +38,7 @@ export const HARD = {
 export const LATE = {flat: 30, gap: 20, every: 2, at: 2, start: 3, kinds: {fresh: 4.5, art: 2.5, stat: 1, far: 2.8}};
 export const HEROES = {
   talus: {id: 'talus', name: 'Talus', ...own('talus'), first: FIRST, keywords: 3, opening: 3, statsFrom: 0, levels: TALUS_LEVELS, screens: n => n <= 7 || n % 4 === 0 || TALUS_LEVELS.includes(n), body: [...attrStats(ATTRS).map((b, i) => ({...b, name: ATTRS[i].card})), ...BODY.filter(b => b.id !== 'might')], attrs: ATTRS, hard: HARD.talus, deal: TALUS_DEAL, knacks: KNACKS, boon: 'Augment', boons: 'Augments', words: {
-    line: 'Fifteen minutes, thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
+    line: 'Thirty waves, one very angry man. You walk, he does the hitting. Pick five abilities to go with his fists, make their keywords set each other off, then Unleash them.',
     can: 'What he can do', loose: 'Let him loose', won: 'Goliath is rubble', wonHard: 'Goliath is rubble, the hard way', lost: 'Put down',
     keys: 'Every attack has tags, and an Augment works on everything that has its tag. Six of the tags are keywords. You get up to three of those in a run: Crack, which he starts with, and two you pick. An Augment can bring one more.',
     forms: 'Not every ability can get there with the three keywords you have, so pick the ones that can.', links: 'Links between two keywords'}},

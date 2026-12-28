@@ -2,6 +2,7 @@ import {drawGear, TINT} from './gearfx.js';
 import {drawLasting} from './lasting.js';
 import {SHAPE as K, PAL} from './gl.js';
 import {nightFloor, nightMarks, nightFlying} from './fxnight.js';
+import {roomFloor, roomThings, roomArrow} from './roomview.js';
 import {oathFloor, oathFlying} from './fxoath.js';
 // Everything both views show besides the floor, the crowd and Talus himself. `r` is whichever view is drawing:
 //   fx(kind, x, y, z, halfW, halfH, turn, t, seed, p0, p1, palette, alpha, p2)   an effect shape
@@ -23,12 +24,14 @@ export function frame(a) { const h = LENS.high; let H = 563 * h, W = H * a; if (
 // THE HOUR. The run goes from noon to dusk, and Goliath comes out on bare poster paper, where only ink and red are left.
 //   hue  what the light does to the street        air  the colour of the shade on everything solid        dusk  the colour of the shadows on the street, and how strong
 const HOURS = [[0, {hue: [1, 1, 1], air: [.47, .40, .86], dusk: [.115, .10, .40, .74]}], [270, {hue: [1, .99, 1], air: [.47, .40, .86], dusk: [.115, .10, .40, .74]}], [450, {hue: [1.04, .87, .80], air: [.50, .34, .74], dusk: [.17, .08, .36, .74]}], [660, {hue: [.80, .72, .98], air: [.40, .34, .84], dusk: [.08, .06, .32, .78]}], [840, {hue: [.60, .60, .95], air: [.36, .34, .90], dusk: [.045, .04, .24, .80]}]], END = {hue: [1.14, 1.16, 1.03], air: [.46, .40, .74], dusk: [.05, .035, .10, .86]};
+// the full run: a tint for each room instead of the hour
+const TINT5 = [[1, 1, 1], [1.05, .95, .80], [.86, 1.04, .94], [1.06, .86, .94], [.92, .90, 1.10]];
 export function hour(w) {
-  if (w.finale) return END; let i = 1; while (i < HOURS.length - 1 && w.t > HOURS[i][0]) i++; const [t0, a] = HOURS[i - 1], [t1, b] = HOURS[i], k = Math.max(0, Math.min(1, (w.t - t0) / (t1 - t0))), m = n => a[n].map((v, j) => v + (b[n][j] - v) * k); return {hue: m('hue'), air: m('air'), dusk: m('dusk')};
+  if (w.finale) return END; if (w.full && w.here) return {...HOURS[0][1], hue: TINT5[w.here.i % 5]}; let i = 1; while (i < HOURS.length - 1 && w.t > HOURS[i][0]) i++; const [t0, a] = HOURS[i - 1], [t1, b] = HOURS[i], k = Math.max(0, Math.min(1, (w.t - t0) / (t1 - t0))), m = n => a[n].map((v, j) => v + (b[n][j] - v) * k); return {hue: m('hue'), air: m('air'), dusk: m('dusk')};
 }
 
 export function drawFloorFx(r, w, t) {
-  const p = w.p; if (w.night) nightFloor(r, w, t); else if (w.oath) oathFloor(r, w, t);
+  const p = w.p; if (w.night) nightFloor(r, w, t); else if (w.oath) oathFloor(r, w, t); if (w.full) roomFloor(r, w, t);
   for (const z of w.zones) {
     const k = z.t / z.life; if (!(z.kind === 'grave' || z.kind === 'front' || r.vis(z))) continue;
     if (z.kind === 'live') r.fx(K.live, z.x, z.y, 0, z.r * 1.06, z.r * 1.06, 0, k, z.id * 1.7, 0, 0, PAL.charge, 1, 0);
@@ -46,6 +49,7 @@ export function drawFloorFx(r, w, t) {
 }
 
 export function drawPickups(r, w, t) {
+  if (w.full) roomThings(r, w, t);
   for (const c of w.litter) if (r.vis(c)) { const left = 3 - (w.t - c.t), k = Math.min(1, left / .6), g = 56 + 8 * Math.sin(t * 6); r.fx(K.light, c.x, c.y, 0, g * k, g * k, 0, 0, 0, 0, 0, PAL.tremor, .75, 0); r.shadow(c.x, c.y + 3, 13 * k, .6); r.spr('chunk', c.x, c.y, 13 + Math.abs(Math.sin(t * 4 + c.x)) * 7, 40 * k, c.x, WHITE, 1, 1, 0, 1); }          // Waste Nothing: walk over it and he throws it. It hops in gold light like anything to pick up, and shrinks away: blinking looked like it was about to go off
   let trails = 0;
   for (const q of w.gems) if (r.vis(q)) {
@@ -113,5 +117,5 @@ export function drawFists(r, w, fx, hands, over) {
   if (p.dead || !(over || full)) return; const pal = over ? PAL.charge : PAL.force, big = over ? 1.25 : 1;
   hands.forEach(([x, y, z], i) => { r.fx(K.light, x, y, z + .01, 36 * big, 36 * big, 0, 0, 0, 0, 0, pal, .6, 1); if (Math.random() < .3) fx.p('mote', x + (Math.random() - .5) * 12, y, {z: z + (Math.random() - .5) * 8, vx: -p.vx * .25, vz: 70 + Math.random() * 60, size: 6 + Math.random() * 6 * big, life: .3}); if (over) r.fx(K.aura, x, y + 1, z + 9, 13, 18, 0, 0, i * 5.3 + 1, 0, 0, PAL.charge, .95, 0); });
 }
-export function drawArrows(r, w) { const ripe = w.ready().length > 0, gold = [1.5, 1.2, .45]; for (const it of w.items) if (it.kind === 'gear') r.arrow(it, TINT[it.gear.rar]); else if (it.kind === 'chest' || it.kind === 'augment') r.arrow(it, it.kind === 'augment' ? [1, .6, .18] : ripe && w.t % .5 < .25 ? [2, 1.8, 1] : [1, .82, .34]); for (const f of w.foes) if (f.boss) r.arrow(f, ripe && f.chest && !f.augment ? gold : [1, .25, .45]); }
+export function drawArrows(r, w) { if (w.full) roomArrow(r, w); const ripe = w.ready().length > 0, gold = [1.5, 1.2, .45]; for (const it of w.items) if (it.kind === 'gear') r.arrow(it, TINT[it.gear.rar]); else if (it.kind === 'chest' || it.kind === 'augment') r.arrow(it, it.kind === 'augment' ? [1, .6, .18] : ripe && w.t % .5 < .25 ? [2, 1.8, 1] : [1, .82, .34]); for (const f of w.foes) if (f.boss && !f.T.still) r.arrow(f, ripe && f.chest && !f.augment ? gold : [1, .25, .45]); }
 export const overdriven = w => w.abilities.some(a => a.id === 'overdrive' && a.st.on > 0);

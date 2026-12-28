@@ -19,6 +19,8 @@ import {installGear} from './gear.js';
 import {R, KEYS} from '../data/keywords.js';
 import {HEROES, LATE} from '../data/heroes.js';
 import {FOES} from '../data/foes.js';
+import {FULL} from '../data/forest.js';
+import {installRooms} from './rooms.js';
 
 // One run of the game, with no drawing in it. step(dt, mx, my) moves it on; fx is what just happened, for whoever is watching.
 // Enemy speeds in the tables are the source's own numbers, and 100 there is not the player's speed. In the developer's browser demo
@@ -52,10 +54,10 @@ const TAU = Math.PI * 2, ARCS = new Set(['loosecable', 'flex', 'jumpercables']);
 // The camera went back by this much on 27 December 2026, and foes come from just outside the picture, so they come from further away. They hurry over the strip that was added, or every wave would come later and thinner
 const WIDER = 1.2, HURRY = 2.4;
 export class World {
-  constructor({seed = 1, hard = false, hyper = false, view = false, vw = 2784, vh = 1692, hero = 'talus', lean = false, worn = null, loot = null} = {}) {
+  constructor({seed = 1, hard = false, hyper = false, view = false, vw = 2784, vh = 1692, hero = 'talus', lean = false, worn = null, loot = null, full = false} = {}) {          // full: Mad Forest's 30 minutes in rooms (forest.js, rooms.js)
     this.H = HEROES[hero] || HEROES.talus; this.hero = this.H.id; this.night = this.hero === 'nightveil'; this.oath = this.hero === 'oathless'; this.kinds = this.hero !== 'talus';          // kinds: no tags, no armor and no shooters, and abilities are Attacks, Traps or Defenses
     this.seed = seed; this.hard = hard; this.hyper = hyper; this.fast = hyper ? HYPER : 1; this.street = {...(this.hero === 'talus' ? STREET : this.H.street), ...(hard && this.H.hard.street)}; this.deal = hard && this.H.hard.deal || this.H.deal; this.rnd = rng(seed); this.view = view; this.vw = vw; this.vh = vh;
-    this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
+    this.full = full; this.walk = full ? FULL.walk : RUN.speed; this.stretch = full ? RUN.length / FULL.length : 1; this.t = 0; this.ids = 0; this.foes = []; this.shots = []; this.zones = []; this.gems = []; this.items = []; this.lamps = []; this.piles = []; this.heap = null; this.ball = null; this.litter = []; this.bullets = []; this.queue = []; this.fx = [];
     this.p = {x: 0, y: 0, vx: 0, vy: 0, hp: RUN.hp, maxHp: RUN.hp, face: 0, side: 1, moving: false, inv: 0, guards: 0, air: 0, airT: 0, dead: false, walked: 0, anim: null, r: 15};
     this.force = 0; this.kills = 0; this.level = 1; this.xp = 0; this.xpNeed = xpFor(1); this.hurtTotal = 0; this.healed = 0;
     this.abilities = []; this.aug = {}; this.augs = []; this.body = {}; this.knack = {}; this.tiers = {}; this.have = {}; this.now = {}; this.res = Object.fromEntries(KEYS.map(k => [k, 0]));
@@ -65,8 +67,10 @@ export class World {
     this.onKill = {}; this.killHooks = []; this.shatterHooks = []; this.crashHooks = []; this.quakeHooks = []; this.burstHooks = []; this.windHooks = []; this.hurtHooks = [];
     this.choice = null; this.pending = []; this.lull = {}; this.dry = 0; this.rerolls = this.street?.rerolls ?? 3; this.banishes = 3; this.banned = new Set();
     this.over = null; this.lateT = -99; this.lateN = 0; this.stormy = 0; this.frozen = 0;
-    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initTies(); this.initSpawner(); this.dealPool(); this.gain(this.H.first); this.initGear(worn, loot); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats. worn: {chest, amulet, ring}, loot: {has: [named pieces he owns]}, or nothing drops (gear.js)
+    if (this.night) this.initNight(); if (this.oath) this.initOath(); if (this.hero === 'talus') { this.initWays(); this.initBrawl(); } this.initTies(); this.initSpawner(); this.dealPool(); this.gain(this.H.first); this.initGear(worn, loot); if (full) this.initRooms(); if (lean && this.ways) this.pending.push({kind: 'lean'});          // lean: the run opens with a choice of three stats. worn: {chest, amulet, ring}, loot: {has: [named pieces he owns]}, or nothing drops (gear.js)
   }
+  // how far into the run he is, on the clock of the 15 minute run: what grows over a run (foes' health and blows) takes its time from here
+  get age() { return this.t * this.stretch; }
   near(x, y, r) { return this.grid.circle(x, y, r, this._l); }
   later(delay, fn) { this.queue.push({t: this.t + delay, fn, cur: this.cur}); }          // cur: whose doing it is, so what an unleashed ability sets off later still looks like it
   has(id) { return !!this.flags?.[id]; }
@@ -75,8 +79,8 @@ export class World {
 
   spawn(type, x, y, o = {}) {
     const T = FOES[type], S = T.final ? null : this.street, H = !this.hard ? {hp: 1, hit: 1} : T.final ? GIANT : this.H.hard; let hp = T.hp * (T.perLevel ? Math.max(1, this.level) : 1) * (o.hp || 1) * H.hp;
-    if (S) hp *= T.small ? curve(S.light, this.t) : curve(S.hps, this.t) * tough(this.t);
-    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE * (T.final ? 1 : this.fast), r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
+    if (S) hp *= T.small ? curve(S.light, this.age) : curve(S.hps, this.age) * tough(this.age);
+    const f = {id: ++this.ids, type, T, art: T.arts ? T.arts[this.rnd.int(T.arts.length)] : T.art, x, y, z: 0, hp, maxHp: hp, dmg: T.dmg * H.hit, speed: T.speed * PACE * this.walk / RUN.speed * (T.final ? 1 : this.fast), r: T.r * (o.scale || 1), size: o.scale || 1, kb: T.kb, weight: T.kb <= .1 && T.hp >= 150 ? 1 : 0, xp: T.xp, armor: !this.kinds && !!T.armor, plated: !this.kinds && !!T.armor, opened: 0, shootK: 1 + this.ids * .37 % 2, sprint: 0, sprintK: 1 + this.ids * .73 % 4, deafT: 0,
       flits: !!T.float || (T.arts?.[0] || T.art).startsWith('skitter'), boss: !!(T.boss || o.boss), final: !!T.final, chest: o.chest || null, augment: !!T.augment, fixed: T.fixed ? {vx: o.vx, vy: o.vy} : null, life: o.life || 0, wall: o.wall || null,
       kx: 0, ky: 0, dragT: 0, face: 1, ph: this.rnd() * 6, flash: 0, dead: false, stunT: 0, rootT: 0, slowT: 0, slow: 1, pinned: false, near: 0,
       crack: 0, crackDmg: 0, crackSrc: null, breaking: false, sore: 0, shatT: 0, charge: 0, burn: 0, chargeT: 0, chargeK: 0, burnSrc: null, burnt: false, overT: 0,
@@ -93,7 +97,7 @@ export class World {
   zone(o) { const z = {id: ++this.ids, t: 0, k: 0, every: .5, cur: this.cur, ...o}; if (this.knack.stayput && (z.put || z.kind === 'epi' || z.kind === 'live')) z.life *= 1 + this.knack.stayput / 100; this.zones.push(z); return z; }
 
   drop(f) {
-    if (f.final) return;
+    if (f.final || f.T?.still) return; if (this.full) f = this.inside(f);          // nothing falls where he can't get it
     if (f.chest) this.items.push({kind: f.augment ? 'augment' : 'chest', x: f.x, y: f.y, odds: f.chest, t: 0});
     this.dropGear(f); if (f.xp <= 0) return;
     const g = this.gems; if (g.length >= 400) { const red = this.bank && !this.bank.gone ? this.bank : (this.bank = g[0]); red.v += f.xp; if (!red.pull && (Math.abs(red.x - this.p.x) > this.vw / 2 || Math.abs(red.y - this.p.y) > this.vh / 2)) { red.x = f.x; red.y = f.y; } return; }   // the source's rule: past 400, XP piles into one gem. Ours: when it is out of sight it moves to the next foe that falls, so it is never lost
@@ -109,7 +113,7 @@ export class World {
 
   hurt(dmg, f, o = {}) {
     const p = this.p, bare = dmg; if (this.oath && this.eatOnTheWay(f)) return false; if (p.dead || p.inv > 0 || p.air > 0 || this.giant?.dead) return false; if (this.night && !((dmg = this.nightHurt(dmg, f)) > 0)) return false; if (this.oath) dmg = this.oathHurt(dmg, f); if (this.ways && !((dmg = this.slip(dmg, f, o)) > 0)) return false;
-    const S = this.street, worn = f && !f.final && S ? (this.sore || 0) * Math.exp((this.soreT - this.t) / RUN.soreFor || 0) : 0; const k = f && !f.final && S ? curve(S.hits, this.t) * (this.row?.bite || 1) / (1 + worn / (RUN.sore * p.maxHp)) : 1; dmg *= k;
+    const S = this.street, worn = f && !f.final && S ? (this.sore || 0) * Math.exp((this.soreT - this.t) / RUN.soreFor || 0) : 0; const k = f && !f.final && S ? curve(S.hits, this.age) * (this.full ? curve(FULL.hits, this.t) : 1) * (this.row?.bite || 1) / (1 + worn / (RUN.sore * p.maxHp)) : 1; dmg *= k;
     const A = this.aug; if (f?.dazeT > this.t) dmg *= .5; if (!this.kinds && f && !o.shot && A.personalspace && !f.dead && dist(f.x - p.x, f.y - p.y) < f.r + p.r + 30) { this.fire('personalspace'); this.later(.01, () => { for (const q of this.near(p.x, p.y, p.r + 60).slice()) this.launch(q, {dmg: this.pow * 6, ang: this.aim(q), throw: 90}); }); }
     if (p.guards > 0) {
       p.guards--; p.inv = .5; this.addForce(R.forceBlock * (this.has('perfectcatch') ? 2 : 1)); this.blocks = (this.blocks || 0) + 1;
@@ -132,7 +136,7 @@ export class World {
     this.t += dt; const p = this.p;
     // the player
     const ml = dist(mx, my), go = ml > .01; if (ml > 1) { mx /= ml; my /= ml; }
-    let sp = RUN.speed * this.fast * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : this.stride1());
+    let sp = this.walk * this.fast * this.mul.speed * (this.aug.mountain ? 2 / 3 : 1) * (this.oath ? this.pace() : this.night ? this.stride() : this.stride1());
     if (go && !(p.air > 0) && !(this.aug.holdontight && this.spinning()) && !this.gear?.mooringloop) sp *= 1 - .3 * Math.min(1, (p.crowd || 0) / 6);
     p.moving = go; if (go) { p.face = Math.atan2(my, mx); if (Math.abs(mx) > .1) p.side = mx > 0 ? 1 : -1; }
     let vx = mx * sp, vy = my * sp;
@@ -145,7 +149,7 @@ export class World {
     this.stepSpawner(dt); if (this.ways) { this.stepWays(dt); this.stepBrawl(dt); }
     if (this.queue.length) { const due = []; let n = 0; for (const q of this.queue) { if (q.t <= this.t && due.length < 260) due.push(q); else this.queue[n++] = q; } this.queue.length = n; for (const q of due) { this.cur = q.cur; q.fn(); } this.cur = null; }
     this.stepKit(dt); if (this.night) this.stepNight(dt); else if (this.oath) this.stepOath(dt); else { this.stepForce(dt); this.stepLitter(dt); this.stepBullets(dt); }
-    this.stepShots(dt); this.stepZones(dt); this.stepFoes(dt); this.stepPiles(dt); this.stepPickups(dt); this.stepBoss(dt);
+    this.stepShots(dt); this.stepZones(dt); this.stepFoes(dt); this.stepPiles(dt); this.stepPickups(dt); this.stepBoss(dt); if (this.full) this.stepRooms(dt);
     if (this.foes.length) { let n = 0; for (const f of this.foes) if (!f.dead) this.foes[n++] = f; this.foes.length = n; }
     if ((this.lead.k += dt) >= .5) this.stepLead();
   }
@@ -155,7 +159,7 @@ export class World {
   stepFoes(dt) {
     const p = this.p, A = this.aug, frozen = this.frozen > 0; if (frozen) this.frozen -= dt;
     let hitBy = null, crowd = 0; const foes = this.foes, half = (this.frame = (this.frame || 0) + 1) & 1, wild = A.wildfire;
-    const hold = this.ways ? 1 / this.holdK() : 1, surf = A.crowdsurfing, bait1 = this.ways && (this.baits || A.huddled && this.heap); const lures = this.night && (this.lures.length > 0 || this.veiled), quick = haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500, edgeX = this.vw / 2 / WIDER, edgeY = this.vh / 2 / WIDER;
+    const hold = this.ways ? 1 / this.holdK() : 1, surf = A.crowdsurfing, bait1 = this.ways && (this.baits || A.huddled && this.heap); const lures = this.night && (this.lures.length > 0 || this.veiled), quick = this.full ? 1 : haste(this.t), farX = this.vw * .5 + 260, farY = this.vh * .5 + 260, gone = dist(this.vw, this.vh) / 2 + 500, edgeX = this.vw / 2 / WIDER, edgeY = this.vh / 2 / WIDER;
     for (let i = 0; i < foes.length; i++) {
       const f = foes[i]; if (f.dead) continue; if (f.held) { if (f.flash > 0) f.flash -= dt; f.kx = f.ky = 0; f.dragT = 0; continue; }          // in his hands, or on its way out of them
       if (f.flash > 0) f.flash -= dt; if (f.stunT > 0) f.stunT -= f.boss ? dt : dt * hold; if (f.rootT > 0) { f.rootT -= f.boss ? dt : dt * hold; if (f.rootT <= 0) { f.pinned = false; if (f.haul) { f.haul = false; this.drag(f, p.x, p.y, .4, 46); } } }
@@ -171,6 +175,7 @@ export class World {
       }
       if (f.markT > 0) { this.stepMark(f, dt); if (f.dead) continue; }
       if (f.tremorT > 0) { if (!A.slowboil) f.tremorT -= dt; if (f.tremorT <= 0) { f.tremorT = .05; this.quake(f); if (f.dead) continue; } }
+      if (f.T.still) { f.kx = f.ky = f.dragT = f.air = f.z = 0; const l = dist(p.x - f.x, p.y - f.y) || 1, m = f.r + p.r - 4 - l; if (m > 0 && !(p.air > 0)) { p.x += (p.x - f.x) / l * m; p.y += (p.y - f.y) / l * m; } continue; }          // a lock
       if (f.balled) continue;          // part of the ball now
       if (f.life > 0) { f.life -= dt; if (f.life <= 0) { f.dead = true; this.unpile(f); continue; } }
 
@@ -266,4 +271,4 @@ export class World {
 // on each level asks for 15% more than the last. Chests hand out ranks too, so six abilities are full around minute 7 to 9.
 export function xpFor(level, flat = 1e9) { level = Math.min(level, flat); const n = 10 * Math.min(level, 20); return level <= 20 ? n : Math.round(n * 1.15 ** (level - 20)); }
 
-installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World); installBrawlTies(World); installGear(World);
+installCombat(World); installKit(World); installSpawner(World); installOffers(World); installTies(World); installBoss(World); installNight(World); installOath(World); installKnacks(World); installAttrs(World); installWays(World); installBrawl(World); installBrawlCards(World); installBrawlTies(World); installGear(World); installRooms(World);

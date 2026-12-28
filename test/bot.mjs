@@ -8,8 +8,9 @@ import {bondsOf, augmentBonds, scoreOf} from '../src/sim/bonds.js';
 // A player made of simple rules: keep moving, away from bodies, toward gems and gifts, out of the marks on the ground.
 // Talus's stats ask for six ways to move (src/data/ways.js). st.way is a keyword, or 'auto' for the one that goes with his highest stat. A bot that plays one still backs off when he is nearly dead
 export function steer(w, st) {
-  const own = w.ways && w.t > 45 && st.way && (st.way === 'auto' ? wayOf(w) : st.way); if (own && !w.finale) { const m = stance(w, st, own); if (m) return m; }
-  if (w.aug.waitforit && !w.finale && w.p.hp > w.p.maxHp * .35) { const p = w.p, near = w.near(p.x, p.y, p.r + 34).length; if (near > 3 || w.t > (st.sit || 0) + 5) { if (!(w.t < st.go)) { st.go = w.t + 1.5; st.sit = w.t + 1.5; } } if (!(w.t < st.go) && !(w.hazards || []).length) return [0, 0]; }          // Wait for It: he stands still, and gets up for a moment when it gets tight or gems lie about
+  const goal = w.full && w.goalAt(), far = goal ? Math.hypot(goal.x - w.p.x, goal.y - w.p.y) : 0, own = !goal && w.ways && w.t > 45 && st.way && (st.way === 'auto' ? wayOf(w) : st.way); if (own && !w.finale) { const m = stance(w, st, own); if (m) return m; }
+  if (goal && w.here.goal === 'hold' && !w.here.open && far < 90 && w.p.hp > w.p.maxHp * .4) return [0, 0];          // in the full run he goes for what the room asks
+  if (!goal && w.aug.waitforit && !w.finale && w.p.hp > w.p.maxHp * .35) { const p = w.p, near = w.near(p.x, p.y, p.r + 34).length; if (near > 3 || w.t > (st.sit || 0) + 5) { if (!(w.t < st.go)) { st.go = w.t + 1.5; st.sit = w.t + 1.5; } } if (!(w.t < st.go) && !(w.hazards || []).length) return [0, 0]; }          // Wait for It: he stands still, and gets up for a moment when it gets tight or gems lie about
   const p = w.p; let bx = 0, by = 0, best = -1e9; st.a ??= 0; const list = w.grid.circle(p.x, p.y, 330, []);
   let gem = null, gd = 1e9; for (const g of w.gems) { const d = (g.x - p.x) ** 2 + (g.y - p.y) ** 2; if (d < gd && d > 900) { gd = d; gem = g; } }
   let it = null, id = 1e9; for (const q of w.items) { const d = (q.x - p.x) ** 2 + (q.y - p.y) ** 2; if (d < id) { id = d; it = q; } }
@@ -17,6 +18,7 @@ export function steer(w, st) {
     const a = i / 16 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); let v = Math.cos(a - st.a) * 14;
     for (const f of list) { if (f.air > .3) continue; const dx = f.x - p.x, dy = f.y - p.y, d = Math.hypot(dx, dy) || 1, near = Math.max(0, 1 - (d - f.r) / (st.close ? 105 : 250)), to = (dx * c + dy * s) / d; if (to > -.2) v -= near * near * (to + .3) * (8 + f.dmg) * (f.wall ? 2 : 1); }
     if (it && id < 900 ** 2) { const d = Math.sqrt(id) || 1; v += ((it.x - p.x) * c + (it.y - p.y) * s) / d * 26; } else if (gem) { const d = Math.sqrt(gd) || 1; v += ((gem.x - p.x) * c + (gem.y - p.y) * s) / d * 20; }
+    if (goal) v += ((goal.x - p.x) * c + (goal.y - p.y) * s) / (far || 1) * 34;
     if (w.hazards) for (const h of w.hazards) { const x = p.x + c * 90, y = p.y + s * 90; if (h.kind === 'circle' && Math.hypot(x - h.x, y - h.y) < h.r + 30) v -= 90; if (h.kind === 'line') { const u = (x - h.x) * Math.cos(h.a) + (y - h.y) * Math.sin(h.a), q = -(x - h.x) * Math.sin(h.a) + (y - h.y) * Math.cos(h.a); if (u > 0 && Math.abs(q) < h.w / 2 + 24) v -= 90; } if (h.kind === 'ring') { let q = Math.atan2(y - h.y, x - h.x) - h.a; const seg = Math.PI * 2 / h.gaps; q = ((q % seg) + seg) % seg; if (Math.hypot(p.x - h.x, p.y - h.y) > h.r) v += q < h.open ? 50 : 0; } }
     if (v > best) { best = v; bx = c; by = s; }
   }
