@@ -9,8 +9,9 @@ function save() { join(read()); /* another tab may have found something */ try {
 const send = (id, d) => line = line.then(() => cloud?.doc('gear/' + id).set(plain(d))).catch(e => console.warn('This gear stays on this device only:', e?.code || e));
 export const pieces = () => [...items.values()];
 export const wearing = () => Object.fromEntries(SLOTS.map(s => [s, items.get(worn[s])]).filter(([s, it]) => it?.slot === s));
+export const had = once => pieces().some(it => it.once === once);          // found already, the last time he went on from this door (src/sim/gear.js)
 export const named = () => pieces().map(it => it.named).filter(Boolean);
-export function add(it) { join(read()); if (it.once && pieces().some(x => x.once === it.once)) return line; /* lay at a door that he went on from twice (src/sim/rooms.js) */ it.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; items.set(it.id, it); save(); return send(it.id, it); }
+export function add(it) { it.id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`; items.set(it.id, it); save(); return send(it.id, it); }
 export function put(slot, id) { join(read()); worn = {...worn, [slot]: id || null}; at = Math.max(Date.now(), at + 1); save(); return send('worn', {worn, at}); }
 export async function open(onNews) {
   join(read()); try {

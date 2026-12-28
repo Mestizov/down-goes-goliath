@@ -58,8 +58,9 @@ export function installGear(W) {
   };
 
   // ── finding it
-  P.dropGear = function (f) { if (this.loot && f.boss && !f.final && (LOOT.sure.includes(f.type) || this.luck() < LOOT.other)) this.items.push({kind: 'gear', x: f.x + 34, y: f.y + 20, t: 0, gear: this.newGear(LOOT.odds)}); };
-  P.newGear = function (odds) { const it = rollGear(this.luck, odds, this.owned); if (it.named) this.owned.add(it.named); return it; };
+  P.dropGear = function (f) { if (this.loot && f.boss && !f.final && (LOOT.sure.includes(f.type) || this.luck() < LOOT.other)) { const it = this.newGear(LOOT.odds); if (!it.once || !this.loot.had?.(it.once)) this.items.push({kind: 'gear', x: f.x + 34, y: f.y + 20, t: 0, gear: it}); } };
+  // `once` counts the pieces of a run that is saved at doors: going on from a door again does not drop a piece he already took home
+  P.newGear = function (odds) { const it = rollGear(this.luck, odds, this.owned); if (this.run) it.once = `${this.run}-${this.drops = (this.drops || 0) + 1}`; if (it.named) this.owned.add(it.named); return it; };
   P.gotGear = function (it) { this.found.push(it); this.onLoot?.(it); };
   // he beat Goliath: Goliath's own piece, and whatever still lies on the street
   P.winGear = function () { if (!this.loot) return; for (const q of this.items) if (q.kind === 'gear') this.gotGear(q.gear); this.items = this.items.filter(q => q.kind !== 'gear'); this.gotGear(this.newGear(LOOT.goliath)); };

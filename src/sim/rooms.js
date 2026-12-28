@@ -47,17 +47,16 @@ export function installRooms(W) {
     this.enterRoom(i); const c = this.here.came; if (c.dx) p.x = Math.max(p.x, c.x + p.r); else p.y = c.dy > 0 ? Math.max(p.y, c.y + p.r) : Math.min(p.y, c.y - p.r);
     this.heal(ROOM.heal); if (i % ROOM.chest === 0) this.pending.push({kind: 'chest', odds: [0, 0]}); this.saveSoon = true;
   };
-  // A run is saved as he comes through a door and has no card screen open: what he holds how far he is, and the XP and drops on their way with him, and the bosses that came after him. Not the other foes
+  // A run is saved as he comes through a door and has no card screen open: what he holds, how far he is, the XP and drops on their way with him, and the bosses that came after him. Not the other foes
   P.saved = function () {
     const w = {}; for (const k of Object.keys(this)) { if (SKIP.has(k) || k === 'saveSoon' || typeof this[k] === 'function') continue; if (this[k] instanceof Set) w[k] = {set: [...this[k]]}; else if (plain(this[k])) w[k] = this[k]; }
-    for (const it of this.items) if (it.gear) it.gear.once ||= `${this.run || 'door'}-${Math.random().toString(36).slice(2, 10)}`; /* a piece on the ground gets a mark, so going on twice does not find it twice */
     const {report, ...log} = this.runlog || {}; return JSON.parse(JSON.stringify({v: 1, run: this.run, log, hero: this.hero, seed: this.seed, hard: this.hard, hyper: this.hyper, worn: this.worn, room: this.here.i, w, xp: this.gems.reduce((n, g) => n + (g.gone ? 0 : g.v), 0), items: this.items.filter(it => plain(it)), bosses: this.foes.filter(f => f.boss && !f.dead && !f.T.still).map(f => ({type: f.type, hp: f.hp, maxHp: f.maxHp, scale: f.scale, chest: f.chest, augment: f.augment})), events: this.events.filter(e => plain(e)), p: {hp: this.p.hp, maxHp: this.p.maxHp, guards: this.p.guards}, abilities: this.abilities.map(a => Object.fromEntries(OF.filter(k => a[k] !== undefined).map(k => [k, a[k]])))}));
   };
   P.restore = function (s) {
     this.run = s.run;
     this.abilities = []; this.foes.length = 0; this.pending.length = 0; for (const a of s.abilities) Object.assign(this.gain(a.id), a); for (const [k, v] of Object.entries(s.w)) this[k] = v?.set ? new Set(v.set) : v;
     this.pending.length = 0; this.choice = null; this.first = false; Object.assign(this.p, s.p); this.wave = Math.floor(this.t / 60); this.events = s.events || []; this.initRooms({i: s.room}); this.recount(); Object.assign(this.p, s.p);
-    const p = this.p, q = this.here; if (s.xp > 0) this.gems.push({x: p.x, y: p.y, v: s.xp, pull: 400, gone: false, born: this.t}); for (const it of s.items || []) this.items.push({...it});
+    const p = this.p, q = this.here; if (s.xp > 0) this.gems.push({x: p.x, y: p.y, v: s.xp, pull: 400, gone: false, born: this.t}); for (const n of this.loot?.has || []) this.owned.add(n); for (const it of s.items || []) if (!it.gear || !this.loot?.had?.(it.gear.once)) this.items.push({...it});
     for (const [i, b] of (s.bosses || []).entries()) { const f = this.spawn(b.type, p.x + (q.cx > p.x ? 700 : -700), p.y + i * 120, {boss: true, scale: b.scale}); Object.assign(f, b); } return this;
   };
 }
